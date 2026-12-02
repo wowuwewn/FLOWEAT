@@ -11,18 +11,19 @@ from scipy.signal import resample_poly
 vid, mix_p, mus_p, sfx_p, vo_p, spans_p, srt_p = sys.argv[1:8]
 import os
 FPS, BEAT, BAR = 30, 0.48, 1.92
-TIMING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing_v2.json')))
+TIMING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing.json')))
 DUR = TIMING['duration']
 def s2n(ts):
     for ns, a, b, sp in TIMING['segments']:
         if a - 1e-6 <= ts < b - 1e-6: return round(ns + (ts - a) / sp, 3)
-    ns, a, b, sp = TIMING['segments'][-1]; return round(ns + (ts - a) / sp, 3)
+    return None
 # by design: opening cuts + every section cut in film5.js + real-screen changes (app source swaps, kiosk steps)
 SRC_CUTS = [0.0, 1.92, 3.84, 5.76, 7.68, 8.16, 8.64, 9.12, 9.60, 10.08, 11.52,
             13.44, 15.36, 18.00, 21.12, 21.36, 22.20, 26.88, 27.12, 28.08, 32.64, 36.48, 37.44, 38.04, 42.24, 46.08, 47.04, 47.64,
-            51.84, 53.76, 54.36, 54.84, 55.44, 56.16, 57.60, 61.44, 63.36, 63.60, 64.32, 64.80, 69.12, 70.56, 70.80, 72.96]
-PLANNED_CUTS = [s2n(c) for c in SRC_CUTS]      # v1 source cuts placed on the v2 film timeline
-SECTION_CUTS = [s2n(c) for c in [13.44, 15.36, 21.12, 26.88, 32.64, 36.48, 42.24, 46.08, 51.84, 53.76, 57.60, 61.44, 63.36, 69.12, 72.96]]
+            51.84, 53.76, 54.36, 54.84, 55.44, 56.16, 57.60, 61.44, 63.36, 63.60, 64.32, 64.80, 69.12, 70.56, 70.80, 72.96,
+            110.0, 120.0, 130.0, 131.92]   # ≥ 110: v3 scenes (wait formula, table rules, call monitor → table wipe)
+PLANNED_CUTS = [c for c in (s2n(x) for x in SRC_CUTS) if c is not None]      # v1 source cuts placed on the v2 film timeline
+SECTION_CUTS = [c for c in (s2n(x) for x in [13.44, 15.36, 21.12, 26.88, 32.64, 110.0, 36.48, 42.24, 120.0, 46.08, 53.76, 57.60, 130.0, 63.36, 69.12, 72.96]) if c is not None]
 W, H = 192, 108
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', vid, '-vf', f'scale={W}:{H}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
 fr = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3).astype(np.float32)
@@ -64,7 +65,7 @@ bo = np.array([min(abs(v - np.arange(0, DUR, BEAT))) for v in b])
 rep['music_beats_detected'] = len(b)
 rep['music_beats_vs_grid_ms_median'] = round(float(np.median(bo)) * 1000, 1); rep['music_beats_vs_grid_ms_p90'] = round(float(np.percentile(bo, 90)) * 1000, 1)
 def rms_db(a, t0, t1): seg = a[int(t0 * sr):int(t1 * sr)]; return round(float(20 * np.log10(np.sqrt((seg ** 2).mean()) + 1e-9)), 1)
-rep['music_rms_db_call_stop_76.84-77.70'] = rms_db(m, 76.84, 77.70); rep['music_rms_db_before_75.8-76.7'] = rms_db(m, 75.8, 76.7)
+rep['music_rms_db_call_stop_84.52-85.38'] = rms_db(m, 84.52, 85.38); rep['music_rms_db_before_83.5-84.4'] = rms_db(m, 83.5, 84.4)
 # audio
 mix, sr = sf.read(mix_p)
 rep['mix_lufs'] = round(pyln.Meter(sr).integrated_loudness(mix), 2)

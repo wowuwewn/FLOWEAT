@@ -16,23 +16,24 @@ BPM = 125.0
 BEAT = 60 / BPM
 BAR = 4 * BEAT
 G0 = 0.015
-DUR = 90.4
+DUR = 100.0
 
-# v2 (~90 s, timing_v2.json): the opening question and the core demo are shown longer, so the bed gains whole bars.
+# v3 (~100 s, timing.json): camera explainers each get a 2-bar follow-up (wait formula, table rules), the walk to the
+# kiosk line is gone, and the QR part gains a 2-bar 'no need to stare at the call monitor' scene.
 # video bar ranges ← track bars   (video bar n starts at n*BAR)
 PLAN = [
     ('hook',    0, [10, 11, 12, 13, 14, 15, 16]),  # 0.00–13.44 first statement (줄은?/자리는? and the word cross-cut, 2 bars each)
     ('rewind',  7, None),                     # 13.44–15.36 tape stop → silence → reverse swell
     ('reveal',  8, [26, 27]),                 # 15.36–19.20 top of the chord cycle
     ('app',    10, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),   # 19.20–40.32 the build: thin, rising (queue 4 bars, seats 4, zones 3)
-    ('camera', 21, [29, 30, 31, 32, 33, 34, 35, 36, 37, 38]),  # 40.32–59.52 groove → breakdown at 49.92
-    ('order',  31, [37, 38, 39, 40, 41]),     # 59.52–69.12 arrive + kiosk: the breakdown keeps building (2-bar unit repeated)
-    ('drop',   36, [42, 43, 44, 45, 44, 45, 46, 47, 48, 49, 50]),  # 69.12 re-entry on the QR scan, call stop 76.80, end bar 88.32
+    ('camera', 21, [28, 29, 30, 31, 32, 29, 30, 31, 32, 33, 34, 35, 36, 37]),  # 40.32–67.20 groove (4-bar phrase twice) → breakdown at 59.52
+    ('kiosk',  35, [38, 39, 40, 41]),         # 67.20–74.88 the breakdown builds to the drop
+    ('drop',   39, [42, 43, 44, 45, 42, 43, 44, 45, 46, 47, 48, 49, 50]),  # 74.88 re-entry on the QR scan; phrase repeats under the monitor scene; call stop 84.48; end bar 97.92
 ]
 REWIND_VB, REWIND_TB = 7, 17   # the hook's next bar (cycle end) slows to a stop
-CALL_STOP = 76.80           # store call: two beats of silence (the pager is shown at half speed)
+CALL_STOP = 84.48           # store call: two beats of silence (the pager is shown at half speed)
 CALL_BEATS = 2
-LOGO_T = 88.98              # after the track's own hard stop (0.58 s into bar 50 → 88.90)
+LOGO_T = 98.58              # after the track's own hard stop (0.58 s into bar 50 → 98.50)
 
 
 def load(src):
@@ -104,7 +105,7 @@ def main(src, out):
     if pk > 0.98:
         y *= 0.98 / pk
     sf.write(f'{out}/bed.wav', y, SR, subtype='PCM_24')
-    grid = {'bpm': BPM, 'beat': BEAT, 'bar': BAR, 'downbeats': [round(i * BAR, 3) for i in range(48)], 'events': events,
+    grid = {'bpm': BPM, 'beat': BEAT, 'bar': BAR, 'downbeats': [round(i * BAR, 3) for i in range(53)], 'events': events,
             'credit': "Music: \"Disco Ain't Old School\" by Michael Ramir C. (Mixkit, Mixkit Stock Music Free License)"}
     json.dump(grid, open(f'{out}/bed.json', 'w'), indent=1)
     print('ok', round(len(y) / SR, 2), 'peak', round(20 * np.log10(np.abs(y).max()), 2))

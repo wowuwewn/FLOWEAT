@@ -556,11 +556,151 @@ function secEnd(t) {
   return { back, front, html };
 }
 
+
+// ------------------------------------------------------------------ v3 scenes (virtual source time ≥ 110, see timing table)
+// how the wait is computed — wording follows the app's own "어떻게 계산하나요?" text (src/app/(student)/app/page.tsx, core/predict/eta.ts)
+const MON = { w: 1200, h: 675, frame: 'card', radius: 14 };
+const invNorm = (p) => {            // Acklam's inverse normal CDF (enough for an illustrative graph)
+  const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924];
+  const b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857];
+  const c = [-0.00778489400243029, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878];
+  const d = [0.00778469570904146, 0.32246712907004, 2.445134137143, 3.75440866190742];
+  const q = Math.min(p, 1 - p);
+  let x;
+  if (q < 0.02425) { const r = Math.sqrt(-2 * Math.log(q)); x = (((((c[0] * r + c[1]) * r + c[2]) * r + c[3]) * r + c[4]) * r + c[5]) / ((((d[0] * r + d[1]) * r + d[2]) * r + d[3]) * r + 1); }
+  else { const r = q - 0.5, r2_ = r * r; x = (((((a[0] * r2_ + a[1]) * r2_ + a[2]) * r2_ + a[3]) * r2_ + a[4]) * r2_ + a[5]) * r / (((((b[0] * r2_ + b[1]) * r2_ + b[2]) * r2_ + b[3]) * r2_ + b[4]) * r2_ + 1); return p < 0.5 ? x : -x; }
+  return p < 0.5 ? x : -x;
+};
+// 120 illustrative outcomes whose middle 60 % is exactly 1–4 min (the range the app shows for this line)
+const SIMS = Array.from({ length: 120 }, (_, i) => Math.exp(Math.log(2) + 0.824 * invNorm((i + 0.5) / 120)));
+const SIM_ORDER = SIMS.map((v, i) => [Math.sin(i * 12.9898) * 43758.5453 % 1, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+function termCard(x, y, w, h, a, icon, big, label, sub, col) {
+  if (a <= 0) return '';
+  const k = E5.back(clamp5(a));
+  return `<g transform="translate(${x + w / 2},${y + h / 2}) scale(${r2(k)}) translate(${-w / 2},${-h / 2})" opacity="${r2(clamp5(a * 2))}">${box(0, 0, w, h, 30, '#fff', 'filter="url(#sh)"')}${box(0, 0, w, 12, 6, col)}${icon}${T5(28, 150, big, 58, { fill: col, w: 900 })}${T5(28, 196, label, 26, { w: 800 })}${sub ? T5(28, 230, sub, 21, { fill: C.ink2, w: 600 }) : ''}</g>`;
+}
+function secWaitCalc(t) {
+  const lt = t - 110;
+  let back = box(0, 0, 1920, 1080, 0, C.paper), front = '', html = '';
+  front += T5(135, 175, '예상 대기 시간은 이렇게 계산해요', 50, { w: 900, op: prog5(lt, 0, 0.2) });
+  const W = 360, Hh = 250, X0 = 135, GAP = 70, Y = lerp5(400, 230, prog5(lt, BAR - 0.24, BAR + 0.12, E5.inOut));
+  const heads = (n, col) => Array.from({ length: n }, (_, i) => `<circle cx="${40 + i * 34}" cy="62" r="14" fill="${col}"/>`).join('');
+  const icons = [
+    heads(4, C.amber) + `<circle cx="${40 + 4 * 34 + 10}" cy="62" r="14" fill="none" stroke="${C.blue}" stroke-width="4" stroke-dasharray="5 4"/>`,
+    `<circle cx="44" cy="62" r="14" fill="${C.blue}"/><circle cx="78" cy="62" r="14" fill="${C.blue}"/><rect x="112" y="46" width="34" height="40" rx="5" fill="#fff" stroke="${C.ink}" stroke-width="4"/><path d="M119 58h20M119 68h14" stroke="${C.ink}" stroke-width="3"/>`,
+    `<circle cx="62" cy="66" r="26" fill="none" stroke="${C.mint}" stroke-width="6"/><path d="M62 66 L${r2(62 + 18 * Math.sin(lt * 4))} ${r2(66 - 18 * Math.cos(lt * 4))}" stroke="${C.ink}" stroke-width="5" stroke-linecap="round"/><rect x="54" y="30" width="16" height="8" rx="3" fill="${C.ink}"/>`,
+    `<path d="M40 38 h44 l-18 28 l18 28 h-44 l18 -28z" fill="none" stroke="${C.coral}" stroke-width="5" stroke-linejoin="round"/><path d="M50 88 h24 l-12 -14z" fill="${C.coral}"/>`,
+  ];
+  const terms = [['4명', '줄 선 사람 수', '주문 중인 1명은 빼고', C.amber], ['× 건수', '사람당 결제 건수', '일행은 한 번에 결제해 1보다 작아요', C.blue], ['51초', '이 키오스크 한 건 평균', '최근 30분 결제 시간', '#11845b'], ['+ 남은 시간', '지금 주문 중인 사람', '끝날 때까지 남은 시간', C.coral]];
+  terms.forEach(([big, label, sub, col], i) => {
+    const x = X0 + i * (W + GAP);
+    front += termCard(x, Y, W, Hh, (lt - i * BEAT) / 0.24, icons[i], big, label, sub, col);
+    if (i < 3) front += T5(x + W + GAP / 2, Y + Hh / 2 + 22, i === 2 ? '+' : '×', 64, { anchor: 'middle', fill: C.ink2, w: 900, op: prog5(lt, i * BEAT + 0.2, i * BEAT + 0.4) });
+  });
+  // 400-run simulation, drawn as 120 illustrative outcomes stacking into a histogram (on the second bar)
+  const g0 = BAR, gx0 = 135, gx1 = 1105, gy = 990, binW = (gx1 - gx0) / 24;   // 24 bins of 20 s: 0–8 min
+  const ga = prog5(lt, g0 - 0.1, g0 + 0.1);
+  if (ga > 0) {
+    front += `<g opacity="${r2(ga)}">${T5(gx0, 600, '400번 모의 계산 → 가운데 60%', 34, { w: 900 })}${T5(gx0 + 520, 600, '설명용 그래프', 24, { fill: C.ink2, w: 700 })}<path d="M${gx0} ${gy} H${gx1}" stroke="${C.ink}" stroke-width="4"/>`;
+    for (let m = 0; m <= 8; m++) front += T5(gx0 + m * 3 * binW, gy + 40, `${m}분`, 24, { anchor: 'middle', fill: C.ink2, w: 700 });
+    front += '</g>';
+    const band = prog5(lt, g0 + 1.2, g0 + 1.45, E5.snap);
+    if (band > 0) front += `<rect x="${r2(gx0 + 3 * binW)}" y="640" width="${r2(9 * binW * band)}" height="${gy - 640}" fill="${C.blue}" opacity=".12"/><path d="M${r2(gx0 + 3 * binW)} 640 V${gy} M${r2(gx0 + 12 * binW)} 640 V${gy}" stroke="${C.blue}" stroke-width="4" stroke-dasharray="10 8" opacity="${r2(band)}"/>`;
+    const counts = new Array(24).fill(0);
+    SIM_ORDER.forEach((idx, k) => {
+      const tk = g0 + 0.05 + k * (1.1 / 120);
+      const u = clamp5((t - 110 - tk) / 0.18);
+      if (u <= 0) return;
+      if (SIMS[idx] >= 8) return;
+      const bin = Math.floor(SIMS[idx] * 3);
+      const h = counts[bin]++;
+      const x = gx0 + (bin + 0.5) * binW, y = gy - 12 - h * 17;
+      const inBand = SIMS[idx] >= 1 && SIMS[idx] <= 4;
+      front += `<circle cx="${r2(x)}" cy="${r2(lerp5(620, y, E5.in(u)))}" r="8" fill="${band > 0.5 && inBand ? C.blue : '#9aa3b5'}"/>`;
+    });
+    const ra = E5.back(clamp5((lt - g0 - 1.44) / 0.3));
+    if (ra > 0) front += `<g transform="translate(${r2(gx0 + 7.5 * binW)},690) scale(${r2(ra)})">${box(-110, -44, 220, 88, 44, C.blue)}${T5(0, 18, '1–4분', 52, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`;
+  }
+  // the same numbers in the real app (simulation data): the line's cell and its average transaction time
+  const pa = prog5(lt, g0 + 0.96, g0 + 1.2);
+  if (pa > 0) {
+    panel('mini', { ...PHONE, src: `${CAP}home_L2.png`, focus: [24, 459, 173, 96], rect: [1240, 640, 520, 290], alpha: pa, clip: true, clipR: 22 });
+    panel('mini2', { ...PHONE, src: `${CAP}home_L2.png`, focus: [20, 662, 350, 40], rect: [1240, 950, 520, 60], alpha: pa, clip: true, clipR: 14 });
+    front += T5(1240, 620, '실제 앱 · 같은 줄 (시뮬레이션 값)', 26, { fill: C.blue, w: 800, op: pa });
+  }
+  html += chip('설명용 그림 · 대기 시간 계산', "앱의 '어떻게 계산하나요?' 설명 기준 · 값은 시뮬레이션", prog5(lt, 0.1, 0.4));
+  return { back, front, html };
+}
+
+// table rules — follows the app's explanation and the vision analysis (core/vision/analysis.ts): person/bag → occupied,
+// tableware only → uncertain, long occlusion → uncertain, nothing → apparently empty
+function ruleIcon(kind) {
+  let g = `<rect x="-58" y="-34" width="116" height="68" rx="14" fill="#d8b48c"/>`;
+  if (kind === 'person') g += `<circle cx="0" cy="-58" r="22" fill="${C.coral}"/><circle cx="0" cy="-64" r="13" fill="#3b2a20"/>`;
+  if (kind === 'bag') g += `<rect x="-26" y="-74" width="52" height="40" rx="10" fill="${C.ink2}"/><path d="M-12 -74 q12 -18 24 0" stroke="${C.ink2}" stroke-width="6" fill="none"/>`;
+  if (kind === 'ware') g += `<circle cx="-20" cy="-4" r="16" fill="#fff"/><circle cx="22" cy="6" r="12" fill="#fff"/><circle cx="26" cy="-14" r="8" fill="#cfe3f5"/>`;
+  if (kind === 'cover') g += `<rect x="-30" y="-92" width="60" height="150" rx="30" fill="${C.blue}" opacity=".85"/><circle cx="0" cy="-104" r="22" fill="${C.blue}"/>`;
+  return g;
+}
+function secTableRules(t) {
+  const lt = t - 120;
+  let back = box(0, 0, 1920, 1080, 0, C.paper), front = '', html = '';
+  front += T5(160, 170, '자리는 이렇게 판정해요', 50, { w: 900, op: prog5(lt, 0, 0.2) });
+  const rows = [['person', '사람이 앉아 있으면', '사용 중', C.coral, false], ['bag', '가방·짐만 놓여 있어도', '사용 중', C.coral, false],
+    ['ware', '그릇·컵만 남아 있으면', '판단 어려움', '#7b8494', true], ['cover', '서 있는 사람이 오래 가리면', '판단 어려움', '#7b8494', true],
+    ['empty', '아무것도 없으면', '비어 보임', '#11845b', false]];
+  rows.forEach(([kind, cond, res, col, dash], i) => {
+    const a = (lt - 0.24 - i * BEAT * 1.25) / 0.24;
+    if (a <= 0) return;
+    const k = E5.snap(clamp5(a)), y = 230 + i * 158, dx = (1 - k) * 80;
+    const last = i === 4, hi = last ? prog5(lt, 3.12, 3.36) : 0;
+    front += `<g transform="translate(${r2(dx)},0)" opacity="${r2(k)}">${box(150, y, 1620, 136, 30, last && hi > 0 ? '#d6f3ea' : '#fff', 'filter="url(#sh)"')}<g transform="translate(270,${y + 84}) scale(.9)">${ruleIcon(kind)}</g>${T5(380, y + 84, cond, 40, { w: 800 })}<path d="M1060 ${y + 70} h150" stroke="${C.ink2}" stroke-width="6" stroke-linecap="round"/><path d="M1200 ${y + 56} l22 14 l-22 14z" fill="${C.ink2}"/><rect x="1260" y="${y + 34}" width="${last ? 260 : 300}" height="72" rx="36" fill="${col}${dash ? '00' : ''}" stroke="${col}" stroke-width="5" ${dash ? 'stroke-dasharray="14 10"' : ''}/>${T5(1260 + (last ? 130 : 150), y + 83, res, 34, { anchor: 'middle', fill: dash ? col : '#fff', w: 900 })}</g>`;
+  });
+  const fa = prog5(lt, 3.2, 3.45);
+  if (fa > 0) front += T5(1640, 1040, '빈자리로 세는 건 이 경우뿐', 30, { fill: '#11845b', w: 900, anchor: 'middle', op: fa });
+  html += chip('설명용 그림 · 자리 판정 규칙', "앱의 '어떻게 계산하나요?' 설명과 분석 코드 기준", prog5(lt, 0.1, 0.4));
+  return { back, front, html };
+}
+
+// the call monitor: everyone staring up at it vs. sitting down with the app open (QR linked)
+function secMonitor(t) {
+  const lt = t - 130, tq = Q12(t);
+  let back = '', front = '', html = '';
+  const sw = prog5(lt, BAR - 0.18, BAR + 0.12, E5.inOut);          // diagonal wipe into the table on the second downbeat
+  // bar 1: the crowd in front of the monitor (real demo monitor screen, other shops' columns only — 154 is not called yet)
+  let A = box(0, 0, 1920, 1080, 0, '#efe9dc') + box(0, 700, 1920, 380, 0, '#e3dccd');
+  A += box(500, 40, 920, 540, 24, C.ink);
+  back += A;
+  const push = 1 + 0.03 * clamp5(lt / BAR);
+  if (sw < 1) panel('mon', { ...MON, src: `${CAP}m0_monitor.png`, focus: [255, 15, 925, 575], rect: [530 - 10 * push, 66, 860 * push, 488], alpha: 1, z: 1, clip: true, clipR: 10 });
+  let crowd = '';
+  const people = [[380, 1130, 1.05, 31], [640, 1170, 1.15, 32], [900, 1150, 1.1, 33], [1160, 1180, 1.15, 34], [1420, 1140, 1.05, 35], [1660, 1160, 1.1, 36], [260, 1010, 0.8, 37], [780, 990, 0.8, 38], [1060, 1000, 0.82, 39], [1540, 990, 0.8, 40]];
+  people.sort((a, b) => a[1] - b[1]).forEach(([x, y, sc, i]) => {
+    const look = (Math.floor(tq / 0.5) + i) % 3;
+    crowd += kid(pal(i), { x: x + Math.sin(tq * 3 + i) * 4, y: y - (i % 2 ? 8 * Math.abs(Math.sin(tq * 4 + i)) : 0), s: sc, back: look !== 0, turn: look === 0 ? (i % 2 ? 0.4 : -0.4) : 0, gaze: [0, -1], mouth: 'hmm', noShadow: true, blink: blinkAt(tq, i) });
+  });
+  back += crowd;
+  front += `<g opacity="${r2(prog5(lt, 0.2, 0.45) * (1 - sw))}">${box(60, 640, 620, 120, 28, '#fff', 'filter="url(#sh)"')}${T5(96, 694, '호출 모니터 앞에서', 34, { fill: C.ink2, w: 800 })}${T5(96, 742, '계속 쳐다보며 기다리기', 40, { w: 900 })}</g>`;
+  const x1 = prog5(lt, 1.2, 1.44, E5.snap);
+  if (x1 > 0 && sw < 1) front += `<path d="M84 730 L${r2(84 + 580 * x1)} 730" stroke="${C.coral}" stroke-width="10" stroke-linecap="round"/>`;
+  html += chip('매장 호출 모니터 (모의)', '실제 데모 화면 · 다른 매장 번호', prog5(lt, 0.1, 0.35) * (1 - sw));
+  // bar 2: sitting at the table, the phone lies face-up — the app shows the call (when it is open)
+  if (sw > 0) {
+    const cx = lerp5(-300, 2400, sw);
+    front += `<defs><clipPath id="wipe"><path d="M-400 -100 L${r2(cx)} -100 L${r2(cx - 500)} 1180 L-400 1180Z"/></clipPath></defs><g clip-path="url(#wipe)">${tableScene(63.0 + lt - BAR, 'chat')}`;
+    const ga = prog5(lt, BAR + 0.3, BAR + 0.6);
+    front += `<circle cx="960" cy="900" r="${r2(70 + 14 * pulse(t, 0))}" fill="${C.mint}" opacity="${r2(0.25 * ga)}"/>`;
+    front += `<g opacity="${r2(ga)}">${box(1250, 150, 600, 150, 30, '#fff', 'filter="url(#sh)"')}${box(1250, 150, 12, 150, 6, C.mint)}${T5(1286, 210, '앉아서 기다리기', 44, { fill: '#11845b', w: 900 })}${T5(1286, 262, '앱을 열어 두면 호출이 폰 화면에 떠요', 28, { fill: C.ink2, w: 700 })}</g></g>`;
+    html = chip('FLOWEAT 앱 · 시연용 QR로 연결된 주문', '앱 화면에 호출 표시 · 푸시 알림 아님', prog5(lt, BAR + 0.2, BAR + 0.45));
+  }
+  return { back, front, html };
+}
+
 // ------------------------------------------------------------------ dispatcher
 // v2 timing (~90 s, user notes: the opening question "줄은 길고… 앉을 자리는… 없고" and the core demo passed too fast).
-// The film is drawn in v1 "source" time; this table (same as timing_v2.json) maps film time → source time.
+// The film is drawn in v1 "source" time; this table (same as timing.json) maps film time → source time.
 // Rows: [film_start, src_start, src_end, speed]; speed 0.5 = that stretch is shown twice as long. Rows start on bars.
-const SEGS = [[0.0, 0.0, 5.76, 1], [5.76, 5.76, 9.6, 0.5], [13.44, 9.6, 15.36, 1], [19.2, 15.36, 17.28, 0.5], [23.04, 17.28, 21.12, 1], [26.88, 21.12, 23.04, 0.5], [30.72, 23.04, 53.76, 1], [61.44, 53.76, 57.6, 0.5], [69.12, 57.6, 59.52, 0.5], [72.96, 59.52, 63.36, 1], [76.8, 63.36, 65.28, 0.5], [80.64, 65.28, 75.04, 1]];
+const SEGS = [[0, 0, 5.76, 1], [5.76, 5.76, 9.6, 0.5], [13.44, 9.6, 15.36, 1], [19.2, 15.36, 17.28, 0.5], [23.04, 17.28, 21.12, 1], [26.88, 21.12, 23.04, 0.5], [30.72, 23.04, 36.48, 1], [44.16, 110, 113.84, 1], [48.0, 36.48, 46.08, 1], [57.6, 120, 123.84, 1], [61.44, 46.08, 51.84, 1], [67.2, 53.76, 57.6, 0.5], [74.88, 57.6, 59.52, 0.5], [78.72, 59.52, 61.44, 1], [80.64, 130, 133.84, 1], [84.48, 63.36, 65.28, 0.5], [88.32, 65.28, 67.2, 0.5], [92.16, 67.2, 75.04, 1]];
 window.SLOW_RANGES = SEGS.filter((r) => r[3] < 1).map((r) => [r[1], r[2]]);
 function filmToSource(t) {
   let row = SEGS[0];
@@ -572,7 +712,10 @@ window.renderAt = async (tFilm) => {
   const t = filmToSource(tFilm);
   for (const id in panels) panels[id].used = false;
   let r = null;
-  if (t < T.logo) opRender(t);
+  if (t >= 130) r = secMonitor(t);
+  else if (t >= 120) r = secTableRules(t);
+  else if (t >= 110) r = secWaitCalc(t);
+  else if (t < T.logo) opRender(t);
   else if (t < T.qex) r = secApp(t);
   else if (t < T.qsep) r = secQueueExplain(t);
   else if (t < T.qreal) r = { back: box(0, 0, 1920, 1080, 0, '#eef1f7'), front: sepCard(t, T.qsep, '테스트 영상 · 실제 추론', '왼쪽 안쪽(L3) 줄 · 앞의 설명 그림(L2 4명)과 다른 영상 · 학교 CCTV 아님'), html: '' };

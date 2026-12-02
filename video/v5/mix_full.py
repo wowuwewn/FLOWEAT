@@ -1,4 +1,4 @@
-"""Mix the V5 film (v2 ≈ 90 s, timing_v2.json): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
+"""Mix the V5 film (v3 ≈ 100 s, timing.json): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
 Writes the mix, separate stems, and the subtitle file (SRT, muxed as a soft track).
 usage: python3 -I mix_full.py BED.wav OPEN_VO_DIR FULL_VO_DIR VOICE OUT_DIR"""
 import sys, os, json
@@ -7,27 +7,29 @@ from scipy.signal import resample_poly
 from scipy.ndimage import minimum_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfx as X
-SR = 48000; BEAT = 0.48
-TIMING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing_v2.json')))
+SR = 48000; BEAT = 0.48; BAR = 1.92
+TIMING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing.json')))
 DUR = TIMING['duration']
 def s2n(ts):
     """v1 source time → film time (effects are listed at the moment of their on-screen action in source time)"""
     for ns, a, b, sp in TIMING['segments']:
         if a - 1e-6 <= ts < b - 1e-6: return ns + (ts - a) / sp
-    ns, a, b, sp = TIMING['segments'][-1]; return ns + (ts - a) / sp
+    return None                                  # that source moment is no longer in the film
 bed_p, open_dir, full_dir, voice, out = sys.argv[1:6]
 os.makedirs(out, exist_ok=True)
 n = int(round(DUR * SR))
 def track(): return np.zeros(n)
 fx = None
 def place(buf, s, t, g=1.0):
-    if buf is fx: t = s2n(t)               # effects: source time → film time
+    if buf is fx:
+        t = s2n(t)                         # effects: source time → film time
+        if t is None: return
     i = int(t * SR); m = min(len(s), n - i)
     if m > 0: buf[i:i + m] += s[:m] * g
 bed, sr = sf.read(bed_p); bed = bed[:n]
 
 # ---------------------------------------------------------------- narration: (file, start, subtitle)
-VO = [   # film time (v2)
+VO = [   # film time (v3)
     (f'{open_dir}/{voice}_o1.wav', 0.52, '점심시간, 시작!'),
     (f'{open_dir}/{voice}_o2a.wav', 5.90, '줄은 길고…'),
     (f'{open_dir}/{voice}_o2c.wav', 7.80, '앉을 자리는… 없고.'),
@@ -40,18 +42,20 @@ VO = [   # film time (v2)
     (f'{full_dir}/{voice}_L06b.wav', 30.00, '4인 테이블 13개가 비어 보이네요.'),
     (f'{full_dir}/{voice}_L06c.wav', 36.38, '중앙 칸막이석에도 5테이블.'),
     (f'{full_dir}/{voice}_L07.wav', 40.38, '원리는 이렇게. 주문 중인 사람은 빼고, 줄 선 사람만 세요.'),
-    (f'{full_dir}/{voice}_L08.wav', 45.38, '별도 테스트 영상으로, 실제 분석도 해 봤어요.'),
-    (f'{full_dir}/{voice}_L09.wav', 50.13, '테이블은, 비었는지, 판단이 어려운지까지.'),
-    (f'{full_dir}/{voice}_L09b.wav', 55.08, '영상에 나온 테이블은 4개, 나머지는 추정치예요.'),
-    (f'{full_dir}/{voice}_L10.wav', 59.78, '주문은 평소처럼, 키오스크에서.'),
-    (f'{full_dir}/{voice}_L10a.wav', 62.40, '메뉴 고르고, 주문하면,'),
-    (f'{full_dir}/{voice}_L10b.wav', 66.50, '번호표는 154번.'),
-    (f'{full_dir}/{voice}_L11.wav', 69.40, '번호표 QR로, 내 주문 상태까지.'),
-    (f'{full_dir}/{voice}_L11b.wav', 75.09, '자리에서 기다리다 보면,'),
-    (f'{full_dir}/{voice}_L12.wav', 79.10, '154번, 준비 완료!'),
-    (f'{full_dir}/{voice}_L12b.wav', 81.66, '앱을 열어 두면, 화면에 바로 떠요.'),
-    (f'{full_dir}/{voice}_L13a.wav', 86.56, '올라가기 전에, 알 수 있도록.'),
-    (f'{full_dir}/{voice}_L13c.wav', 88.36, 'FLOWEAT!'),
+    (f'{full_dir}/{voice}_L07b.wav', 44.90, '최근 결제 시간까지 반영해서, 대기 시간을 계산해요.'),
+    (f'{full_dir}/{voice}_L08.wav', 49.22, '별도 테스트 영상으로, 실제 분석도 해 봤어요.'),
+    (f'{full_dir}/{voice}_L09.wav', 53.97, '테이블은, 비었는지, 판단이 어려운지까지.'),
+    (f'{full_dir}/{voice}_L09c.wav', 57.75, '가방만 있거나, 가려진 자리는 빈자리로 안 세요.'),
+    (f'{full_dir}/{voice}_L09b.wav', 62.76, '영상에 나온 테이블은 4개, 나머지는 추정치예요.'),
+    (f'{full_dir}/{voice}_L10.wav', 67.30, '주문은 평소처럼, 키오스크에서.'),
+    (f'{full_dir}/{voice}_L10a.wav', 69.40, '메뉴 고르고, 주문하면,'),
+    (f'{full_dir}/{voice}_L10b.wav', 72.26, '번호표는 154번.'),
+    (f'{full_dir}/{voice}_L11.wav', 75.16, '번호표 QR로, 내 주문 상태까지.'),
+    (f'{full_dir}/{voice}_L11c.wav', 80.75, '이제 호출 모니터, 계속 쳐다보지 않아도 돼요.'),
+    (f'{full_dir}/{voice}_L12.wav', 86.78, '154번, 준비 완료!'),
+    (f'{full_dir}/{voice}_L12b.wav', 89.20, '앱을 열어 두면, 화면에 바로 떠요.'),
+    (f'{full_dir}/{voice}_L13a.wav', 96.16, '올라가기 전에, 알 수 있도록.'),
+    (f'{full_dir}/{voice}_L13c.wav', 97.96, 'FLOWEAT!'),
 ]
 vo = track(); spans = []
 for p, t, sub in VO:
@@ -138,6 +142,18 @@ place(fx, X.thump(0.4), 69.12); place(fx, X.pop(700, 0.25), 69.42)
 # D · motifs converge into the logo
 for i in range(16): place(fx, X.tok(500 + 40 * (i % 8), 0.14), 70.56 + i * BEAT / 8)
 place(fx, X.whoosh(0.6, True, 0.4, 200, 9000), 72.40); place(fx, X.impact(0.75), 72.96); place(fx, X.shimmer(0.2), 73.05)
+
+# v3 scenes (virtual source time ≥ 110, placed via s2n)
+for i in range(4): place(fx, X.pop(620 + 90 * i, 0.26), 110 + i * BEAT + 0.12)                         # formula terms pop in, one per beat
+place(fx, X.whoosh(0.3, True, 0.25), 110 + BAR - 0.24)                                                 # cards lift, graph opens
+for k in range(0, 120, 6): place(fx, X.tok(700 + (k % 24) * 12, 0.08), 110 + BAR + 0.05 + k * (1.1 / 120) + 0.15)  # outcomes drop in
+place(fx, X.click(2400, 0.14), 110 + BAR + 1.2); place(fx, X.pop(980, 0.3), 110 + BAR + 1.5)            # middle 60 % band, 1–4분
+place(fx, X.click(2000, 0.12), 110 + BAR + 0.96)                                                        # real app crop
+for i in range(5): place(fx, X.swipe(0.16), 120 + 0.24 + i * BEAT * 1.25); place(fx, X.tok(560 + 60 * i, 0.3), 120 + 0.36 + i * BEAT * 1.25)  # rules slide in
+place(fx, X.blip(1568, 0.14), 120 + 3.12); place(fx, X.blip(2093, 0.12), 120 + 3.2)                    # 'apparently empty' row lights
+for i in range(6): place(fx, X.tok(260 + 20 * (i % 2), 0.12), 130 + 0.12 + i * BEAT / 2 + 0.24)          # shuffling feet at the monitor
+place(fx, X.whoosh(0.4, True, 0.22), 130 + 1.2); place(fx, X.hit(0.4), 130 + 1.44)                     # strike-through
+place(fx, X.whoosh(0.4, False, 0.35, 300, 8000), 130 + BAR - 0.18); place(fx, X.shimmer(0.18), 130 + BAR + 0.3)  # wipe to the table
 
 # ---------------------------------------------------------------- duck music under narration (gentle, ×0.7), recover after
 duck = np.ones(n); tt = np.arange(n) / SR

@@ -26,3 +26,6 @@ next-env.d.ts
 # 레퍼런스 원본·발췌는 타사 저작물이므로 저장소에 올리지 않음(로컬 전용). 색인 문서만 커밋.
 /video/references/*
 !/video/references/README.md
+
+# V5 render outputs (local only)
+/video/v5/out/

@@ -1,0 +1,92 @@
+{
+ "935": {
+  "@id": "Disco Ain't Old School",
+  "@type": "MusicRecording",
+  "name": "Disco Ain't Old School",
+  "genre": "Disco",
+  "byArtist": "Michael Ramir C.",
+  "duration": "PT1M38S",
+  "url": "https://assets.mixkit.co/music/935/935.mp3",
+  "waveformUrl": "https://assets.mixkit.co/music/935/935-waveform.json",
+  "copyrightNotice": "Mixkit Stock Music Free License",
+  "encodingFormat": "audio/mpeg",
+  "isAccessibleForFree": true,
+  "license": "https://mixkit.co/license/#musicFree",
+  "publisher": {
+   "@id": "https://mixkit.co/#organization"
+  },
+  "datePublished": "2020-01-28"
+ },
+ "928": {
+  "@id": "You're Somewhere in Between",
+  "@type": "MusicRecording",
+  "name": "You're Somewhere in Between",
+  "genre": "Disco",
+  "byArtist": "Michael Ramir C.",
+  "duration": "PT1M44S",
+  "url": "https://assets.mixkit.co/music/928/928.mp3",
+  "waveformUrl": "https://assets.mixkit.co/music/928/928-waveform.json",
+  "copyrightNotice": "Mixkit Stock Music Free License",
+  "encodingFormat": "audio/mpeg",
+  "isAccessibleForFree": true,
+  "license": "https://mixkit.co/license/#musicFree",
+  "publisher": {
+   "@id": "https://mixkit.co/#organization"
+  },
+  "datePublished": "2020-01-28"
+ },
+ "983": {
+  "@id": "Cherry on Top",
+  "@type": "MusicRecording",
+  "name": "Cherry on Top",
+  "genre": "Funk",
+  "byArtist": "Michael Ramir C.",
+  "duration": "PT1M46S",
+  "url": "https://assets.mixkit.co/music/983/983.mp3",
+  "waveformUrl": "https://assets.mixkit.co/music/983/983-waveform.json",
+  "copyrightNotice": "Mixkit Stock Music Free License",
+  "encodingFormat": "audio/mpeg",
+  "isAccessibleForFree": true,
+  "license": "https://mixkit.co/license/#musicFree",
+  "publisher": {
+   "@id": "https://mixkit.co/#organization"
+  },
+  "datePublished": "2020-01-28"
+ },
+ "1147": {
+  "@id": "Midnight Funk",
+  "@type": "MusicRecording",
+  "name": "Midnight Funk",
+  "genre": "Pop",
+  "byArtist": "Michael Ramir C.",
+  "duration": "PT1M47S",
+  "url": "https://assets.mixkit.co/music/1147/1147.mp3",
+  "waveformUrl": "https://assets.mixkit.co/music/1147/1147-waveform.json",
+  "copyrightNotice": "Mixkit Stock Music Free License",
+  "encodingFormat": "audio/mpeg",
+  "isAccessibleForFree": true,
+  "license": "https://mixkit.co/license/#musicFree",
+  "publisher": {
+   "@id": "https://mixkit.co/#organization"
+  },
+  "datePublished": "2020-01-28"
+ },
+ "1119": {
+  "@id": "Shoot the Devil Tonight",
+  "@type": "MusicRecording",
+  "name": "Shoot the Devil Tonight",
+  "genre": "EDM",
+  "byArtist": "Michael Ramir C.",
+  "duration": "PT1M52S",
+  "url": "https://assets.mixkit.co/music/1119/1119.mp3",
+  "waveformUrl": "https://assets.mixkit.co/music/1119/1119-waveform.json",
+  "copyrightNotice": "Mixkit Stock Music Free License",
+  "encodingFormat": "audio/mpeg",
+  "isAccessibleForFree": true,
+  "license": "https://mixkit.co/license/#musicFree",
+  "publisher": {
+   "@id": "https://mixkit.co/#organization"
+  },
+  "datePublished": "2020-01-28"
+ }
+}

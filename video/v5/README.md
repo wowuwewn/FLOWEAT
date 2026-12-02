@@ -11,19 +11,20 @@ V4(`video/animated/`)와 분리해 관리한다. 결과물은 `out/`(로컬 전�
 | `music/compose.py` | 자체 작곡 비교 후보 A/B/C(최종 미사용) |
 | `sfx.py` | 화면 동작별 효과음 합성 |
 | `mix_open.py` | 오프닝 믹스(음악·내레이션·효과음, 덕킹, -16 LUFS, 트루 피크 -1.5 dBTP) |
-| `film5.js`, `film5.html` | **75초 전체**(0–13.44초는 `op.js` 오프닝 v3 그대로, 이후 실제 앱·키오스크·호출기·추론 캡처 패널 + V5 모션그래픽). 캡처 폴더는 `CAP_DIR`(기본 `/tmp/claude-0/cap/`) |
+| `timing_v2.json` | v2(약 90초) 시간 대응표: 영상 시간 ← v1 원본 시간(마디 단위, 일부 구간 반속도) |
+| `film5.js`, `film5.html` | **전체 영상**(0–13.44초는 `op.js` 오프닝 v3 그대로, 이후 실제 앱·키오스크·호출기·추론 캡처 패널 + V5 모션그래픽). 캡처 폴더는 `CAP_DIR`(기본 `/tmp/claude-0/cap/`) |
 | `mix_full.py` | 75초 믹스: 음악 베드 + M1 임시 내레이션 22줄 + 동작별 효과음, 덕킹, -16 LUFS / -1.5 dBTP, SRT 생성 |
 | `qa_full.py` | 75초 자동 QA(컷·깜빡임·정지 구간·박자·효과음·음량·호출 정지 박·내레이션 ASR·자막) |
 | `tts/supertonic_full.py` | 13.44초 이후 내레이션(Supertonic 3, 임시) — 대사별 N회 생성 후 로컬 한국어 ASR로 최적 테이크 선택 |
 | `tts/gemini_tts.py` | Gemini TTS로 대사 생성(키는 환경 비밀값으로만) |
 | `docs/` | 음악·TTS 조사와 라이선스, 대본, 박자 격자 |
 
-재현(75초):
+재현(v2 약 90초, 길이는 `timing_v2.json`):
 ```
 python3 music/edit935.py <935.mp3> /tmp/claude-0/v5/bed
-PAGE=film5.html node render.js video /tmp/claude-0/v5/r75/video.mp4 0 75   # 4구간 병렬 후 concat도 가능
+PAGE=film5.html node render.js video /tmp/claude-0/v5/r90/video.mp4 0 90.4   # 4구간 병렬 후 concat도 가능
 python3 -I mix_full.py /tmp/claude-0/v5/bed/bed.wav assets/vo assets/vo M1 /tmp/claude-0/v5/mix75
-ffmpeg -i video.mp4 -i full_M1.wav -i full_M1.srt -map 0:v -map 1:a -map 2:s -c:v copy -c:a aac -b:a 320k -c:s mov_text -t 75 FLOWEAT_V5_75s_v1.mp4
+ffmpeg -i video.mp4 -i full_M1.wav -i full_M1.srt -map 0:v -map 1:a -map 2:s -c:v copy -c:a aac -b:a 320k -c:s mov_text -t 90.4 FLOWEAT_V5_90s_v2.mp4
 ```
 오프닝만:
 ```
@@ -36,4 +37,4 @@ python3 mix_open.py /tmp/claude-0/v5/bed/bed.wav <VO_DIR> M1 /tmp/claude-0/v5/op
 ## 산출물 원칙 (2026-12-02부터)
 - V4·이전 버전과 나란히 놓는 비교 영상, Before/After 비교본은 만들지 않는다. 기존 비교 파일(`out/FLOWEAT_V4_vs_V5_opening_v1~v3.mp4`)은 보존만 한다.
 - 매 회차 산출물: 현재 버전 단독 MP4, 필요할 때만 주요 장면 고화질 스틸, 기술 QA 결과와 필수 수정 사항, 최신 소스와 제작 기록.
-- 검수는 단독 영상만 대상으로 한다. 현재 기준: 오프닝 v3 (`docs/QA_OPENING_v3.md`), 75초 1차 완성본 v1 (`docs/QA_FULL_v1.md`).
+- 검수는 단독 영상만 대상으로 한다. 현재 기준: 오프닝 v3 (`docs/QA_OPENING_v3.md`), 전체 v2 약 90초 (`docs/QA_FULL_v2.md`, v1 75초 기록은 `docs/QA_FULL_v1.md`).

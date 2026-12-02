@@ -3,7 +3,8 @@
 /* global kid, V5C, HERO5, FRIEND5, pal, E5, clamp5, lerp5, prog5 */
 const BEAT = 0.48, BAR = 1.92;
 const S = { s1: 0, s2: BAR, s3: 2 * BAR, s4: 3 * BAR, s5: 4 * BAR, rw: 5 * BAR, hold: 5 * BAR + BEAT, rev: 6 * BAR, end: 7 * BAR };
-const Q12 = (t) => Math.floor(t * 12 + 1e-6) / 12;
+// film5 plays some stretches at half speed (window.SLOW_RANGES, source time): there the 12 fps acting steps at 1/24 s of source time so it stays 12 fps on screen
+const Q12 = (t) => { const r = (window.SLOW_RANGES || []).some(([a, b]) => t >= a && t < b) ? 24 : 12; return Math.floor(t * r + 1e-6) / r; };
 const F = 'font-family="Pretendard Variable, Pretendard, sans-serif"';
 const r2 = (v) => Math.round(v * 100) / 100;
 const C = V5C;

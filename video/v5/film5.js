@@ -407,7 +407,7 @@ function secKiosk(t) {
     if (t > K + 1.92 && t < K + 2.4) ov.push({ type: 'tap', x: 450, y: 475, p: (t - K - 1.92) / 0.7 });
     const enter = prog5(t, K, K + 0.24, E5.snap);
     const r = keys(t, [[K, RM], [K + 1.08, RM], [K + 1.32, RC], [K + 1.56, RC], [K + 1.8, RP]], E5.snap);
-    panel('kiosk', { ...KIOSK, src, focus: keys(t, [[K, MENU], [K + 1.08, MENU], [K + 1.32, CART], [K + 1.56, CART], [K + 1.8, PAY]], E5.snap), rect: r.map((v, i) => i === 1 ? v + (1 - enter) * 60 : v), alpha: enter, ov, clip: true, clipR: 26 });
+    panel('kiosk', { ...KIOSK, src, focus: keys(t, [[K, MENU], [K + 1.08, MENU], [K + 1.32, CART], [K + 1.56, CART], [K + 1.8, PAY]], E5.snap), rect: r.map((v, i) => i === 1 ? v + (1 - enter) * 60 + drift(t, 5) : v), alpha: enter, ov, clip: true, clipR: 26 });
   } else {
     const pin = prog5(t, K + 2.4, K + 2.7, E5.snap);
     const mv = prog5(t, T.qr, T.qr + 0.45, E5.snap);
@@ -480,7 +480,7 @@ function secCall(t) {
     const src = t < S0 + 0.24 ? `${CAP}s1_digit2.png` : `${CAP}s2_called.png`;
     const ov = t > S0 + 0.06 && t < S0 + 0.76 ? [{ type: 'tap', x: 590, y: 542, p: (t - S0 - 0.06) / 0.7 }] : [];
     const a = prog5(t, S0, S0 + 0.12, E5.snap);
-    panel('staff', { ...STAFF, src, focus: [360, 10, 460, 580], rect: [560, 70, 800, 880], alpha: a, z: 2, ov });
+    panel('staff', { ...STAFF, src, focus: [360, 10, 460, 580], rect: [560, 70 + drift(t, 6), 800, 880], alpha: a, z: 2, ov });
     return { back: box(0, 0, 1920, 1080, 0, C.ink), front: '', html: chip('매장 호출기 (모의)', '직원이 154 입력 → 호출', a) };
   }
   return { back: tableScene(t, 'buzz'), front: '', html: '' };
@@ -557,7 +557,19 @@ function secEnd(t) {
 }
 
 // ------------------------------------------------------------------ dispatcher
-window.renderAt = async (t) => {
+// v2 timing (~90 s, user notes: the opening question "줄은 길고… 앉을 자리는… 없고" and the core demo passed too fast).
+// The film is drawn in v1 "source" time; this table (same as timing_v2.json) maps film time → source time.
+// Rows: [film_start, src_start, src_end, speed]; speed 0.5 = that stretch is shown twice as long. Rows start on bars.
+const SEGS = [[0.0, 0.0, 5.76, 1], [5.76, 5.76, 9.6, 0.5], [13.44, 9.6, 15.36, 1], [19.2, 15.36, 17.28, 0.5], [23.04, 17.28, 21.12, 1], [26.88, 21.12, 23.04, 0.5], [30.72, 23.04, 53.76, 1], [61.44, 53.76, 57.6, 0.5], [69.12, 57.6, 59.52, 0.5], [72.96, 59.52, 63.36, 1], [76.8, 63.36, 65.28, 0.5], [80.64, 65.28, 75.04, 1]];
+window.SLOW_RANGES = SEGS.filter((r) => r[3] < 1).map((r) => [r[1], r[2]]);
+function filmToSource(t) {
+  let row = SEGS[0];
+  for (const r of SEGS) if (t >= r[0] - 1e-6) row = r;
+  return Math.min(row[2], row[1] + (t - row[0]) * row[3]);
+}
+window.filmToSource = filmToSource;
+window.renderAt = async (tFilm) => {
+  const t = filmToSource(tFilm);
   for (const id in panels) panels[id].used = false;
   let r = null;
   if (t < T.logo) opRender(t);

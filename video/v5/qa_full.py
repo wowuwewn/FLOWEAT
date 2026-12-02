@@ -9,11 +9,20 @@ import numpy as np, soundfile as sf, librosa, pyloudnorm as pyln
 from scipy.signal import resample_poly
 
 vid, mix_p, mus_p, sfx_p, vo_p, spans_p, srt_p = sys.argv[1:8]
-FPS, BEAT, BAR, DUR = 30, 0.48, 1.92, 75.0
+import os
+FPS, BEAT, BAR = 30, 0.48, 1.92
+TIMING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing_v2.json')))
+DUR = TIMING['duration']
+def s2n(ts):
+    for ns, a, b, sp in TIMING['segments']:
+        if a - 1e-6 <= ts < b - 1e-6: return round(ns + (ts - a) / sp, 3)
+    ns, a, b, sp = TIMING['segments'][-1]; return round(ns + (ts - a) / sp, 3)
 # by design: opening cuts + every section cut in film5.js + real-screen changes (app source swaps, kiosk steps)
-PLANNED_CUTS = [0.0, 1.92, 3.84, 5.76, 7.68, 8.16, 8.64, 9.12, 9.60, 10.08, 11.52,
-                13.44, 15.36, 18.00, 21.12, 21.36, 22.20, 26.88, 27.12, 28.08, 32.64, 36.48, 37.44, 38.04, 42.24, 46.08, 47.04, 47.64,
-                51.84, 53.76, 54.36, 54.84, 55.44, 56.16, 57.60, 61.44, 63.36, 63.60, 64.32, 64.80, 69.12, 70.56, 70.80, 72.96]
+SRC_CUTS = [0.0, 1.92, 3.84, 5.76, 7.68, 8.16, 8.64, 9.12, 9.60, 10.08, 11.52,
+            13.44, 15.36, 18.00, 21.12, 21.36, 22.20, 26.88, 27.12, 28.08, 32.64, 36.48, 37.44, 38.04, 42.24, 46.08, 47.04, 47.64,
+            51.84, 53.76, 54.36, 54.84, 55.44, 56.16, 57.60, 61.44, 63.36, 63.60, 64.32, 64.80, 69.12, 70.56, 70.80, 72.96]
+PLANNED_CUTS = [s2n(c) for c in SRC_CUTS]      # v1 source cuts placed on the v2 film timeline
+SECTION_CUTS = [s2n(c) for c in [13.44, 15.36, 21.12, 26.88, 32.64, 36.48, 42.24, 46.08, 51.84, 53.76, 57.60, 61.44, 63.36, 69.12, 72.96]]
 W, H = 192, 108
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', vid, '-vf', f'scale={W}:{H}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
 fr = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3).astype(np.float32)
@@ -41,7 +50,7 @@ sd = fr.std(axis=(1, 2, 3)); rep['near_blank_frames_s'] = [round(i / FPS, 2) for
 # planned cuts on the grid
 g16 = np.arange(0, DUR + 0.01, BEAT / 4)
 rep['planned_cuts_off_16th_ms'] = {c: round(float(min(abs(c - g16))) * 1000) for c in PLANNED_CUTS if min(abs(c - g16)) > 0.034}
-rep['section_cuts_on_downbeat'] = all(abs(c / BAR - round(c / BAR)) < 1e-6 for c in [13.44, 15.36, 21.12, 26.88, 32.64, 36.48, 42.24, 46.08, 51.84, 53.76, 57.60, 61.44, 63.36, 69.12, 72.96])
+rep['section_cuts_on_downbeat'] = {c: abs(c / BAR - round(c / BAR)) < 1e-6 for c in SECTION_CUTS}
 # effects vs 16th grid
 sfx, sr = sf.read(sfx_p); x = sfx.mean(1) if sfx.ndim > 1 else sfx
 on = librosa.onset.onset_detect(y=x.astype(np.float32), sr=sr, units='time', backtrack=False)
@@ -55,7 +64,7 @@ bo = np.array([min(abs(v - np.arange(0, DUR, BEAT))) for v in b])
 rep['music_beats_detected'] = len(b)
 rep['music_beats_vs_grid_ms_median'] = round(float(np.median(bo)) * 1000, 1); rep['music_beats_vs_grid_ms_p90'] = round(float(np.percentile(bo, 90)) * 1000, 1)
 def rms_db(a, t0, t1): seg = a[int(t0 * sr):int(t1 * sr)]; return round(float(20 * np.log10(np.sqrt((seg ** 2).mean()) + 1e-9)), 1)
-rep['music_rms_db_call_stop_63.40-63.80'] = rms_db(m, 63.40, 63.80); rep['music_rms_db_before_62.4-63.3'] = rms_db(m, 62.4, 63.3)
+rep['music_rms_db_call_stop_76.84-77.70'] = rms_db(m, 76.84, 77.70); rep['music_rms_db_before_75.8-76.7'] = rms_db(m, 75.8, 76.7)
 # audio
 mix, sr = sf.read(mix_p)
 rep['mix_lufs'] = round(pyln.Meter(sr).integrated_loudness(mix), 2)

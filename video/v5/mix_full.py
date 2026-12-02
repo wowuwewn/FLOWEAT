@@ -1,4 +1,4 @@
-"""Mix the V5 75 s film: Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
+"""Mix the V5 film (v2 ≈ 90 s, timing_v2.json): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
 Writes the mix, separate stems, and the subtitle file (SRT, muxed as a soft track).
 usage: python3 -I mix_full.py BED.wav OPEN_VO_DIR FULL_VO_DIR VOICE OUT_DIR"""
 import sys, os, json
@@ -7,40 +7,51 @@ from scipy.signal import resample_poly
 from scipy.ndimage import minimum_filter1d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sfx as X
-SR = 48000; DUR = 75.0; BEAT = 0.48
+SR = 48000; BEAT = 0.48
+TIMING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing_v2.json')))
+DUR = TIMING['duration']
+def s2n(ts):
+    """v1 source time → film time (effects are listed at the moment of their on-screen action in source time)"""
+    for ns, a, b, sp in TIMING['segments']:
+        if a - 1e-6 <= ts < b - 1e-6: return ns + (ts - a) / sp
+    ns, a, b, sp = TIMING['segments'][-1]; return ns + (ts - a) / sp
 bed_p, open_dir, full_dir, voice, out = sys.argv[1:6]
 os.makedirs(out, exist_ok=True)
-n = int(DUR * SR)
+n = int(round(DUR * SR))
 def track(): return np.zeros(n)
+fx = None
 def place(buf, s, t, g=1.0):
+    if buf is fx: t = s2n(t)               # effects: source time → film time
     i = int(t * SR); m = min(len(s), n - i)
     if m > 0: buf[i:i + m] += s[:m] * g
 bed, sr = sf.read(bed_p); bed = bed[:n]
 
 # ---------------------------------------------------------------- narration: (file, start, subtitle)
-VO = [
+VO = [   # film time (v2)
     (f'{open_dir}/{voice}_o1.wav', 0.52, '점심시간, 시작!'),
-    (f'{open_dir}/{voice}_o2a.wav', 5.78, '줄은 길고…'),
-    (f'{open_dir}/{voice}_o2b.wav', 6.80, '앉을 자리는?'),
-    (f'{open_dir}/{voice}_o3.wav', 9.70, '잠깐.'),
-    (f'{open_dir}/{voice}_o4.wav', 10.16, '가기 전에, 보면 되잖아?'),
-    (f'{open_dir}/{voice}_o5.wav', 11.60, 'FLOWEAT!'),
-    (f'{full_dir}/{voice}_L05.wav', 15.60, '줄도 보고,'),
-    (f'{full_dir}/{voice}_L05b.wav', 16.70, '왼쪽 가운데는 4명, 정문 쪽은 11명.'),
-    (f'{full_dir}/{voice}_L06.wav', 21.30, '자리도 보고.'),
-    (f'{full_dir}/{voice}_L06b.wav', 22.90, '4인 테이블 13개가 비어 보이네요.'),
-    (f'{full_dir}/{voice}_L06c.wav', 28.70, '중앙 칸막이석에도 5테이블.'),
-    (f'{full_dir}/{voice}_L07.wav', 32.70, '원리는 이렇게. 주문 중인 사람은 빼고, 줄 선 사람만 세요.'),
-    (f'{full_dir}/{voice}_L08.wav', 37.70, '별도 테스트 영상으로, 실제 분석도 해 봤어요.'),
-    (f'{full_dir}/{voice}_L09.wav', 42.45, '테이블은, 비었는지, 판단이 어려운지까지.'),
-    (f'{full_dir}/{voice}_L09b.wav', 47.40, '영상에 나온 테이블은 4개, 나머지는 추정치예요.'),
-    (f'{full_dir}/{voice}_L10.wav', 52.10, '주문은 평소처럼, 키오스크에서.'),
-    (f'{full_dir}/{voice}_L11.wav', 57.75, '번호표 QR로, 내 주문 상태까지.'),
-    (f'{full_dir}/{voice}_L11b.wav', 61.65, '자리에서 기다리다 보면,'),
-    (f'{full_dir}/{voice}_L12.wav', 64.40, '154번, 준비 완료!'),
-    (f'{full_dir}/{voice}_L12b.wav', 66.30, '앱을 열어 두면, 화면에 바로 떠요.'),
-    (f'{full_dir}/{voice}_L13a.wav', 71.20, '올라가기 전에, 알 수 있도록.'),
-    (f'{full_dir}/{voice}_L13c.wav', 73.00, 'FLOWEAT!'),
+    (f'{open_dir}/{voice}_o2a.wav', 5.90, '줄은 길고…'),
+    (f'{open_dir}/{voice}_o2c.wav', 7.80, '앉을 자리는… 없고.'),
+    (f'{open_dir}/{voice}_o3.wav', 13.54, '잠깐.'),
+    (f'{open_dir}/{voice}_o4.wav', 14.00, '가기 전에, 보면 되잖아?'),
+    (f'{open_dir}/{voice}_o5.wav', 15.44, 'FLOWEAT!'),
+    (f'{full_dir}/{voice}_L05.wav', 19.60, '줄도 보고,'),
+    (f'{full_dir}/{voice}_L05b.wav', 21.00, '왼쪽 가운데는 4명, 정문 쪽은 11명.'),
+    (f'{full_dir}/{voice}_L06.wav', 27.10, '자리도 보고.'),
+    (f'{full_dir}/{voice}_L06b.wav', 30.00, '4인 테이블 13개가 비어 보이네요.'),
+    (f'{full_dir}/{voice}_L06c.wav', 36.38, '중앙 칸막이석에도 5테이블.'),
+    (f'{full_dir}/{voice}_L07.wav', 40.38, '원리는 이렇게. 주문 중인 사람은 빼고, 줄 선 사람만 세요.'),
+    (f'{full_dir}/{voice}_L08.wav', 45.38, '별도 테스트 영상으로, 실제 분석도 해 봤어요.'),
+    (f'{full_dir}/{voice}_L09.wav', 50.13, '테이블은, 비었는지, 판단이 어려운지까지.'),
+    (f'{full_dir}/{voice}_L09b.wav', 55.08, '영상에 나온 테이블은 4개, 나머지는 추정치예요.'),
+    (f'{full_dir}/{voice}_L10.wav', 59.78, '주문은 평소처럼, 키오스크에서.'),
+    (f'{full_dir}/{voice}_L10a.wav', 62.40, '메뉴 고르고, 주문하면,'),
+    (f'{full_dir}/{voice}_L10b.wav', 66.50, '번호표는 154번.'),
+    (f'{full_dir}/{voice}_L11.wav', 69.40, '번호표 QR로, 내 주문 상태까지.'),
+    (f'{full_dir}/{voice}_L11b.wav', 75.09, '자리에서 기다리다 보면,'),
+    (f'{full_dir}/{voice}_L12.wav', 79.10, '154번, 준비 완료!'),
+    (f'{full_dir}/{voice}_L12b.wav', 81.66, '앱을 열어 두면, 화면에 바로 떠요.'),
+    (f'{full_dir}/{voice}_L13a.wav', 86.56, '올라가기 전에, 알 수 있도록.'),
+    (f'{full_dir}/{voice}_L13c.wav', 88.36, 'FLOWEAT!'),
 ]
 vo = track(); spans = []
 for p, t, sub in VO:
@@ -50,11 +61,11 @@ for p, t, sub in VO:
     place(vo, w, t); spans.append((t, t + len(w) / SR, sub))
 vo *= 10 ** ((-17.0 - pyln.Meter(SR).integrated_loudness(np.stack([vo, vo], 1))) / 20)
 for i in range(1, len(spans)):
-    if spans[i][0] > 13.44: assert spans[i][0] >= spans[i - 1][1] - 0.01, ('narration overlap', spans[i - 1], spans[i])
+    if spans[i][0] > 17.0: assert spans[i][0] >= spans[i - 1][1] - 0.01, ('narration overlap', spans[i - 1], spans[i])
 
-# ---------------------------------------------------------------- effects (each tied to an on-screen action)
+# ---------------------------------------------------------------- effects (each tied to an on-screen action; listed in v1 source time, placed via s2n)
 fx = track()
-# opening 0–13.44 (identical to opening v3)
+# opening (opening v3 effects; 5.76–9.60 now plays at half speed)
 for i, f in enumerate([700, 800, 1100, 900, 1000]): place(fx, X.tok(f, 0.45), i * 0.12)
 place(fx, X.whoosh(0.25, True, 0.25), 0.55); place(fx, X.hit(0.55), 1.08)
 place(fx, X.whoosh(0.35, True, 0.35), 1.84); place(fx, X.pop(520, 0.4), 2.03); place(fx, X.pop(700, 0.4), 2.1)

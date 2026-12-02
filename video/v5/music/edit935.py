@@ -16,19 +16,23 @@ BPM = 125.0
 BEAT = 60 / BPM
 BAR = 4 * BEAT
 G0 = 0.015
-DUR = 75.0
+DUR = 90.4
 
+# v2 (~90 s, timing_v2.json): the opening question and the core demo are shown longer, so the bed gains whole bars.
 # video bar ranges ← track bars   (video bar n starts at n*BAR)
 PLAN = [
-    ('hook',    0, [10, 11, 12, 13, 14]),     # 0.00–9.60  first statement, full groove from frame 1
-    ('rewind',  5, None),                     # 9.60–11.52 tape stop → silence → reverse swell
-    ('reveal',  6, [26, 27]),                 # 11.52–15.36 top of the chord cycle
-    ('app',     8, [2, 3, 4, 5, 6, 7, 8, 9, 10]),   # 15.36–32.64 the build: thin, rising
-    ('camera', 17, [29, 30, 31, 32, 33, 34, 35, 36, 37, 38]),  # 32.64–51.84 groove → breakdown at 42.24
-    ('order',  27, [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50]),  # 51.84– re-entry 57.60, call stop 63.36, end bar 72.96
+    ('hook',    0, [10, 11, 12, 13, 14, 15, 16]),  # 0.00–13.44 first statement (줄은?/자리는? and the word cross-cut, 2 bars each)
+    ('rewind',  7, None),                     # 13.44–15.36 tape stop → silence → reverse swell
+    ('reveal',  8, [26, 27]),                 # 15.36–19.20 top of the chord cycle
+    ('app',    10, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),   # 19.20–40.32 the build: thin, rising (queue 4 bars, seats 4, zones 3)
+    ('camera', 21, [29, 30, 31, 32, 33, 34, 35, 36, 37, 38]),  # 40.32–59.52 groove → breakdown at 49.92
+    ('order',  31, [37, 38, 39, 40, 41]),     # 59.52–69.12 arrive + kiosk: the breakdown keeps building (2-bar unit repeated)
+    ('drop',   36, [42, 43, 44, 45, 44, 45, 46, 47, 48, 49, 50]),  # 69.12 re-entry on the QR scan, call stop 76.80, end bar 88.32
 ]
-CALL_STOP = 63.36           # one beat of silence on the store call
-LOGO_T = 73.62              # after the track's own hard stop (0.58 s into bar 50 → 73.54)
+REWIND_VB, REWIND_TB = 7, 17   # the hook's next bar (cycle end) slows to a stop
+CALL_STOP = 76.80           # store call: two beats of silence (the pager is shown at half speed)
+CALL_BEATS = 2
+LOGO_T = 88.98              # after the track's own hard stop (0.58 s into bar 50 → 88.90)
 
 
 def load(src):
@@ -75,9 +79,9 @@ def main(src, out):
             put((vb + j) * BAR, seg)
         events.append({'section': name, 'video_t': round(vb * BAR, 3), 'track_bars': bars})
     # rewind: the hook's next half bar slows to a stop (pitch falls), half a bar of air, then a reversed swell
-    r0 = 5 * BAR
+    r0 = REWIND_VB * BAR
     half = BAR / 2
-    seg = a[int(tb(15) * SR): int((tb(15) + half) * SR)]
+    seg = a[int(tb(REWIND_TB) * SR): int((tb(REWIND_TB) + half) * SR)]
     sp = np.linspace(1, 0.0, len(seg)) ** 1.5
     pos = np.clip(np.cumsum(sp), 0, len(seg) - 1)
     ts = np.stack([np.interp(pos, np.arange(len(seg)), seg[:, c]) for c in range(2)], 1) * np.linspace(1, 0.2, len(seg))[:, None]
@@ -87,9 +91,9 @@ def main(src, out):
     put(r0 + half, sw)
     events.append({'section': 'rewind', 'video_t': round(r0, 3), 'tape_stop': [round(r0, 3), round(r0 + half, 3)], 'swell': [round(r0 + half, 3), round(r0 + BAR, 3)]})
     # call: one beat of silence, music returns on beat 2
-    i0, i1 = int(CALL_STOP * SR), int((CALL_STOP + BEAT) * SR)
+    i0, i1 = int(CALL_STOP * SR), int((CALL_STOP + CALL_BEATS * BEAT) * SR)
     y[i0:i1] *= np.r_[np.linspace(1, 0, int(0.01 * SR)), np.zeros(i1 - i0 - int(0.02 * SR)), np.linspace(0, 1, int(0.01 * SR))][:, None]
-    events.append({'section': 'call_stop', 'video_t': CALL_STOP, 'until': round(CALL_STOP + BEAT, 3)})
+    events.append({'section': 'call_stop', 'video_t': CALL_STOP, 'until': round(CALL_STOP + CALL_BEATS * BEAT, 3)})
     # sonic logo: G5 · D6 · A6 (open fifths over the last chord), last note rings
     for i, (f, d) in enumerate([(783.99, 0.5), (1174.66, 0.5), (1760.0, 1.3)]):
         s = bell(f, d, 0.22 if i < 2 else 0.26)
@@ -100,7 +104,7 @@ def main(src, out):
     if pk > 0.98:
         y *= 0.98 / pk
     sf.write(f'{out}/bed.wav', y, SR, subtype='PCM_24')
-    grid = {'bpm': BPM, 'beat': BEAT, 'bar': BAR, 'downbeats': [round(i * BAR, 3) for i in range(40)], 'events': events,
+    grid = {'bpm': BPM, 'beat': BEAT, 'bar': BAR, 'downbeats': [round(i * BAR, 3) for i in range(48)], 'events': events,
             'credit': "Music: \"Disco Ain't Old School\" by Michael Ramir C. (Mixkit, Mixkit Stock Music Free License)"}
     json.dump(grid, open(f'{out}/bed.json', 'w'), indent=1)
     print('ok', round(len(y) / SR, 2), 'peak', round(20 * np.log10(np.abs(y).max()), 2))

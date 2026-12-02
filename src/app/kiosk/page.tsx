@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { brands, demoPreparing, getBrand, getMenu, menusOf, type Menu } from "@/core/catalog";
 import { kioskById } from "@/core/layout";
 import type { CartLine, PlaceOrderResult } from "@/core/orders/types";
-import { demoClock, prepForMenu } from "@/core/world";
+import { prepForMenu } from "@/core/world";
 import { BackendError } from "@/client/backend";
 import { liveBacklogOf, useBackend, useDemoContext, useSessionOrders, useWorld } from "@/client/hooks";
 import { currentKiosk } from "@/client/session";
@@ -38,7 +38,7 @@ export default function KioskPage() {
   useEffect(() => setKioskId(currentKiosk()), []);
   const sessionOrders = useSessionOrders(backend, demo?.session);
   const liveBacklog = useMemo(() => liveBacklogOf(sessionOrders.orders), [sessionOrders.orders]);
-  const { world, engine } = useWorld(demo?.scenario);
+  const { world, engine, clock } = useWorld(demo?.scenario);
 
   const [step, setStep] = useState<Step>("attract");
   const [brandId, setBrandId] = useState(brands[0].id);
@@ -77,7 +77,6 @@ export default function KioskPage() {
   }, [idle, step, reset]);
   const touch = () => setIdle(0);
 
-  const clock = demoClock(Date.now());
   const preparing = useMemo(() => demoPreparing(clock.dateKey), [clock.dateKey]);
   const prepLine = (menuId: string) => {
     if (!engine) return null;
@@ -112,7 +111,7 @@ export default function KioskPage() {
     setBusy(true);
     setError(null);
     try {
-      const r = await backend.placeOrder(demo.session, kioskId, cart, demo.scenario);
+      const r = await backend.placeOrder(demo.session, kioskId, cart, demo.scenario, clock.film ? { dateKey: clock.dateKey, tSec: clock.tSec } : undefined);
       setResult(r);
       setStep("tickets");
       setIdle(0);

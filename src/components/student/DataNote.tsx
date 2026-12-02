@@ -2,26 +2,66 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatClock } from "@/core/world";
+import { formatHms } from "@/core/film";
+import { SCENARIOS } from "@/core/sim/simulator";
+import { filmExit, filmPause, filmPlay, filmReset, useFilm } from "@/client/film";
 import { Sheet } from "../Sheet";
 import { useStudent } from "./StudentProvider";
 import { useVisionLinked } from "@/client/vision";
 
-/** The one place that says "simulation" — a small chip that opens what is real and what is not. */
+/**
+ * The one place that says "simulation" — a small chip that opens what is real and what is not.
+ * In film mode (촬영 고정) it shows the pinned time with seconds and a "고정"/"촬영" tag, and its sheet
+ * holds pause / play / back-to-start / leave, so a recording never looks like live data by accident.
+ */
 export function ClockChip() {
   const { world } = useStudent();
+  const film = useFilm();
   const [open, setOpen] = useState(false);
+  const pinned = world?.clock.film;
+  const time = world ? (pinned ? formatHms(world.clock.tSec) : formatClock(world.clock.tSec)) : "–:–";
   return (
     <>
       <button
         onClick={() => setOpen(true)}
         className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ink-2 shadow-[0_1px_4px_rgba(16,24,40,.12)]"
         aria-haspopup="dialog"
-        aria-label={`시뮬레이션 데이터, ${world ? formatClock(world.clock.tSec) : ""}. 데이터 안내 보기`}
+        aria-label={`시뮬레이션 데이터, ${time} 기준${pinned ? (pinned === "paused" ? ", 촬영 고정 멈춤" : ", 촬영 고정 재생 중") : ""}. 데이터 안내 보기`}
+        data-testid="clock-chip"
       >
-        <span className="size-1.5 rounded-full bg-normal-dot" aria-hidden />
-        시뮬레이션 <span className="num font-medium text-ink-3">{world ? formatClock(world.clock.tSec) : "–:–"}</span>
+        <span className={`size-1.5 rounded-full ${pinned ? "bg-blue" : "bg-normal-dot"}`} aria-hidden />
+        시뮬레이션 <span className="num font-medium text-ink-3">{time}</span>
+        {pinned && <span className="rounded bg-ice px-1 text-[11px] leading-4 font-bold text-blue-ink">{pinned === "paused" ? "고정" : "촬영"}</span>}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="시뮬레이션 데이터예요">
+      <Sheet open={open} onClose={() => setOpen(false)} title={film ? "촬영 고정 중인 시뮬레이션이에요" : "시뮬레이션 데이터예요"}>
+        {film && (
+          <div className="mb-4 rounded-[var(--radius-tile)] bg-ice px-4 py-3">
+            <p className="t-sub text-blue-ink">
+              {SCENARIOS[film.scenario].name} · {film.dateKey} · {world ? formatHms(world.clock.tSec) : ""} {pinned === "paused" ? "멈춤" : "재생 중"}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button onClick={pinned === "paused" ? filmPlay : filmPause} className="h-10 rounded-[var(--radius-tile)] bg-white px-3 text-[14px] font-semibold">
+                {pinned === "paused" ? "재생" : "일시정지"}
+              </button>
+              <button onClick={filmReset} className="h-10 rounded-[var(--radius-tile)] bg-white px-3 text-[14px] font-semibold">
+                시작 시각으로
+              </button>
+              <button
+                onClick={() => {
+                  filmExit();
+                  stripFilmParams();
+                  setOpen(false);
+                }}
+                className="h-10 rounded-[var(--radius-tile)] bg-white px-3 text-[14px] font-semibold text-very"
+              >
+                고정 해제
+              </button>
+              <Link href="/film" className="flex h-10 items-center rounded-[var(--radius-tile)] px-2 text-[14px] font-semibold text-blue-ink underline underline-offset-2" onClick={() => setOpen(false)}>
+                촬영 설정
+              </Link>
+            </div>
+          </div>
+        )}
         <DataSources />
         <Link href="/app/about" className="mt-5 block rounded-[var(--radius-tile)] bg-floor py-3.5 text-center text-[15px] font-semibold text-ink" onClick={() => setOpen(false)}>
           데이터 안내
@@ -29,6 +69,18 @@ export function ClockChip() {
       </Sheet>
     </>
   );
+}
+
+/** After leaving film mode, drop film settings from the address so a refresh does not turn it back on. */
+function stripFilmParams() {
+  try {
+    const q = new URLSearchParams(location.search);
+    for (const k of ["t", "date", "play", "film"]) q.delete(k);
+    const s = q.toString();
+    history.replaceState(history.state, "", location.pathname + (s ? `?${s}` : ""));
+  } catch {
+    /* ignore */
+  }
 }
 
 export function DataSources() {

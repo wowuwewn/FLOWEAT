@@ -8,6 +8,8 @@ import { ServerBackend } from "@/client/backend";
 import { useBackend } from "@/client/hooks";
 import { currentScenario, currentSession, newSessionCode, operatorKeyStored, saveOperatorKey, setScenario, setSession } from "@/client/session";
 import { setVisionLinked, useVisionLinked } from "@/client/vision";
+import { useFilm } from "@/client/film";
+import { formatHms } from "@/core/film";
 import { Wordmark } from "@/components/brand/Logo";
 import { CommonsMap } from "@/components/map/CommonsMap";
 import { Qr } from "@/components/Qr";
@@ -38,6 +40,7 @@ export default function EntryHub() {
   const [pair, setPair] = useState<string | null>(null);
   const [realClock, setRealClock] = useState(false);
   const linked = useVisionLinked();
+  const film = useFilm();
   const router = useRouter();
   useEffect(() => {
     setHasOp(!!operatorKeyStored());
@@ -107,7 +110,7 @@ export default function EntryHub() {
         </ul>
       </nav>
 
-      <section className="mx-auto mt-12 grid max-w-[1120px] gap-12 px-5 pb-16 lg:grid-cols-[1fr_1fr]">
+      <section className="mx-auto mt-12 grid max-w-[1120px] gap-12 px-5 pb-16 lg:grid-cols-[1fr_1fr] [&>*]:min-w-0">
         <div>
           <h2 className="t-head">체험 순서</h2>
           <ol className="mt-3">
@@ -230,6 +233,15 @@ export default function EntryHub() {
               className="size-5 shrink-0 accent-[#1e62e6]"
             />
           </label>
+          <Link href="/film" className="mt-0 flex min-h-12 items-center justify-between gap-4 border-b border-line py-3">
+            <span>
+              <span className="t-row block">촬영 설정</span>
+              <span className="t-sub block text-ink-3">
+                {film ? `고정 중 · ${SCENARIOS[film.scenario].name} ${film.dateKey} ${formatHms(film.startSec)} (위 설정보다 우선)` : "영상 녹화용으로 상황·날짜·시각을 고정해요"}
+              </span>
+            </span>
+            <span aria-hidden className="text-ink-4">›</span>
+          </Link>
 
           {shared && (
             <div className="mt-5" aria-labelledby="op-h">

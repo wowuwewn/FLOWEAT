@@ -3,7 +3,7 @@ import { devices, expect, test } from "@playwright/test";
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 13"];
 test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
-test("map-first home does not get in the way of menu, seats and order tracking", async ({ page }) => {
+test("home leads from wait and seats to menu, map detail and order tracking", async ({ page }) => {
   await page.goto("/app?t=12:20");
   const map = page.getByTestId("commons-map").first();
   await expect(map).toBeVisible();
@@ -16,7 +16,7 @@ test("map-first home does not get in the way of menu, seats and order tracking",
   await expect(page.getByText("1인석이 비어 보여요")).toBeVisible();
 
   // menu: one tap to a searchable list with prep times
-  await page.getByRole("link", { name: "메뉴" }).click();
+  await page.getByRole("navigation", { name: "주요 화면" }).getByRole("link", { name: "메뉴" }).click();
   await page.getByRole("searchbox").fill("찌개");
   await expect(page.getByRole("link", { name: /순두부찌개/ }).first()).toBeVisible();
 
@@ -31,10 +31,10 @@ test("map-first home does not get in the way of menu, seats and order tracking",
   await expect(page.getByRole("button", { name: "처음 보기로" })).toBeVisible();
 });
 
-test("360° preview opens over the whole app, moves between spots and closes", async ({ page }) => {
+test("360° look-around opens over the whole app, moves between spots and closes", async ({ page }) => {
   await page.goto("/app?t=12:20");
-  await page.getByRole("button", { name: "360° 둘러보기" }).click();
-  const dialog = page.getByRole("dialog", { name: "식당 미리보기 VR" });
+  await page.getByRole("button", { name: /^식당 둘러보기/ }).click();
+  const dialog = page.getByRole("dialog", { name: "식당 둘러보기 360°" });
   await expect(dialog).toBeVisible();
   await dialog.getByRole("tab", { name: "매장 카운터" }).click();
   await expect(dialog.getByRole("tab", { name: "매장 카운터" })).toHaveAttribute("aria-selected", "true");

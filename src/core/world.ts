@@ -11,6 +11,7 @@ import { estimatePrep, fitPrepModel, type PrepModel } from "./predict/prep";
 import { hashSeed, median } from "./sim/rng";
 import { DAY_END, DAY_START, SCENARIOS, SNAP_SEC, simulateDay, snapIndex, tableStatesAt, type ScenarioId, type SimResult } from "./sim/simulator";
 import { COOK_BASE_SEC } from "./sim/simulator";
+import { filmPaused, filmTime, type FilmState } from "./film";
 
 export type DataMode = "simulated" | "recorded_inference" | "staged_live" | "live";
 
@@ -33,12 +34,26 @@ export interface DemoClock {
   tSec: number;
   /** true when the real KST time is inside lunch service and is used directly */
   realTime: boolean;
+  /** set while film mode pins the simulation (src/core/film.ts) */
+  film?: "paused" | "playing";
 }
 
-/** Optional fixed demo time (seconds of day), set by ?t=HH:MM for recordings and tests. */
-let fixedT: number | null = null;
-export function setDemoTimeOverride(tSec: number | null) {
-  fixedT = tSec;
+/** A pinned simulated moment passed along with a kiosk order in film mode. */
+export interface SimMoment {
+  dateKey: string;
+  tSec: number;
+}
+
+/**
+ * Film mode (촬영 고정) — the only way to pin the simulated cafeteria. Set by the browser store
+ * (src/client/film.ts). It never touches Date.now(): orders, QR, calls and undo keep real time.
+ */
+let film: FilmState | null = null;
+export function setFilm(s: FilmState | null) {
+  film = s;
+}
+export function currentFilm(): FilmState | null {
+  return film;
 }
 
 /**
@@ -53,9 +68,13 @@ export function realTimeClockEnabled() {
   return followRealTime;
 }
 
+export function kstDateKey(nowMs: number): string {
+  return new Date(nowMs + KST_OFFSET).toISOString().slice(0, 10);
+}
+
 export function demoClock(nowMs: number): DemoClock {
+  if (film) return { dateKey: film.dateKey, tSec: filmTime(film, nowMs), realTime: false, film: filmPaused(film, nowMs) ? "paused" : "playing" };
   const kst = new Date(nowMs + KST_OFFSET);
-  if (fixedT !== null) return { dateKey: kst.toISOString().slice(0, 10), tSec: fixedT + (Math.floor(nowMs / 1000) % 60), realTime: false };
   const dateKey = kst.toISOString().slice(0, 10);
   const secOfDay = kst.getUTCHours() * 3600 + kst.getUTCMinutes() * 60 + kst.getUTCSeconds();
   if (followRealTime && secOfDay >= 11 * 3600 && secOfDay < 13 * 3600 + 50 * 60) return { dateKey, tSec: secOfDay, realTime: true };

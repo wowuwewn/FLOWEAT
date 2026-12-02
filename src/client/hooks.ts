@@ -3,15 +3,18 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { TrackResult } from "@/core/orders/service";
 import type { StaffOrder } from "@/core/orders/types";
 import type { ScenarioId } from "@/core/sim/simulator";
-import { demoClock, getEngine, worldAt, type Engine, type World, type WorldOptions } from "@/core/world";
+import { demoClock, getEngine, worldAt, type DemoClock, type Engine, type World, type WorldOptions } from "@/core/world";
 import { backendInfo, getBackend, type BackendInfo, type OrderBackend } from "./backend";
 import { currentScenario, currentSession } from "./session";
-import { setDemoTimeOverride, setRealTimeClock } from "@/core/world";
+import { setRealTimeClock } from "@/core/world";
+import { filmTime } from "@/core/film";
+import { onFilmChange, syncFilmFromUrl, useFilm } from "./film";
 
 /**
- * ?t=12:20 pins the demo clock for this tab (recordings, screenshots). ?t=live clears it.
- * ?clock=real (remembered on this device) follows the real KST time during lunch; ?clock=loop returns
- * to the default peak replay.
+ * Clock settings for this page, in priority order (see src/client/film.ts):
+ *  - film mode from the URL (`?sc=&date=&t=HH:MM[:SS]&play=1`, `?t=live`/`?film=off` to leave) or saved
+ *  - `?clock=real` (remembered on this device) follows the real KST time during lunch; `?clock=loop`
+ *    returns to the default peak replay. Ignored while film mode is on.
  */
 export function applyTimeOverride() {
   try {
@@ -21,18 +24,7 @@ export function applyTimeOverride() {
   } catch {
     /* ignore */
   }
-  try {
-    const q = new URLSearchParams(location.search).get("t");
-    if (q === "live") sessionStorage.removeItem("floweat.t");
-    else if (q && /^\d{1,2}:\d{2}$/.test(q)) sessionStorage.setItem("floweat.t", q);
-    const v = sessionStorage.getItem("floweat.t");
-    if (v) {
-      const [h, m] = v.split(":").map(Number);
-      setDemoTimeOverride(h * 3600 + m * 60);
-    }
-  } catch {
-    /* ignore */
-  }
+  syncFilmFromUrl();
 }
 
 export function useBackend(): { backend: OrderBackend | null; info: BackendInfo | null } {
@@ -56,9 +48,11 @@ export function useDemoContext() {
     update();
     window.addEventListener("floweat:scenario", update);
     window.addEventListener("storage", update);
+    const offFilm = onFilmChange(update);
     return () => {
       window.removeEventListener("floweat:scenario", update);
       window.removeEventListener("storage", update);
+      offFilm();
     };
   }, []);
   return ctx;
@@ -102,25 +96,53 @@ export function useNow(ms = 1000): number {
   return now;
 }
 
-/** Cafeteria world, recomputed every 15 s (the snapshot interval). */
-export function useWorld(scenario: ScenarioId | undefined, opts?: WorldOptions): { world: World | null; engine: Engine | null } {
-  const now = useNow(5000);
+/**
+ * Simulated moment shown on this page: film time when film mode is on (exact while paused, 15-s steps
+ * while playing), otherwise the demo clock on the 15-s snapshot grid.
+ */
+export function useSimClock(): DemoClock {
+  const film = useFilm();
+  const paused = film !== null && film.anchorMs === null;
+  const now = useNow(paused ? 60_000 : 5000);
+  if (film) {
+    const t = filmTime(film, now);
+    return demoClock(paused ? now : film.anchorMs! + (Math.floor(t / 15) * 15 - film.posSec) * 1000);
+  }
+  return demoClock(Math.floor(now / 15000) * 15000);
+}
+
+/**
+ * Cafeteria world. The engine (one simulated day) is keyed by (date, scenario); while a new engine is
+ * being built after a setting change, `world` is null — the old day's data is never paired with the
+ * new clock, so a screen never mixes two settings.
+ */
+export function useWorld(scenario: ScenarioId | undefined, opts?: WorldOptions): { world: World | null; engine: Engine | null; clock: DemoClock; error: boolean } {
+  const clock = useSimClock();
   const [engine, setEngine] = useState<Engine | null>(null);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const key = scenario ? `${clock.dateKey}|${scenario}` : null;
   useEffect(() => {
-    if (!scenario) return;
-    applyTimeOverride();
+    if (!key) return;
+    const [dateKey, sc] = key.split("|") as [string, ScenarioId];
     // build after first paint so the shell renders immediately
-    const id = setTimeout(() => setEngine(getEngine(demoClock(Date.now()).dateKey, scenario)), 0);
+    const id = setTimeout(() => {
+      try {
+        setEngine(getEngine(dateKey, sc));
+        setFailedKey(null);
+      } catch {
+        setFailedKey(key);
+      }
+    }, 0);
     return () => clearTimeout(id);
-  }, [scenario]);
+  }, [key]);
+  const current = engine && key === `${engine.dateKey}|${engine.scenario}` ? engine : null;
   const optsKey = JSON.stringify(opts ?? {});
-  const bucket = Math.floor(now / 15000);
   const world = useMemo(() => {
-    if (!engine) return null;
-    return worldAt(engine, demoClock(bucket * 15000), opts);
+    if (!current) return null;
+    return worldAt(current, clock, opts);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, bucket, optsKey]);
-  return { world, engine };
+  }, [current, clock.dateKey, clock.tSec, clock.film, optsKey]);
+  return { world, engine: current, clock, error: failedKey !== null && failedKey === key };
 }
 
 /** Accepted demo orders per brand, so live orders raise the brand's prep estimate. */

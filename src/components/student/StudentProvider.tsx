@@ -9,6 +9,8 @@ import type { BackendInfo, OrderBackend } from "@/client/backend";
 import { liveBacklogOf, useBackend, useDemoContext, useNow, useSessionOrders, useTracked, useWorld } from "@/client/hooks";
 import { loadReplay, useVisionLinked, visionOverrides, type Replay } from "@/client/vision";
 import { useMyOrders, type MyOrderRef } from "@/client/my-orders";
+import { syncFilmFromUrl, useFilm } from "@/client/film";
+import { filmTime } from "@/core/film";
 import type { MapLayer } from "@/components/map/CommonsMap";
 
 export interface ReadyAlert {
@@ -25,6 +27,8 @@ interface Ctx {
   scenario: ScenarioId | null;
   world: World | null;
   engine: Engine | null;
+  /** the simulated day could not be built (shown as an error, never as empty numbers) */
+  worldError: boolean;
   refs: MyOrderRef[];
   tracked: TrackResult[] | null;
   active: TrackResult[];
@@ -42,6 +46,8 @@ interface Ctx {
   /** pickup layer: the store whose counter the map points at */
   brandFocus: string | null;
   setBrandFocus: (id: string | null) => void;
+  /** increments when a URL (e.g. an order card's 수령 위치 link) asks for a map layer — the home scrolls to the map */
+  layerRequest: number;
 }
 
 const StudentCtx = createContext<Ctx | null>(null);
@@ -91,8 +97,11 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
     Promise.all([loadReplay("bank_oblique"), loadReplay("tables")]).then(([lanes, tables]) => setReplays({ lanes, tables })).catch(() => {});
   }, [linked, replays]);
   const tick = useNow(linked ? 2000 : 60_000);
-  const overrides = linked && replays ? visionOverrides(replays.lanes, replays.tables, tick) : {};
-  const { world, engine } = useWorld(demo?.scenario, { liveBacklog, ...overrides });
+  // film mode: the recorded-video replay follows the simulated clock too, so a paused film stays still
+  const film = useFilm();
+  const replayMs = film ? filmTime(film, tick) * 1000 : tick;
+  const overrides = linked && replays ? visionOverrides(replays.lanes, replays.tables, replayMs) : {};
+  const { world, engine, error: worldError } = useWorld(demo?.scenario, { liveBacklog, ...overrides });
 
   const [alerts, setAlerts] = useState<ReadyAlert[]>([]);
   const [retracted, setRetracted] = useState<ReadyAlert | null>(null);
@@ -165,20 +174,25 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [layer, setLayer] = useState<MapLayer>("queue");
   const [brandFocus, setBrandFocus] = useState<string | null>(null);
+  const [layerRequest, setLayerRequest] = useState(0);
+  const requestLayer = useCallback((l: MapLayer) => {
+    setLayer(l);
+    setLayerRequest((n) => n + 1);
+  }, []);
   const active = useMemo(
     () => (tracked ?? []).filter((r) => r.state === "ok" && r.order && (r.order.status === "accepted" || r.order.status === "ready")),
     [tracked],
   );
 
   const value: Ctx = {
-    backend, info, session: demo?.session ?? null, scenario: demo?.scenario ?? null, world, engine, refs, tracked, active, alert, alertCount: alerts.length, dismissAlert, retracted,
-    selected, setSelected, layer, setLayer, brandFocus, setBrandFocus,
+    backend, info, session: demo?.session ?? null, scenario: demo?.scenario ?? null, world, engine, worldError, refs, tracked, active, alert, alertCount: alerts.length, dismissAlert, retracted,
+    selected, setSelected, layer, setLayer, brandFocus, setBrandFocus, layerRequest,
   };
   return (
     <StudentCtx.Provider value={value}>
       {/* useSearchParams needs its own Suspense boundary so the rest of the page still prerenders */}
       <Suspense fallback={null}>
-        <UrlLayerSync setLayer={setLayer} setBrandFocus={setBrandFocus} />
+        <UrlLayerSync setLayer={requestLayer} setBrandFocus={setBrandFocus} />
       </Suspense>
       {children}
     </StudentCtx.Provider>
@@ -193,6 +207,11 @@ export function StudentProvider({ children }: { children: React.ReactNode }) {
  */
 function UrlLayerSync({ setLayer, setBrandFocus }: { setLayer: (l: MapLayer) => void; setBrandFocus: (id: string | null) => void }) {
   const params = useSearchParams();
+  const search = params.toString();
+  // film settings in an in-app URL (a different film query than the one already applied)
+  useEffect(() => {
+    syncFilmFromUrl(search ? `?${search}` : "");
+  }, [search]);
   const layer = params.get("layer");
   const brand = params.get("brand");
   useEffect(() => {

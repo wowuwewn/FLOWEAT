@@ -12,10 +12,16 @@ import { FLOOR_GUIDE, type CounterSlot } from "@/core/layout";
 import type { KioskView, ZoneView } from "@/core/world";
 import { FIXTURES, SEAT_UNITS, ZONE_LABEL_AT, zoneStates, type CellState, type SeatUnit } from "./dining";
 import { kioskPos, personPos, WORLD, type V3 } from "./geometry";
+import { lineGlyph, MAP_MAX_FIGURES } from "@/lib/crowd";
+
+/** figures drawn for a line, plus one slot for the "+N" marker when people are not all drawn */
+function lineSlots(k: KioskView): number {
+  const g = lineGlyph(k.people, k.inService, MAP_MAX_FIGURES);
+  return (g.ordering ? 1 : 0) + g.drawn + (g.overflow ? 1 : 0);
+}
 
 export type MapLayer = "queue" | "seats" | "pickup";
 
-const MAX_PEOPLE = 9;
 /** 2.5D: the floor is tilted away from the viewer (depth squashed by S) and heights rise by Z per metre. */
 const S = 0.6;
 const Z = 0.78;
@@ -139,7 +145,7 @@ export function CommonsMap({
     }
     if (layer === "queue") {
       // widen just enough that the longest line stays on screen
-      const longest = Math.max(0, ...kiosks.map((k) => Math.min(k.people + (k.inService ? 1 : 0), MAX_PEOPLE)));
+      const longest = Math.max(0, ...kiosks.map(lineSlots));
       const half = Math.max(fitHalf, WORLD.kioskX + WORLD.userOffset + longest * WORLD.slot + 0.4);
       const f = frame(-half, half, -2.6, WORLD.kioskDepth[3] + 2.4, W, H, noticeTop, padBottom);
       // entrance sits on the bottom edge (the strip outside holds the zoom controls)
@@ -156,7 +162,7 @@ export function CommonsMap({
     if (layer === "seats" && narrow) return frame(-32, 12, -2, 24, W, H, noticeTop, padBottom);
     return frame(H_.x0 - 0.5, narrow ? 28 : 34, -2, H_.y1Left + 0.8, W, H, noticeTop, padBottom);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [layer, W, H, fitHalf, padBottom, noticeTop, narrow, mine, Math.max(0, ...kiosks.map((k) => k.people))]);
+  }, [layer, W, H, fitHalf, padBottom, noticeTop, narrow, mine, Math.max(0, ...kiosks.map(lineSlots))]);
 
   const [cam, setCam] = useGlide(target);
   const P = (p: V3 | [number, number] | number[]) => ({ x: W / 2 + (p[0] - cam.x) * cam.k, y: H / 2 - (p[1] - cam.y) * cam.k * S - (p[2] ?? 0) * cam.k * Z });
@@ -287,7 +293,7 @@ export function CommonsMap({
     if (hideLabels) return null;
     if (routeKiosk) {
       const p = kioskPos(routeKiosk.id);
-      const total = (routeKiosk.inService ? 1 : 0) + Math.min(routeKiosk.people, MAX_PEOPLE);
+      const total = lineSlots(routeKiosk);
       const endX = p.x + p.out * (WORLD.userOffset + total * WORLD.slot);
       const lane = p.y - 1.3;
       return [[0, -1.2], [0, lane], [endX, lane], [endX, p.y - 0.5]];
@@ -401,8 +407,8 @@ export function CommonsMap({
         {[...kiosks].sort((a, b) => kioskPos(b.id).y - kioskPos(a.id).y).map((k) => {
           const pos = kioskPos(k.id);
           const isSel = selected === k.id;
-          const people = Math.min(k.people, MAX_PEOPLE);
-          const total = (k.inService ? 1 : 0) + people;
+          const g = lineGlyph(k.people, k.inService, MAP_MAX_FIGURES);
+          const total = (g.ordering ? 1 : 0) + g.drawn;
           const end = pos.x + pos.out * (WORLD.userOffset + Math.max(1, total - 0.4) * WORLD.slot);
           const dim = layer !== "queue" || (routeKiosk && routeKiosk.id !== k.id && !fastIds.has(k.id));
           const fast = layer === "queue" && fastIds.has(k.id);
@@ -426,6 +432,22 @@ export function CommonsMap({
                   </g>
                 );
               })}
+              {/* more people than figures: an explicit "+N" at the end of the line, never a silent cut */}
+              {g.overflow > 0 && (() => {
+                const f = personPos(k.id, total);
+                const at = P([f[0], f[1], 0.9]);
+                const label = `+${g.overflow}`;
+                const fsz = Math.max(10, Math.min(13, cam.k * 0.62));
+                const w = label.length * fsz * 0.62 + 10;
+                return (
+                  <g data-testid="queue-overflow" data-kiosk={k.id} aria-label={`그림에 없는 대기 ${g.overflow}명`}>
+                    <rect x={at.x - w / 2} y={at.y - fsz * 0.8} width={w} height={fsz * 1.6} rx={fsz * 0.8} fill="#ffffff" stroke={blue ? "#1e62e6" : "#4d535c"} strokeWidth={1.4} />
+                    <text x={at.x} y={at.y + fsz * 0.36} textAnchor="middle" fontSize={fsz} fontWeight={700} fill={blue ? "#1550c4" : "#191b1f"} className="num">
+                      {label}
+                    </text>
+                  </g>
+                );
+              })()}
               {/* the kiosk itself: a small dark stand with a lit screen facing the user */}
               {box(pos.x - 0.32, pos.x + 0.32, pos.y - 0.42, pos.y + 0.42, 1.1, "#5d6673", "#3a4049")}
               <path d={path([[pos.x + pos.out * 0.32, pos.y - 0.3, 0.5], [pos.x + pos.out * 0.32, pos.y + 0.3, 0.5], [pos.x + pos.out * 0.32, pos.y + 0.3, 1.0], [pos.x + pos.out * 0.32, pos.y - 0.3, 1.0]])} fill={blue ? "#7fb0ff" : "#a9b4c4"} />

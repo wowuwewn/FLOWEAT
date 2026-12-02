@@ -14,6 +14,14 @@ import type { KioskView, ZoneView } from "@/core/world";
 import { minuteRange } from "@/lib/format";
 import { FIXTURES, SEAT_UNITS, zoneStates, type CellState, type SeatUnit } from "./dining";
 import { kioskPos, personPos, WORLD } from "./geometry";
+import { lineGlyph, lineLabel, MAP_MAX_FIGURES } from "@/lib/crowd";
+import { formatClock } from "@/core/world";
+
+interface Snap {
+  kiosks: KioskView[];
+  zones: ZoneView[];
+  tSec: number;
+}
 
 const G = FLOOR_GUIDE;
 const H_ = G.hall;
@@ -51,12 +59,15 @@ const TONE: Record<CellState | "plain", number> = { free: 0x2bb673, busy: 0xc9ce
 export function CommonsVR({
   kiosks,
   zones,
+  tSec,
   highlightBrands = [],
   highlightLabels = {},
   onClose,
 }: {
   kiosks: KioskView[];
   zones: ZoneView[];
+  /** simulated time of `kiosks`/`zones` (seconds of day) */
+  tSec: number;
   highlightBrands?: string[];
   highlightLabels?: Record<string, string>;
   onClose: () => void;
@@ -64,16 +75,28 @@ export function CommonsVR({
   const host = useRef<HTMLDivElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const [spot, setSpot] = useState<Spot>(highlightBrands.length ? SPOTS[3] : SPOTS[0]);
-  const api = useRef<{ goTo: (s: Spot) => void } | null>(null);
+  const api = useRef<{ goTo: (s: Spot) => void; setPeople: (s: Snap) => void } | null>(null);
   const [failed, setFailed] = useState(false);
+  /**
+   * One snapshot drives BOTH the 3D people/tables and the floating numbers, so they always agree.
+   * It is taken when the viewer opens; "지금 상황으로" replaces it (people and tables are rebuilt in
+   * place, the camera stays where it is).
+   */
+  const [snap, setSnap] = useState<Snap>(() => ({ kiosks, zones, tSec }));
+  const stale = tSec !== snap.tSec;
 
-  // labels depend on live data; the scene is built once per open
   const labels: Label[] = [
-    ...kiosks.map((k): Label => {
+    ...snap.kiosks.map((k): Label => {
       const p = kioskPos(k.id);
-      return { id: `k${k.id}`, text: minuteRange(k.p20, k.p80), sub: `${k.people}명 대기`, at: [p.x, p.y, 2.25], tone: k.similar && kiosks.filter((q) => q.similar).length <= 4 ? "fast" : "kiosk" };
+      return { id: `k${k.id}`, text: minuteRange(k.p20, k.p80), sub: lineLabel(lineGlyph(k.people, k.inService, MAP_MAX_FIGURES)), at: [p.x, p.y, 2.25], tone: k.similar && snap.kiosks.filter((q) => q.similar).length <= 4 ? "fast" : "kiosk" };
     }),
-    ...zones
+    ...snap.kiosks.flatMap((k): Label[] => {
+      const g = lineGlyph(k.people, k.inService, MAP_MAX_FIGURES);
+      if (!g.overflow) return [];
+      const f = personPos(k.id, (g.ordering ? 1 : 0) + g.drawn);
+      return [{ id: `o${k.id}`, text: `+${g.overflow}명`, at: [f[0], f[1], 1.2], tone: "place" }];
+    }),
+    ...snap.zones
       .filter((z) => ZONE_AT[z.id])
       .map((z): Label => ({ id: `z${z.id}`, text: ZONE_NAME[z.id], sub: `${z.apparentlyEmpty}${z.id === "window" ? "석" : "개"} 비어 보임`, at: [...ZONE_AT[z.id], 1.7], tone: "zone" })),
     ...G.counters
@@ -117,12 +140,14 @@ export function CommonsVR({
     const boxGeo = new THREE.BoxGeometry(1, 1, 1);
     const edgeGeo = new THREE.EdgesGeometry(boxGeo);
     const edgeMat = new THREE.LineBasicMaterial({ color: 0x1b2130, transparent: true, opacity: 0.16 });
+    // people and table colours live in their own group so a new snapshot replaces only them
+    let parent: THREE.Object3D = scene;
     const block = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, color: number, opacity?: number) => {
       const m = new THREE.Mesh(boxGeo, mat(color, opacity != null ? { opacity } : {}));
       m.scale.set(Math.abs(x1 - x0), Math.abs(z1 - z0), Math.abs(y1 - y0));
       m.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
       if (opacity == null) m.add(new THREE.LineSegments(edgeGeo, edgeMat));
-      scene.add(m);
+      parent.add(m);
       return m;
     };
     const sign = (text: string, x: number, y: number, z: number, w: number, bg: string, fg: string) => {
@@ -210,52 +235,63 @@ export function CommonsVR({
       if (f.label) sign(f.label, (f.x0 + f.x1) / 2, f.y0 - 0.05, f.h + 0.45, Math.min(3, f.x1 - f.x0), "#5f6772", "#ffffff");
     }
 
-    // kiosks + people
+    // kiosks (static) + people and tables (from the snapshot)
     const personGeo = { legs: new THREE.CylinderGeometry(0.13, 0.12, 0.84, 10), torso: new THREE.CapsuleGeometry(0.2, 0.34, 4, 10), head: new THREE.SphereGeometry(0.13, 14, 12) };
-    for (const k of kiosks) {
+    for (const k of snap.kiosks) {
       const p = kioskPos(k.id);
       block(p.x - 0.3, p.x + 0.3, p.y - 0.38, p.y + 0.38, 0, 1.55, 0x3a4049);
       block(p.out > 0 ? p.x + 0.3 : p.x - 0.32, p.out > 0 ? p.x + 0.32 : p.x - 0.3, p.y - 0.3, p.y + 0.3, 0.75, 1.45, 0x8fb5ff);
-      const total = (k.inService ? 1 : 0) + Math.min(k.people, 9);
-      for (let n = 0; n < total; n++) {
-        const f = personPos(k.id, n);
-        // simple figures: legs, torso (muted clothing colours), head
-        const shirt = k.inService && n === 0 ? 0x2a3038 : SHIRTS[(n * 3 + k.id.charCodeAt(1)) % SHIRTS.length];
-        const legs = new THREE.Mesh(personGeo.legs, mat(0x3b4250));
-        legs.position.copy(V(f[0], f[1], 0.42));
-        const torso = new THREE.Mesh(personGeo.torso, mat(shirt));
-        torso.position.copy(V(f[0], f[1], 1.08));
-        const head = new THREE.Mesh(personGeo.head, mat(0xe8c9a8));
-        head.position.copy(V(f[0], f[1], 1.58));
-        scene.add(legs, torso, head);
-      }
-    }
-
-    // concept tables, coloured by estimated state
-    const byZone = new Map<string, CellState[]>();
-    for (const z of zones) {
-      const n = SEAT_UNITS.filter((u) => u.zone === z.id).length;
-      if (n) byZone.set(z.id, zoneStates(n, Math.min(n, z.apparentlyEmpty), Math.min(n - Math.min(n, z.apparentlyEmpty), z.uncertain)));
     }
     const chair = (x: number, y: number, h = 0.45, c = 0xd9dde3) => block(x - 0.2, x + 0.2, y - 0.2, y + 0.2, 0, h, c);
-    for (const u of SEAT_UNITS as SeatUnit[]) {
-      const st = u.kind === "rest" ? null : (byZone.get(u.zone)?.[u.i] ?? null);
-      const top = TONE[st ?? "plain"];
-      const ch = st === "free" ? 0x9fdcbc : 0xd9dde3;
-      if (u.kind === "single") {
-        block(u.x - 0.45, u.x + 0.45, 0.45, 0.85, 0, 1.05, 0xe6dccb);
-        chair(u.x, u.y, 0.5, st === "free" ? 0x2bb673 : 0xc9ced6);
-        continue;
+    let dynamic: THREE.Group | null = null;
+    const setPeople = (sn: Snap) => {
+      if (dynamic) scene.remove(dynamic); // geometries and materials are shared and freed on close
+      dynamic = new THREE.Group();
+      scene.add(dynamic);
+      parent = dynamic;
+      for (const k of sn.kiosks) {
+        const g = lineGlyph(k.people, k.inService, MAP_MAX_FIGURES);
+        const total = (g.ordering ? 1 : 0) + g.drawn;
+        for (let n = 0; n < total; n++) {
+          const f = personPos(k.id, n);
+          // simple figures: legs, torso (muted clothing colours), head
+          const shirt = g.ordering && n === 0 ? 0x2a3038 : SHIRTS[(n * 3 + k.id.charCodeAt(1)) % SHIRTS.length];
+          const legs = new THREE.Mesh(personGeo.legs, mat(0x3b4250));
+          legs.position.copy(V(f[0], f[1], 0.42));
+          const torso = new THREE.Mesh(personGeo.torso, mat(shirt));
+          torso.position.copy(V(f[0], f[1], 1.08));
+          const head = new THREE.Mesh(personGeo.head, mat(0xe8c9a8));
+          head.position.copy(V(f[0], f[1], 1.58));
+          dynamic.add(legs, torso, head);
+        }
       }
-      block(u.x - u.hx, u.x + u.hx, u.y - u.hy, u.y + u.hy, 0, 0.74, top);
-      if (u.kind === "booth") {
-        block(u.x - u.hx - 0.1, u.x + u.hx + 0.1, u.y + u.hy + 0.1, u.y + u.hy + 0.45, 0, 1.15, ch);
-        block(u.x - u.hx - 0.1, u.x + u.hx + 0.1, u.y - u.hy - 0.45, u.y - u.hy - 0.1, 0, 1.15, ch);
-      } else {
-        for (const sx of [-0.6, 0.6]) for (const sy of [-1, 1]) chair(u.x + sx * u.hx, u.y + sy * (u.hy + 0.35), 0.45, ch);
-        if (u.kind === "quad") block(u.x - u.hx - 0.2, u.x + u.hx + 0.2, u.y + u.hy + 0.7, u.y + u.hy + 0.78, 0, 1.2, 0xd2bd9c);
+      // concept tables, coloured by estimated state
+      const byZone = new Map<string, CellState[]>();
+      for (const z of sn.zones) {
+        const n = SEAT_UNITS.filter((u) => u.zone === z.id).length;
+        if (n) byZone.set(z.id, zoneStates(n, Math.min(n, z.apparentlyEmpty), Math.min(n - Math.min(n, z.apparentlyEmpty), z.uncertain)));
       }
-    }
+      for (const u of SEAT_UNITS as SeatUnit[]) {
+        const st = u.kind === "rest" ? null : (byZone.get(u.zone)?.[u.i] ?? null);
+        const top = TONE[st ?? "plain"];
+        const ch = st === "free" ? 0x9fdcbc : 0xd9dde3;
+        if (u.kind === "single") {
+          block(u.x - 0.45, u.x + 0.45, 0.45, 0.85, 0, 1.05, 0xe6dccb);
+          chair(u.x, u.y, 0.5, st === "free" ? 0x2bb673 : 0xc9ced6);
+          continue;
+        }
+        block(u.x - u.hx, u.x + u.hx, u.y - u.hy, u.y + u.hy, 0, 0.74, top);
+        if (u.kind === "booth") {
+          block(u.x - u.hx - 0.1, u.x + u.hx + 0.1, u.y + u.hy + 0.1, u.y + u.hy + 0.45, 0, 1.15, ch);
+          block(u.x - u.hx - 0.1, u.x + u.hx + 0.1, u.y - u.hy - 0.45, u.y - u.hy - 0.1, 0, 1.15, ch);
+        } else {
+          for (const sx of [-0.6, 0.6]) for (const sy of [-1, 1]) chair(u.x + sx * u.hx, u.y + sy * (u.hy + 0.35), 0.45, ch);
+          if (u.kind === "quad") block(u.x - u.hx - 0.2, u.x + u.hx + 0.2, u.y + u.hy + 0.7, u.y + u.hy + 0.78, 0, 1.2, 0xd2bd9c);
+        }
+      }
+      parent = scene;
+    };
+    setPeople(snap);
 
     // camera control: yaw/pitch around the current spot, fov zoom
     const view = { x: spot.x, y: spot.y, yaw: spot.yaw, pitch: spot.pitch, fov: 72 };
@@ -276,6 +312,7 @@ export function CommonsVR({
       goTo: (s) => {
         tween = { from: { ...view }, to: { x: s.x, y: s.y, yaw: s.yaw, pitch: s.pitch, fov: 72 }, t0: performance.now() };
       },
+      setPeople,
     };
 
     let drag: { x: number; y: number } | null = null;
@@ -368,6 +405,7 @@ export function CommonsVR({
     raf = requestAnimationFrame(loop);
 
     return () => {
+      api.current = null;
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("keydown", key);
@@ -382,9 +420,19 @@ export function CommonsVR({
       });
       cv.remove();
     };
-    // the scene is a snapshot of the moment the viewer opens
+    // the room is built once per open; people/tables follow `snap` (effect below)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // a newer snapshot: rebuild people and table colours together with the labels (camera untouched)
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    api.current?.setPeople(snap);
+  }, [snap]);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -393,12 +441,19 @@ export function CommonsVR({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1115] text-white" role="dialog" aria-modal="true" aria-label="식당 미리보기 VR">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#0f1115] text-white" role="dialog" aria-modal="true" aria-label="식당 둘러보기 360°">
       <div className="flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-2">
         <div className="min-w-0">
-          <p className="text-[16px] font-bold">식당 미리보기 (VR)</p>
-          <p className="text-[12px] text-white/70">드래그해서 둘러보기 · 개념 배치라 실제와 달라요</p>
+          <p className="text-[16px] font-bold">식당 둘러보기 (360°)</p>
+          <p className="text-[12px] text-white/70">
+            시뮬레이션 <span className="num">{formatClock(snap.tSec)}</span> 기준 · 개념 배치라 실제와 달라요
+          </p>
         </div>
+        {stale && (
+          <button onClick={() => setSnap({ kiosks, zones, tSec })} className="h-10 shrink-0 rounded-full bg-[#1e62e6] px-3.5 text-[13px] font-semibold">
+            지금 상황으로
+          </button>
+        )}
         <button onClick={onClose} className="h-10 shrink-0 rounded-full bg-white/12 px-4 text-[14px] font-semibold" autoFocus>
           닫기
         </button>

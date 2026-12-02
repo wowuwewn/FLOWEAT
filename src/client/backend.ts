@@ -13,7 +13,7 @@ import { OrderService, type CallOutcome, type TrackResult } from "@/core/orders/
 import type { CartLine, PlaceOrderResult, StaffOrder } from "@/core/orders/types";
 import { toStaff } from "@/core/orders/types";
 import type { ScenarioId } from "@/core/sim/simulator";
-import { demoClock, getEngine, prepForOrder } from "@/core/world";
+import { demoClock, getEngine, prepForOrder, type SimMoment } from "@/core/world";
 import { operatorKeyStored, staffKeyFor } from "./session";
 
 export type BackendKind = "server" | "device";
@@ -27,7 +27,8 @@ export interface SessionSnapshot {
 
 export interface OrderBackend {
   kind: BackendKind;
-  placeOrder(sessionId: string, kioskId: string, lines: CartLine[], scenario: ScenarioId): Promise<PlaceOrderResult>;
+  /** `sim`: film mode's pinned simulated moment, so the ticket's prep estimate matches what the screens show */
+  placeOrder(sessionId: string, kioskId: string, lines: CartLine[], scenario: ScenarioId, sim?: SimMoment): Promise<PlaceOrderResult>;
   setReady(sessionId: string, orderId: string, idempotencyKey: string, undo?: boolean): Promise<{ changed: boolean; order: StaffOrder }>;
   /** number-entry device: call (brand, ticket number) in this session */
   callNumber(sessionId: string, brandId: string, number: number, idempotencyKey: string): Promise<{ outcome: CallOutcome; order: StaffOrder | null }>;
@@ -164,8 +165,8 @@ export class ServerBackend implements OrderBackend {
     return (await call<{ staffKey: string }>(`/api/sessions/${sessionId}/staff-key`, { json: {}, auth: { "x-floweat-operator": op } })).staffKey;
   }
 
-  placeOrder(sessionId: string, kioskId: string, lines: CartLine[], scenario: ScenarioId) {
-    return call<PlaceOrderResult>(`/api/sessions/${sessionId}/orders`, { json: { kioskId, lines, scenario } });
+  placeOrder(sessionId: string, kioskId: string, lines: CartLine[], scenario: ScenarioId, sim?: SimMoment) {
+    return call<PlaceOrderResult>(`/api/sessions/${sessionId}/orders`, { json: { kioskId, lines, scenario, ...(sim ? { sim } : {}) } });
   }
   setReady(sessionId: string, orderId: string, idempotencyKey: string, undo = false) {
     return call<{ changed: boolean; order: StaffOrder }>(`/api/sessions/${sessionId}/orders/${orderId}/ready`, { json: { idempotencyKey, undo }, auth: staffAuth(sessionId) });
@@ -310,15 +311,15 @@ export class DeviceBackend implements OrderBackend {
     },
   });
 
-  private service(scenario: ScenarioId = "peak") {
+  private service(scenario: ScenarioId = "peak", sim?: SimMoment) {
     return new OrderService(this.repo, this.feed, { now: () => Date.now() }, (brandId, items, at, extra) => {
-      const clock = demoClock(at);
+      const clock = sim ? { ...sim, realTime: false } : demoClock(at);
       return prepForOrder(getEngine(clock.dateKey, scenario), clock, brandId, items, extra);
     });
   }
 
-  async placeOrder(sessionId: string, kioskId: string, lines: CartLine[], scenario: ScenarioId) {
-    return this.service(scenario).placeOrder({ sessionId, kioskId, lines });
+  async placeOrder(sessionId: string, kioskId: string, lines: CartLine[], scenario: ScenarioId, sim?: SimMoment) {
+    return this.service(scenario, sim).placeOrder({ sessionId, kioskId, lines });
   }
   async setReady(sessionId: string, orderId: string, idempotencyKey: string, undo = false) {
     const svc = this.service();

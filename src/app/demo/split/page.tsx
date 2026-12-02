@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getBrand } from "@/core/catalog";
 import type { StaffOrder } from "@/core/orders/types";
 import type { OrderBackend } from "@/client/backend";
-import { useBackend } from "@/client/hooks";
+import { applyTimeOverride, useBackend } from "@/client/hooks";
 import { clearMyOrders, useMyOrders } from "@/client/my-orders";
 import { currentScenario, currentSession } from "@/client/session";
 import { Logo } from "@/components/brand/Logo";
@@ -61,6 +61,8 @@ export default function SplitDemo() {
   const frames = useRef<Partial<Record<Surface, HTMLIFrameElement | null>>>({});
 
   useEffect(() => {
+    // film settings in this page's URL are saved before the four frames load, so all four read them
+    applyTimeOverride();
     const s = currentSession();
     setSession(s);
     setQ(`s=${s}&sc=${currentScenario()}`);

@@ -23,7 +23,7 @@ test("viewport is set up for notched iPhones and bars respect the safe area", as
   expect(pb).toBeGreaterThanOrEqual(12);
   // the map uses small-viewport units, so it never grows under Safari's toolbars
   const mapBox = await page.getByTestId("commons-map").first().boundingBox();
-  expect(mapBox!.height).toBeLessThanOrEqual(664 * 0.4 + 2);
+  expect(mapBox!.height).toBeLessThanOrEqual(Math.max(260, Math.min(664 * 0.52, 360)) + 2);
 });
 
 test("two-finger pinch on the map zooms it (pointer events)", async ({ page }) => {
@@ -58,8 +58,8 @@ test("two-finger pinch on the map zooms it (pointer events)", async ({ page }) =
 
 test("360° preview renders with WebGL and turns when dragged", async ({ page }) => {
   await page.goto("/app?t=12:20");
-  await page.getByRole("button", { name: "360° 둘러보기" }).click();
-  const dialog = page.getByRole("dialog", { name: "식당 미리보기 VR" });
+  await page.getByRole("button", { name: /^식당 둘러보기/ }).click();
+  const dialog = page.getByRole("dialog", { name: "식당 둘러보기 360°" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("3D 화면을 열 수 없어요")).toHaveCount(0);
   const canvas = dialog.locator("canvas");

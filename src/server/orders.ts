@@ -4,7 +4,7 @@ import type { ChangeFeed } from "@/core/orders/ports";
 import { systemClock } from "@/core/orders/ports";
 import { OrderService } from "@/core/orders/service";
 import type { ScenarioId } from "@/core/sim/simulator";
-import { demoClock, getEngine, prepForOrder } from "@/core/world";
+import { demoClock, getEngine, prepForOrder, type SimMoment } from "@/core/world";
 
 export type StoreMode = "memory" | "none";
 
@@ -64,9 +64,10 @@ export function repo(): MapRepository {
   return new MapRepository({ read: () => g.__floweatState!, write: (s) => (g.__floweatState = s) });
 }
 
-export function service(scenario: ScenarioId = "peak"): OrderService {
+/** `sim`: the kiosk's film-mode moment (validated by the route); only the prep estimate uses it. */
+export function service(scenario: ScenarioId = "peak", sim?: SimMoment): OrderService {
   return new OrderService(repo(), feed(), systemClock, (brandId, items, at, extra) => {
-    const clock = demoClock(at);
+    const clock = sim ? { ...sim, realTime: false } : demoClock(at);
     return prepForOrder(getEngine(clock.dateKey, scenario), clock, brandId, items, extra);
   });
 }

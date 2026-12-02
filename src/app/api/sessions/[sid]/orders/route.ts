@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { toStaff, type StaffOrder } from "@/core/orders/types";
 import { isStaff } from "@/server/auth";
-import { SCENARIOS } from "@/core/sim/simulator";
+import { DAY_END, DAY_START, SCENARIOS } from "@/core/sim/simulator";
+import { isValidDateKey } from "@/core/film";
 import { service } from "@/server/orders";
 import { body, fail, json, limited, noStore } from "@/server/http";
 
@@ -11,6 +12,10 @@ const PlaceBody = z.object({
   kioskId: z.string(),
   scenario: z.enum(Object.keys(SCENARIOS) as [string, ...string[]]).default("peak"),
   lines: z.array(z.object({ menuId: z.string().max(40), qty: z.number().int().min(1).max(9) })).min(1).max(20),
+  /** film mode: the simulated moment the kiosk shows (affects only the ticket's prep estimate) */
+  sim: z
+    .object({ dateKey: z.string().refine(isValidDateKey), tSec: z.number().int().min(DAY_START).max(DAY_END) })
+    .optional(),
 });
 
 /** Kiosk role: anyone may place a (mock-paid) order; limited per client, per server and per session. */
@@ -21,7 +26,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ sid: string }>
   const parsed = PlaceBody.safeParse(await body(req));
   if (!parsed.success) return json({ error: "INVALID_INPUT", message: "주문 정보가 올바르지 않아요." }, 400);
   try {
-    const svc = service(parsed.data.scenario as keyof typeof SCENARIOS);
+    const svc = service(parsed.data.scenario as keyof typeof SCENARIOS, parsed.data.sim);
     return json(await svc.placeOrder({ sessionId: sid, kioskId: parsed.data.kioskId, lines: parsed.data.lines }), 201);
   } catch (e) {
     return fail(e);

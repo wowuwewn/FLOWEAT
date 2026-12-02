@@ -1,6 +1,7 @@
 "use client";
 import { SESSION_PATTERN } from "@/core/orders/service";
 import { SCENARIOS, type ScenarioId } from "@/core/sim/simulator";
+import { readFilm, urlHasFilm } from "./film";
 
 const SESSION_KEY = "floweat.session";
 const SCENARIO_KEY = "floweat.scenario";
@@ -53,9 +54,15 @@ export function newSessionCode(): string {
   return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
 }
 
+/**
+ * Scenario: film mode's scenario while it is on (never saved over the normal choice), otherwise
+ * ?sc=… → remembered, otherwise the saved choice, otherwise "peak".
+ */
 export function currentScenario(): ScenarioId {
+  const film = readFilm();
+  if (film) return film.scenario;
   const p = param("sc");
-  if (p && p in SCENARIOS) {
+  if (p && p in SCENARIOS && !urlHasFilm()) {
     write(SCENARIO_KEY, p);
     return p as ScenarioId;
   }

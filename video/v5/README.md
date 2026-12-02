@@ -21,3 +21,8 @@ node render.js video /tmp/claude-0/v5/open/v.mp4 0 13.44
 python3 mix_open.py /tmp/claude-0/v5/bed/bed.wav <VO_DIR> M1 /tmp/claude-0/v5/open
 ```
 음악 원본은 https://assets.mixkit.co/music/935/935.mp3 (Mixkit Stock Music Free License).
+
+## 산출물 원칙 (2026-12-02부터)
+- V4·이전 버전과 나란히 놓는 비교 영상, Before/After 비교본은 만들지 않는다. 기존 비교 파일(`out/FLOWEAT_V4_vs_V5_opening_v1~v3.mp4`)은 보존만 한다.
+- 매 회차 산출물: 현재 버전 단독 MP4, 필요할 때만 주요 장면 고화질 스틸, 기술 QA 결과와 필수 수정 사항, 최신 소스와 제작 기록.
+- 검수는 단독 영상만 대상으로 한다. 현재 기준: 오프닝 v3 (`docs/QA_OPENING_v3.md`).

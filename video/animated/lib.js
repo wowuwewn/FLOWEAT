@@ -48,8 +48,8 @@ const C = {
   free: '#11845b', freeSoft: '#e3f4ec', warn: '#e8542f', amber: '#f2b33d',
   skin: ['#f6d2b8', '#eac2a2', '#d9a781', '#f1c9a9', '#e6b893'],
   hair: ['#2a2330', '#3a2c26', '#1f1d24', '#5a3b2b', '#2f2a2a'],
-  crowdTop: ['#c6d4ee', '#cfe1c9', '#efdcc2', '#d9dde4'],
-  crowdBottom: ['#4f5a6b', '#6b7180'],
+  crowdTop: ['#c6d4ee', '#cfe1c9', '#efdcc2', '#d9dde4', '#e6d3df', '#cfe3e6'],
+  crowdBottom: ['#4f5a6b', '#6b7180', '#7d6f62'],
 };
 
 // ---------------------------------------------------------------- character rig

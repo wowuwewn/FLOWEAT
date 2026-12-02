@@ -205,13 +205,16 @@ function sceneBefore(t) {
   } else if (lt < 2.8) {
     const R1 = HALL.kiosks.find((k) => k.id === 'R1');
     const last = R1.people[R1.people.length - 1];
-    const hx = last.x + 70 * R1.s, fxx = hx + 64 * R1.s;
+    const lq = queuePos(R1, R1.people.length - 1, t); // the line steps forward; the duo follows a beat later
+    const hq = queuePos(R1, R1.people.length - 1, t - 0.25);
+    const hx = hq.x + 70 * R1.s, fxx = hx + 64 * R1.s;
     const w = lt - 1.5;
     clock = prog(w, 0.5, 1.2) * 0.15;
     const watch = w > 0.35 && w < 1.15;
-    actors.push({ spec: HERO, pose: { x: hx, y: last.y, s: R1.s, turn: watch ? -0.2 : -0.6, gaze: watch ? 0 : -1, look: watch ? 6 : 0, arms: watch ? { l: 'watch' } : {}, expr: 'worry', blink: blinkAt(t, 3) } });
-    actors.push({ spec: FRIEND, pose: { x: fxx, y: last.y + 6, s: R1.s, turn: -0.5, gaze: -1, expr: w > 0.8 ? 'worry' : 'neutral', arms: { l: 'hip' }, blink: blinkAt(t, 11) } });
-    cam = [keys(w, [[0, hx - 130], [1.3, hx - 110]]), keys(w, [[0, last.y - 230], [1.3, last.y - 210]]), keys(w, [[0, 1.45], [1.3, 1.55]])];
+    actors.push({ spec: HERO, pose: { x: hx, y: last.y + 13 * R1.s, s: last.s * 1.01, walk: hq.walk, turn: watch ? -0.2 : -0.6, gaze: watch ? 0 : -1, look: watch ? 6 : 0, arms: watch ? { l: 'watch' } : {}, expr: 'worry', blink: blinkAt(t, 3) } });
+    actors.push({ spec: FRIEND, pose: { x: fxx, y: last.y + 24 * R1.s, s: last.s * 1.02, walk: queuePos(R1, R1.people.length - 1, t - 0.4).walk, turn: -0.5, gaze: -1, expr: w > 0.8 ? 'worry' : 'neutral', arms: { l: 'hip' }, blink: blinkAt(t, 11) } });
+    cam = [keys(w, [[0, last.x - 60], [1.3, last.x - 50]]), keys(w, [[0, last.y - 230], [1.3, last.y - 210]]), keys(w, [[0, 1.45], [1.3, 1.55]])];
+    void lq;
     // cut on action: a tray carrier wipes across the lens into the next shot
     if (lt > 2.5) screen = fgPasser(prog(lt, 2.5, 3.05, E.lin), -1, true);
   } else {
@@ -228,7 +231,7 @@ function sceneBefore(t) {
     cam = [keys(w, [[0, 1080], [2.2, 960]]), keys(w, [[0, 1060], [2.2, 1080]]), keys(w, [[0, 1.12], [2.2, 1.2]])];
     if (lt < 3.05) screen = fgPasser(prog(lt, 2.5, 3.05, E.lin), -1, true);
   }
-  return camWrap(hallSVG(t, { actors, clock }), ...cam) + screen;
+  return camWrap(hallSVG(t, { actors, clock, focus: 'R1' }), ...cam) + screen;
 }
 
 // "after": the same crowd — straight to the left-middle kiosk (fastest in the app)
@@ -237,7 +240,8 @@ function sceneAfterArrive(t) {
   const lt = t - T_ARR;
   const L2 = HALL.kiosks.find((k) => k.id === 'L2');
   const last = L2.people[L2.people.length - 1];
-  const tx = last.x - 72 * L2.s, ty = last.y;
+  const lq = queuePos(L2, L2.people.length - 1, t);
+  const tx = lq.x - 72 * L2.s, ty = last.y;
   const actors = [];
   let cam;
   if (lt < 1.8) {
@@ -247,15 +251,15 @@ function sceneAfterArrive(t) {
     const settle = walking ? 0 : Math.sin(clamp((lt - 1.4) / 0.25) * Math.PI) * 4;
     actors.push({ spec: FRIEND, pose: { x: hx - 62 * L2.s + lerp(120, 0, k), y: hy + 10, s: scaleAtY(hy + 10), walk: walking ? walkPh(t + 0.3) : null, flip: true, turn: -0.6, gaze: -1, expr: 'happy', blink: blinkAt(t, 11), bob: settle } });
     actors.push({ spec: HERO, pose: { x: hx, y: hy, s: scaleAtY(hy), walk: walking ? walkPh(t) : null, flip: true, turn: walking ? -0.6 : 0.3, gaze: walking ? -1 : 0.3, expr: 'smile', blink: blinkAt(t, 3), bob: settle } });
-    cam = [keys(lt, [[0, 1250], [1.8, 1000]], E.quick), keys(lt, [[0, 960], [1.8, 980]]), keys(lt, [[0, 0.86], [1.8, 1.05]], E.quick)];
-    return camWrap(hallSVG(t, { actors, noAisleWalkers: true }), ...cam) + fgFrame(t, 'right', 1 - prog(lt, 1.0, 1.6));
+    cam = [keys(lt, [[0, 1250], [1.8, 880]], E.quick), keys(lt, [[0, 960], [1.8, 1000]]), keys(lt, [[0, 0.86], [1.8, 1.3]], E.quick)];
+    return camWrap(hallSVG(t, { actors, noAisleWalkers: true, focus: 'L2', sil: (k) => k.id === 'L1' }), ...cam) + fgFrame(t, 'right', 1 - prog(lt, 1.0, 1.6));
   }
   const w = lt - 1.8;
   actors.push({ spec: HERO, pose: { x: L2.ux, y: L2.ky, s: L2.s, flip: false, turn: 0.6, gaze: 1, arms: { r: [52, holdStep(t, 3, 0.4)[0] % 2 ? -166 : -154] }, expr: 'smile', blink: blinkAt(t, 3) } });
   actors.push({ spec: FRIEND, pose: { x: L2.ux - 70 * L2.s, y: L2.ky + 6, s: L2.s, turn: 0.5, gaze: 1, expr: 'smile', blink: blinkAt(t, 11) } });
   const skip = (k, i) => k.id === 'L2' && i === 0;
-  cam = [lerp(1060, L2.kx, prog(w, 0, 0.6)), lerp(1000, L2.ky - 170 * L2.s, prog(w, 0, 0.6)), lerp(1.3, 3.2, prog(w, 0, 0.6, E.in))];
-  return camWrap(hallSVG(t, { actors, skipQueue: skip, noAisleWalkers: true }), ...cam);
+  cam = [lerp(880, L2.kx, prog(w, 0, 0.6)), lerp(1000, L2.ky - 170 * L2.s, prog(w, 0, 0.6)), lerp(1.3, 3.2, prog(w, 0, 0.6, E.in))];
+  return camWrap(hallSVG(t, { actors, skipQueue: skip, noAisleWalkers: true, focus: 'L2', sil: (k) => k.id === 'L1' }), ...cam);
 }
 
 // table medium shot: chat (before the call) / buzz after the store calls / end
@@ -288,9 +292,9 @@ function sceneSeated(t, phase) {
 // ---------------------------------------------------------------- timeline
 const T_APP = 13.6;          // real app starts (after the phone push-in)
 const T_QEX = 33.4;          // camera counting explainer
-const T_QREAL = 37.8;        // real queue analysis (mg.js MG.Q1)
+const T_QREAL = 37.6;        // real queue analysis (mg.js MG.Q1)
 const T_TEX = 42.6;          // table explainer
-const T_TREAL = 46.4;        // real table analysis (mg.js MG.T1)
+const T_TREAL = 46.2;        // real table analysis (mg.js MG.T1)
 const T_KIOSK = 53.6;
 const T_LINK = 58.8;
 const T_CHAT = 62.0;
@@ -406,7 +410,7 @@ async function renderAt(t) {
     svg = r.svg;
     const ta = clamp((lt - 0.02) / 0.2) * clamp((0.95 - lt) / 0.2);
     html += `<div class="title" style="opacity:${f1(ta)};transform:translateY(${f1((1 - E.snap(clamp(lt / 0.35))) * 34)}px)">이 정보는 어떻게 알까요?</div>`;
-    html += chip('설명용 애니메이션', '실제 분석 화면은 바로 다음에', clamp((lt - 0.75) / 0.3) * (1 - r.out));
+    html += chip('설명용 애니메이션', '앱 시뮬레이션 값으로 그린 그림 · 실제 카메라 아님', clamp((lt - 0.75) / 0.3) * (1 - r.out));
     if (r.card) panel('mgcard', { ...PHONE, src: `${CAP}home_top.png`, focus: r.card.focus, rect: r.card.rect, alpha: r.card.alpha, z: 2, clip: true, clipR: 20, ov: [{ type: 'hl', x: 32, y: 467, w: 157, h: 80, a: r.card.hl }] });
     html += r.html;
   }
@@ -417,7 +421,7 @@ async function renderAt(t) {
     const r = mgTables(t, tq);
     svg = r.svg;
     if (t < T_TEX + 0.15) fxHTML = `<div class="flash" style="opacity:${f1(1 - prog(t, T_TEX, T_TEX + 0.15))}"></div>`;
-    html += chip('설명용 애니메이션', '카메라가 본 테이블을 위에서 본 그림으로', clamp((lt - 0.1) / 0.3) * (1 - r.out));
+    html += chip('설명용 애니메이션', '그림으로 설명한 테이블 10개 · 실제 카메라 아님', clamp((lt - 0.1) / 0.3) * (1 - r.out));
   }
   if (t >= T_TREAL && t < T_ARR) html += analysis(t, 'tables');
 
@@ -474,14 +478,18 @@ function analysis(t, kind) {
   const ssrc = `${CAP}${dir}/s${pad3(Math.min(120, Math.floor(fi / 6) * 6))}.png`;
   const A = [210, 96, 1500, 844];
   const B = [56, 150, 980, 552];
-  const tB = 1.0;
+  const tB = 1.5;
   const kB = prog(lt, tB, tB + 0.6, E.quick);
   const vrect = A.map((v, i) => lerp(v, B[i], kB));
   const enterA = clamp(lt / 0.2);
   let html = `<div class="appbg" style="opacity:1"></div>`;
-  if (lt < 0.6) html += `<svg class="ln" width="1920" height="1080">${brackets(vrect, clamp((0.6 - lt) / 0.35))}</svg>`;
+  // a clear break from the explanatory drawing: this is a different, recorded test video
+  if (lt < tB + 0.1) {
+    const ba = E.snap(clamp((lt - 0.1) / 0.25)) * clamp((tB + 0.1 - lt) / 0.2);
+    html += `<div class="sep" style="opacity:${f1(ba)};transform:translate(-50%,${f1((1 - ba) * 16)}px)"><small>여기부터 별도 자료</small><b>${Q ? '테스트 영상 · 실제 추론' : '테스트 영상 · 실제 추론'}</b><span>${Q ? '왼쪽 안쪽(L3) 줄 · 앞의 설명 그림(L2 4명)과 다른 영상' : '테이블 4개 · 앞의 설명 그림(테이블 10개)과 다른 영상'}</span></div>`;
+  }
   panel('vid', { ...VID, src: vsrc, focus: [0, 0, 784, 441], rect: vrect, alpha: enterA, z: 2 });
-  html += chip(Q ? '실제 분석 화면 · 합성 테스트 영상' : '실제 분석 화면 · 공개 테스트 영상', '학교 CCTV 아님 · 미리 계산한 추론 결과 재생 (YOLOX-Nano)', clamp((lt - 0.1) / 0.3) * clamp((tEnd - 0.05 - t) / 0.2));
+  html += chip(Q ? '별도 테스트 영상 · 실제 추론 (합성 영상)' : '별도 테스트 영상 · 실제 추론 (공개 영상)', '학교 CCTV 아님 · 미리 계산한 추론 결과 재생 (YOLOX-Nano)', clamp((lt - 0.1) / 0.3) * clamp((tEnd - 0.05 - t) / 0.2));
   const sigFocus = Q ? [0, 118, 360, 225] : [0, 118, 360, 180];
   const sigRect = Q ? [56, 742, 560, 300] : [56, 742, 600, 300];
   const sA = clamp((lt - tB - 0.1) / 0.3);
@@ -491,13 +499,17 @@ function analysis(t, kind) {
   if (lt > tB + 0.25) {
     const ov = [];
     if (Q) ov.push({ type: 'hl', x: 32, y: 380, w: 157, h: 80, a: clamp((lt - tB - 0.9) / 0.3) });
-    else ov.push({ type: 'hl', x: 290, y: 398, w: 86, h: 25, r: 8, color: C.blue, a: clamp((lt - tB - 0.9) / 0.3) });
+    else {
+      ov.push({ type: 'hl', x: 290, y: 398, w: 86, h: 25, r: 8, color: C.blue, a: clamp((lt - tB - 0.9) / 0.3) });
+      ov.push({ type: 'hl', x: 20, y: 430, w: 170, h: 38, r: 8, color: '#8a919c', dash: true, a: clamp((lt - tB - 1.45) / 0.3) });
+      ov.push({ type: 'hl', x: 241, y: 398, w: 48, h: 25, r: 8, color: '#8a919c', dash: true, a: clamp((lt - tB - 1.45) / 0.3) });
+    }
     P = panel('phone2', { ...PHONE, src: Q ? `${CAP}vis_L3.png` : `${CAP}vis_zones.png`, focus: Q ? [14, 282, 362, 482] : [-2, 330, 394, 236], rect: Q ? [1120, 110, 740, 860] : [1100, 170, 780, 520], alpha: appA, z: 2, ov, clip: true, clipR: 22 });
   }
-  html += stepTag(vrect[0], vrect[1] - 46, '1', '입력 영상', enterA * clamp((lt - 0.15) / 0.3));
-  if (lt > tB + 0.1) html += stepTag(sigRect[0] + (Q ? 580 : 620), sigRect[1] + 6, '2', '실제 분석 결과', sA);
+  html += stepTag(vrect[0], vrect[1] - 46, '1', '입력 영상 · 별도 테스트 영상', clamp((kB - 0.85) / 0.15));
+  if (lt > tB + 0.1) html += stepTag(sigRect[0] + (Q ? 580 : 620), sigRect[1] + 6, '2', Q ? '실제 추론 · L3 대기 3명' : '실제 추론 · 4개 판정', sA);
   if (P) {
-    html += stepTag(Q ? 1290 : 1100, Q ? 60 : 118, '3', '같은 구역의 앱 정보', appA);
+    html += stepTag(Q ? 1150 : 1100, Q ? 60 : 118, '3', Q ? '이 결과가 들어간 앱 화면 · L3 줄' : '앱의 중앙 칸막이석 · 24개 중 4개만 이 영상', appA);
     const p = prog(lt, tB + 0.55, tB + 1.0, E.quick);
     if (Q) {
       const [bx, by] = toScreen(P, 30, 420);
@@ -506,11 +518,13 @@ function analysis(t, kind) {
     } else {
       const [bx, by] = toScreen(P, 4, 408);
       html += elbow([[656, 892], [1060, 892], [1060, by], [bx - 14, by]], p, appA);
-      html += label(700, 960, '분석한 테이블 4개 → “4개 영상 기반”', '빈자리 4/24는 구역 전체 값 · 나머지는 추정치', clamp((lt - tB - 1.2) / 0.3), 'blue');
+      html += label(700, 960, '영상 판정 4개 → “4개 영상 기반”', '사용 중 3 · 판단 어려움 1 · 영상 속 빈자리 0', clamp((lt - tB - 1.2) / 0.3), 'blue');
+      // the free count is NOT from the camera: it comes from the 20 simulated tables
+      const [gx, gy] = toScreen(P, 20, 474);
+      html += label(1100, 712, '빈 4개는 시뮬레이션 추정', '영상에 없는 나머지 20개에서 나온 값', clamp((lt - tB - 1.45) / 0.3), 'gray');
+      html += line(1180, 712, gx + 60, gy + 4, clamp((lt - tB - 1.45) / 0.3), '#8a919c', true);
     }
   }
-  if (Q && lt < tB) html += label(1460, 140, 'L3 대기 3명', '실제 추론 결과', clamp((lt - 0.3) / 0.2) * clamp((tB - lt) / 0.2), 'blue');
-  if (!Q && lt < tB) html += label(1380, 140, '앞 오른쪽 · 판단 어려움', '실제 추론 결과 · 그릇·컵만 남음', clamp((lt - 0.3) / 0.2) * clamp((tB - lt) / 0.2), 'gray');
   return html;
 }
 
@@ -521,45 +535,53 @@ function orderFlow(t) {
   if (t < K) {
     const a = prog(t, K - 0.4, K, E.quick);
     html += `<div class="appbg" style="opacity:${f1(a)}"></div>`;
-    panel('kiosk', { ...KIOSK, src: `${CAP}k1_menu.png`, focus: [0, 0, 900, 560], rect: [260, 80, 1400, 870].map((v, i) => lerp([900, 520, 120, 80][i], v, a)), alpha: a, z: 2 });
+    panel('kiosk', { ...KIOSK, src: `${CAP}k1_menu.png`, focus: [20, 0, 860, 540], rect: [260, 80, 1400, 870].map((v, i) => lerp([900, 520, 120, 80][i], v, a)), alpha: a, z: 2, clip: true, clipR: 22 });
     return html;
   }
+  // ticket framing: the number card and the QR image only (the capture also shows a localhost URL, a dev
+  // warning banner and the ticket's own wording, none of which belong in the film)
+  const NUMC = [240, 481, 420, 186], QRC = [258, 698, 112, 112];
   if (t < T_LINK) {
     html += `<div class="appbg"></div>`;
+    // card crops all the way (Notion-style): menu → cart bar → payment, never the empty kiosk body
     let src = `${CAP}k1_menu.png`;
     if (t >= K + 0.45) src = `${CAP}k2_babi.png`;
     if (t >= K + 1.05) src = `${CAP}k3_cart.png`;
     if (t >= K + 1.8) src = `${CAP}k4_pay.png`;
-    if (t >= K + 2.4) src = `${CAP}k5_ticket.png`;
-    const TOP = [0, 0, 900, 560], BOT = [0, 1000, 900, 300], PAY = [120, 40, 660, 500], TICK = [226, 448, 448, 470];
-    const focus = keys(t, [[K, TOP], [K + 1.2, TOP], [K + 1.45, BOT], [K + 1.75, BOT], [K + 1.9, PAY], [K + 2.35, PAY], [K + 2.75, TICK]], E.quick);
+    const ticket = t >= K + 2.4;
+    const MENU = [20, 0, 860, 540], CART = [20, 1092, 860, 176], PAY = [150, 70, 600, 450];
+    const RM = [260, 80, 1400, 870], RC = [160, 330, 1600, 360], RP = [460, 90, 1000, 800];
+    const ks = [[K, MENU], [K + 1.15, MENU], [K + 1.4, CART], [K + 1.75, CART], [K + 1.95, PAY]];
+    const rs = [[K, RM], [K + 1.15, RM], [K + 1.4, RC], [K + 1.75, RC], [K + 1.95, RP]];
     const ov = [];
     if (t > K + 0.2 && t < K + 0.9) ov.push({ type: 'tap', x: 125, y: 102, p: (t - K - 0.2) / 0.7 });
     if (t > K + 0.85 && t < K + 1.55) ov.push({ type: 'tap', x: 748, y: 344, p: (t - K - 0.85) / 0.7 });
     if (t > K + 1.6 && t < K + 2.3) ov.push({ type: 'tap', x: 495, y: 1217, p: (t - K - 1.6) / 0.7 });
-    if (t > K + 2.2 && t < K + 2.9) ov.push({ type: 'tap', x: 450, y: 475, p: (t - K - 2.2) / 0.7 });
-    if (t > K + 2.9) {
-      ov.push({ type: 'hl', x: 330, y: 560, w: 240, h: 92, a: clamp((t - K - 2.95) / 0.3) });
-      ov.push({ type: 'hl', x: 262, y: 712, w: 104, h: 104, a: clamp((t - K - 3.3) / 0.3), r: 8 });
+    if (t > K + 2.05 && t < K + 2.4) ov.push({ type: 'tap', x: 450, y: 475, p: (t - K - 2.05) / 0.7 });
+    if (!ticket) {
+      panel('kiosk', { ...KIOSK, src, focus: keys(t, ks, E.quick), rect: keys(t, rs, E.quick), z: 2, ov, clip: true, clipR: 22 });
+    } else {
+      // cut to the result (number), then the QR card joins
+      const pin = prog(t, K + 2.4, K + 2.75, E.snap);
+      panel('kiosk', { ...KIOSK, src: `${CAP}k5_ticket.png`, focus: NUMC, rect: [160 + (1 - pin) * 40, 190 + (1 - pin) * 20, 1000 - (1 - pin) * 80, 470 - (1 - pin) * 40], z: 2, clip: true, clipR: 22, ov: [{ type: 'hl', x: 330, y: 560, w: 240, h: 92, a: clamp((t - K - 2.95) / 0.3) }] });
+      const qa = prog(t, K + 2.85, K + 3.2, E.snap);
+      if (qa > 0) panel('kqr', { ...KIOSK, src: `${CAP}k5_ticket.png`, focus: QRC, rect: [1250, 210 + (1 - qa) * 30, 420, 420], alpha: qa, z: 2, clip: true, clipR: 18 });
+      if (t > K + 3.0) html += label(160, 700, '번호표 154번', '종이 번호표에 시연용 QR이 같이 나와요', clamp((t - K - 3.05) / 0.3), 'blue');
+      if (t > K + 3.3) html += label(1250, 670, '시연용 QR', '찍으면 앱에서 주문 상태 확인', clamp((t - K - 3.35) / 0.3), 'blue');
     }
-    const P = panel('kiosk', { ...KIOSK, src, focus, rect: [260, 80, 1400, 870], z: 2, ov, clip: t > K + 2.6, clipR: 20 });
     html += chip('모의 키오스크 · 실제 동작', '바비든든 제육덮밥 1개', clamp((t - K - 0.1) / 0.3) * clamp((T_LINK - 0.1 - t) / 0.2));
-    if (t > K + 3.0) {
-      const [x1, y1] = toScreen(P, 570, 606);
-      html += line(1330, 360, x1 + 12, y1, clamp((t - K - 3.05) / 0.3)) + label(1330, 312, '번호표 154번', '종이 번호표에 QR이 같이 나와요', clamp((t - K - 3.05) / 0.3), 'blue');
-    }
     return html;
   }
   if (t < T_CHAT) {
     html += `<div class="appbg"></div>`;
     const L = T_LINK;
     const k = prog(t, L, L + 0.5, E.quick);
-    const kioskRect = [260, 80, 1400, 870].map((v, i) => lerp(v, [40, 150, 860, 780][i], k));
-    panel('kiosk', { ...KIOSK, src: `${CAP}k5_ticket.png`, focus: [226, 448, 448, 470], rect: kioskRect, z: 2, clip: true, clipR: 20, ov: [{ type: 'scan', x: 262, y: 712, w: 104, h: 104, p: (t * 1.6) % 1, a: t < L + 0.8 ? 1 : 0 }, { type: 'hl', x: 330, y: 560, w: 240, h: 92, a: 1 }] });
+    panel('kiosk', { ...KIOSK, src: `${CAP}k5_ticket.png`, focus: NUMC, rect: [160, 190, 1000, 470].map((v, i) => lerp(v, [60, 170, 760, 340][i], k)), z: 2, clip: true, clipR: 22, ov: [{ type: 'hl', x: 330, y: 560, w: 240, h: 92, a: 1 }] });
+    panel('kqr', { ...KIOSK, src: `${CAP}k5_ticket.png`, focus: QRC, rect: [1250, 210, 420, 420].map((v, i) => lerp(v, [250, 560, 380, 380][i], k)), z: 2, clip: true, clipR: 18, ov: [{ type: 'scan', x: 258, y: 698, w: 112, h: 112, p: (t * 1.6) % 1, a: t < L + 0.8 ? 1 : 0 }] });
     const pa = prog(t, L + 0.2, L + 0.7, E.quick);
     const pf = keys(t, [[L + 0.2, FULL], [L + 1.0, FULL], [L + 1.6, [0, 46, 390, 198]]], E.quick);
     panel('phone', { ...PHONE, src: `${CAP}p1_linked.png`, focus: pf, rect: [960, 60, 900, 880].map((v, i) => lerp([1400, 500, 300, 400][i], v, pa)), alpha: pa, z: 3, clip: true, clipR: 24 });
-    html += chip('실제 FLOWEAT 앱 · 번호표 QR로 연결', '같은 기기 체험 서버', clamp((t - L - 0.3) / 0.3) * clamp((T_CHAT - 0.05 - t) / 0.15));
+    html += chip('실제 FLOWEAT 앱 · 시연용 QR로 연결', '같은 기기 체험 서버 · 앱에서 주문 상태 확인', clamp((t - L - 0.3) / 0.3) * clamp((T_CHAT - 0.05 - t) / 0.15));
     if (t > L + 1.7) html += label(1000, 800, '조리 중 · 보통 2–4분', '번호표와 같은 154번 주문', clamp((t - L - 1.75) / 0.3), 'blue');
     return html;
   }
@@ -581,7 +603,7 @@ function orderFlow(t) {
   const R = T_READY;
   const a = prog(t, R, R + 0.25, E.quick);
   panel('phone', { ...PHONE, src: `${CAP}p3_ready.png`, focus: keys(t, [[R, FULL], [R + 0.5, FULL], [R + 1.1, [0, 0, 390, 346]]], E.quick), rect: [240, 70, 1320, 880], alpha: a, z: 2, clip: true, clipR: 26, ov: [{ type: 'hl', x: 6, y: 6, w: 378, h: 64, color: C.free, a: clamp((t - R - 1.2) / 0.3), r: 18 }] });
-  html += chip('실제 FLOWEAT 앱 화면', '매장 호출이 휴대폰에 바로 표시', clamp((t - R - 0.1) / 0.3) * clamp((69.95 - t) / 0.15));
+  html += chip('실제 FLOWEAT 앱 화면', '앱을 열어 두면 매장 호출이 화면에 표시', clamp((t - R - 0.1) / 0.3) * clamp((69.95 - t) / 0.15));
   if (t > R + 1.4) html += label(1440, 820, '호출 모니터 앞에서', '계속 서 있지 않아도 돼요', clamp((t - R - 1.5) / 0.3) * clamp((69.95 - t) / 0.15), 'green');
   return html;
 }

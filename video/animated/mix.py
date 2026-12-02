@@ -110,7 +110,7 @@ seg = score[int(3 * SR): int(10 * SR)][::-1]
 rw = resample_poly(seg, 1, 7, axis=0)
 mus[int(10.0 * SR): int(11.0 * SR)] = 0
 place(mus, fade(rw, 0.05, 0.1), 10.0, -4)
-music_env = env([(0, -9), (0.4, -6), (4.4, -6), (5.0, -8), (10.0, -8), (11.0, -6), (13.2, -6), (14.2, -9), (33.4, -9), (37.8, -10),
+music_env = env([(0, -9), (0.4, -6), (4.4, -6), (5.0, -8), (10.0, -8), (11.0, -6), (13.2, -6), (14.2, -9), (33.4, -9), (37.6, -10),
                  (51.2, -10), (51.4, -8), (62.0, -8), (65.8, -8), (66.1, -6), (70.0, -6), (71.2, -4), (74.0, -4), (75.0, -30)])
 mus *= (music_env * duck)[:, None]
 
@@ -162,8 +162,8 @@ while tc < DUR:
     tc += rng.uniform(0.25, 0.9)
 hall = walla + clinks
 # where the cafeteria is heard
-hall_env = env([(0, -60), (4.6, -60), (5.0, -3), (9.9, -3), (10.0, -14), (11.0, -60), (33.3, -60), (33.5, -10), (34.0, -16), (37.5, -16), (37.8, -60),
-                (42.5, -60), (42.7, -12), (43.3, -18), (46.1, -18), (46.4, -60), (51.0, -60), (51.3, -3), (53.2, -6), (53.6, -14), (61.9, -14), (62.1, -4),
+hall_env = env([(0, -60), (4.6, -60), (5.0, -3), (9.9, -3), (10.0, -14), (11.0, -60), (33.3, -60), (33.5, -10), (34.0, -16), (37.25, -16), (37.6, -60),
+                (42.5, -60), (42.7, -12), (43.3, -18), (45.85, -18), (46.2, -60), (51.0, -60), (51.3, -3), (53.2, -6), (53.6, -14), (61.9, -14), (62.1, -4),
                 (63.7, -4), (63.9, -14), (64.95, -14), (65.05, -5), (65.85, -5), (66.0, -14), (69.9, -14), (70.1, -3), (74.0, -5), (75.0, -40)])
 hall_n = meter.integrated_loudness(hall[int(5 * SR): int(10 * SR)])
 hall *= 10 ** ((-30.0 - hall_n) / 20)
@@ -249,7 +249,8 @@ for i, tt in enumerate([34.38, 34.52, 34.70, 34.88, 35.06]):
     if i: place(fol, click(-34, 3400), tt + 0.06)  # counter tick
 place(fol, whoosh(0.5, -28, True), 35.38)           # 4명 → app card
 place(fol, chime([1568], -26, 0.1)[: int(0.25 * SR)], 35.9)
-place(fol, whoosh(0.5, -27, True), 37.3)            # viewfinder becomes the real video
+place(fol, whoosh(0.4, -29, False), 37.2)           # explainer fades out
+place(fol, chime([659.3, 987.8], -27, 0.06)[: int(0.4 * SR)], 37.72)  # break card: a different, recorded test video
 place(fol, whoosh(0.4, -28, True), 42.45)
 place(fol, step(-26), 42.95)                        # second camera lands
 for i in range(5):
@@ -259,7 +260,8 @@ for i in range(5):                                  # tiles flip column by colum
     place(fol, click(-28, 1700 + i * 150), 43.96 + i * 0.144)
     place(fol, click(-33, 2600), 44.01 + i * 0.144)
 place(fol, chime([880], -30, 0.1)[: int(0.2 * SR)], 44.68)  # rule call-out
-place(fol, whoosh(0.45, -27, True), 45.95)          # grid becomes the real video
+place(fol, whoosh(0.4, -29, False), 45.82)          # explainer fades out
+place(fol, chime([659.3, 987.8], -27, 0.06)[: int(0.4 * SR)], 46.32)  # break card
 place(fol, whoosh(0.4, -29, True), 53.15)
 # tray set down at the end
 place(fol, step(-24), 71.25)

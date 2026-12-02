@@ -5,7 +5,7 @@
 //        flips each tile to its state → the "dishes only" rule is called out → the grid becomes the real video.
 /* global C, f1, clamp, lerp, E, prog, keys, HALL, hallSVG */
 
-const MG = { Q0: 33.4, Q1: 37.8, T0: 42.6, T1: 46.4 };
+const MG = { Q0: 33.4, Q1: 37.6, T0: 42.6, T1: 46.2 };
 const REAL_RECT = [210, 96, 1500, 844]; // where the real input video first appears (see analysis())
 
 const camMap = (cx, cy, z) => (x, y) => [(x - cx) * z + 960, (y - cy) * z + 540];
@@ -48,11 +48,12 @@ function mgQueue(t, tq) {
   const s = k.s;
   const ppl = k.people;
   const last = ppl[ppl.length - 1];
-  const zone = [last.x - 50 * s, k.ky - 236 * s, k.ux + 44 * s, k.ky + 18 * s];
+  const ys = ppl.map((p) => p.y);
+  const zone = [last.x - 50 * s, Math.min(...ys) - 240 * s, k.ux + 44 * s, Math.max(...ys) + 18 * s];
   const [zx0, zy0] = map(zone[0], zone[1]);
   const [zx1, zy1] = map(zone[2], zone[3]);
   const zoneR = [zx0, zy0, zx1 - zx0, zy1 - zy0];
-  const out = prog(lt, D - 0.5, D, E.inOut); // outro → real video
+  const out = prog(lt, D - 0.35, D, E.inOut); // fade out — the real test video is separate material, no morph
 
   // --- detections (hall space, drawn inside the camera group)
   const ts = [];
@@ -88,7 +89,6 @@ function mgQueue(t, tq) {
   const pad = 26;
   const vfZone = [zoneR[0] - pad, zoneR[1] - pad - 10, zoneR[2] + pad * 2, zoneR[3] + pad * 2 + 10];
   let vf = lerpR([60, 150, 1800, 880], vfZone, vfK);
-  if (out > 0) vf = lerpR(vfZone, REAL_RECT, out);
   const m = clamp((lt - 0.55) / 0.3) * (1 - out);
   // dim everything outside the viewfinder (bright, not dark)
   svg += `<path d="M0 0H1920V1080H0Z ${rectPath(vf[0], vf[1], vf[2], vf[3], 14)}" fill="#f4f6fb" fill-rule="evenodd" opacity="${f1(0.72 * m)}"/>`;
@@ -117,11 +117,11 @@ function mgQueue(t, tq) {
   // viewfinder + header
   const vfa = clamp((lt - 0.45) / 0.15);
   if (vfa > 0) {
-    svg += brackets(vf, vfa * (out > 0 ? 1 - out * 0.3 : 1));
+    svg += brackets(vf, vfa * (1 - out));
     const ha = clamp((lt - 0.9) / 0.2) * (1 - out);
     const rec = Math.floor(lt * 2) % 2 ? 0.35 : 1;
     svg += `<g opacity="${f1(ha)}"><circle cx="${f1(vf[0] + 22)}" cy="${f1(vf[1] - 26)}" r="9" fill="#e8542f" opacity="${rec}"/>` +
-      `<text x="${f1(vf[0] + 40)}" y="${f1(vf[1] - 17)}" ${FONT} font-weight="800" font-size="26" fill="#1d3bb8">가정한 카메라 · 왼쪽 가운데 줄 구역</text>` +
+      `<text x="${f1(vf[0] + 40)}" y="${f1(vf[1] - 17)}" ${FONT} font-weight="800" font-size="26" fill="#1d3bb8">설명용 그림 · 왼쪽 가운데(L2) 줄</text>` +
       `<text x="${f1(vf[0] + vf[2])}" y="${f1(vf[1] + vf[3] + 36)}" text-anchor="end" ${FONT} font-weight="700" font-size="22" fill="#4a5263">구역 밖 사람은 세지 않음</text></g>`;
   }
 
@@ -134,7 +134,7 @@ function mgQueue(t, tq) {
     let digits = '';
     for (let d = 0; d <= 4; d++) digits += `<text x="0" y="${f1(d * DH - cnt * DH)}" text-anchor="middle" ${FONT} font-weight="900" font-size="150" fill="#1b2333">${d}</text>`;
     svg += `<g opacity="${f1(clamp(ca * 1.4))}"><rect x="${f1(cX + 6)}" y="${f1(cY + 10)}" width="450" height="292" rx="30" fill="#1b2333" opacity=".08"/><rect x="${f1(cX)}" y="${f1(cY)}" width="450" height="292" rx="30" fill="#fff"/><rect x="${f1(cX)}" y="${f1(cY)}" width="450" height="12" rx="6" fill="#e89b1c"/>` +
-      `<text x="${f1(cX + 34)}" y="${f1(cY + 62)}" ${FONT} font-weight="800" font-size="28" fill="#4a5263">줄에 선 사람</text>` +
+      `<text x="${f1(cX + 34)}" y="${f1(cY + 62)}" ${FONT} font-weight="800" font-size="28" fill="#4a5263">줄에 선 사람 · 설명용</text>` +
       `<defs><clipPath id="odo"><rect x="${f1(cX + 30)}" y="${f1(cY + 80)}" width="200" height="${DH + 6}"/></clipPath></defs>` +
       `<g clip-path="url(#odo)"><g transform="translate(${f1(cX + 120)},${f1(cY + 200)})">${digits}</g></g>` +
       `<text x="${f1(cX + 200)}" y="${f1(cY + 200)}" ${FONT} font-weight="900" font-size="64" fill="#1b2333">명</text>` +
@@ -193,7 +193,7 @@ function mgTables(t, tq) {
   const D = MG.T1 - MG.T0;
   const [cx, cy, z] = keys(lt, [[0, [1300, 880, 1.1]], [0.45, [1560, 830, 1.5]]], E.quick);
   const map = camMap(cx, cy, z);
-  const out = prog(lt, D - 0.45, D, E.inOut);
+  const out = prog(lt, D - 0.35, D, E.inOut);
   let svg = camG(hallSVG(tq, {}), cx, cy, z);
   const pick = HALL.tables.filter((tb) => tb.x > 1080).sort((a, b) => (a.row === b.row ? a.x - b.x : a.row < b.row ? -1 : 1));
   // quick outline ping on every table the camera sees (before lifting)
@@ -253,8 +253,8 @@ function mgTables(t, tq) {
   }
   // viewfinder around the grid; in the outro it becomes the real video frame
   const ba = clamp((lt - 1.0) / 0.25);
-  const vf = out > 0 ? lerpR(gridR, REAL_RECT, out) : gridR;
-  if (ba > 0) svg += brackets(vf, ba);
+  const vf = gridR;
+  if (ba > 0) svg += brackets(vf, ba * (1 - out));
   // legend with live counts
   const la = clamp((lt - 1.3) / 0.25) * (1 - out);
   if (la > 0) {

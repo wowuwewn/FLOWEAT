@@ -111,7 +111,7 @@ const HALL = (() => {
     const kx = 1280 + side * g.dx;
     const ux = kx + side * 46 * g.s;
     const people = [];
-    for (let i = 0; i <= waits[id]; i++) people.push({ spec: makeCrowdSpec(r, kiosks.length * 20 + i), x: ux + side * (i * 66 + (i ? 10 : 0) + (r() - 0.5) * 10) * g.s, y: g.y + ((i % 2) * 10 - 5) * g.s, s: g.s, ordering: i === 0, seed: Math.floor(r() * 1000) });
+    for (let i = 0; i <= waits[id]; i++) people.push({ spec: makeCrowdSpec(r, kiosks.length * 20 + i), x: ux + side * (i * 56 + (i ? 14 : 0) + (r() - 0.5) * 12) * g.s, y: g.y + (i * 13 + ((i % 2) * 8 - 4)) * g.s, s: g.s * (1 + i * 0.012), ordering: i === 0, seed: Math.floor(r() * 1000) });
     kiosks.push({ id, side, d, kx, ky: g.y, s: g.s, ux, people });
   }
   // seating: back row = wooden partition tables, front row = long tables (right part has free tables)
@@ -135,8 +135,61 @@ const HALL = (() => {
   for (let i = 0; i < 5; i++) watchers.push({ spec: makeCrowdSpec(r, 760 + i), x: 230 + i * 44 + (i % 2) * 8, y: 760 + (i % 2) * 10, seed: Math.floor(r() * 1000) });
   const staff = [];
   for (let i = 0; i < 6; i++) staff.push({ x: 620 + i * 236 + 40, seed: Math.floor(r() * 1000) });
+  // what each person in a line is doing (OpenTable: different small actions, not a posed row)
+  const rr = rng(77);
+  for (const k of kiosks) {
+    for (let i = 1; i < k.people.length; i++) {
+      const p = k.people[i];
+      if (p.role) continue;
+      const x = rr();
+      if (x < 0.2 && i + 1 < k.people.length) { p.role = 'chatA'; k.people[i + 1].role = 'chatB'; }
+      else if (x < 0.45) p.role = 'phone';
+      else if (x < 0.58) p.role = 'watch';
+      else if (x < 0.66) p.role = 'bag';
+      else p.role = 'wait';
+      p.h = 0.95 + rr() * 0.1; // height variety
+    }
+  }
   return { kiosks, tables, walkers, counterPeople, watchers, staff };
 })();
+
+// the line moves up: everyone behind the person ordering steps forward once, front to back
+const QSTEP = { R1: [6.0], R2: [5.7], R3: [7.3], L1: [6.1], L3: [7.0, 52.8], L2: [52.05] };
+function queuePos(k, i, t) {
+  const p = k.people[i];
+  if (i === 0) return { x: p.x, y: p.y, walk: null };
+  let off = 0, walk = null;
+  for (const e of QSTEP[k.id] || []) {
+    const u = clamp((t - (e + i * 0.1)) / 0.42);
+    off += E.inOut(u);
+    if (u > 0 && u < 1) walk = u;
+  }
+  return { x: p.x - k.side * off * 14 * k.s, y: p.y, walk };
+}
+function queuePose(k, p, i, t, q) {
+  const face = -k.side; // +1 = looking right
+  if (p.ordering) return { s: p.s, turn: -face * -0.6, arms: { r: [k.side * 52, holdStep(t, p.seed, 0.45)[0] % 2 ? -166 : -154] }, blink: blinkAt(t, p.seed), flip: k.side > 0, noBrows: true };
+  const s = p.s * (p.h || 1);
+  const base = { s, blink: blinkAt(t, p.seed), noBrows: true };
+  if (q.walk !== null) return { ...base, walk: q.walk, back: i % 2 === 0, turn: face * 0.8, gaze: face, flip: k.side > 0 };
+  const [j, kk] = holdStep(t, p.seed, 2.8);
+  switch (p.role) {
+    case 'phone': return { ...base, turn: face * 0.25, look: 4, arms: { r: 'phone', l: 'phone' }, prop: 'phone', expr: 'neutral' };
+    case 'watch': {
+      const on = j % 2 === 0;
+      return { ...base, back: !on, turn: on ? face * 0.35 : face * 0.6, gaze: on ? 0 : face, look: on ? 6 : 0, arms: on ? { l: 'watch' } : {}, expr: on ? 'worry' : 'neutral' };
+    }
+    case 'chatA': return { ...base, turn: -face * 0.6, gaze: -face, expr: j % 2 ? 'happy' : 'smile', arms: j % 3 === 0 ? { r: 'hip' } : {} };
+    case 'chatB': return { ...base, turn: face * 0.6, gaze: face, expr: j % 2 ? 'smile' : 'neutral', arms: { l: 'hip' } };
+    case 'bag': return { ...base, back: true, turn: face * 0.55, arms: { l: 'hip' } };
+    default: {
+      // mostly toward the kiosk, a quick glance around now and then (hold, then snap)
+      const looks = [face * 0.7, face * 0.6, -face * 0.3, face * 0.75, 0.1];
+      const away = (p.seed + j) % 3 !== 0; // mostly the back of the head, sometimes a glance around
+      return { ...base, back: away, turn: lerp(pick(j - 1, p.seed, looks), pick(j, p.seed, looks), kk), gaze: pick(j, p.seed, [face, face * 0.5, -face * 0.6]), expr: ['neutral', 'think', 'neutral', 'smile'][(p.seed + j) % 4] };
+    }
+  }
+}
 
 const BRANDS = ['바비든든', '포포420', '가오슝', '폭풍분식', '값찌개', '경성카츠'];
 const scaleAtY = (y) => 0.66 + ((y - 950) / (1250 - 950)) * (0.92 - 0.66);
@@ -230,12 +283,14 @@ function biteCycle(t, seed) {
 function hallSVG(t, opt = {}) {
   const items = []; // [y, svg]
   const push = (y, svg) => items.push([y, svg]);
+  // focus: the line that matters stays in full colour, the rest of the room steps back (soft haze)
+  const Hz = (svg) => (opt.focus ? `<g filter="url(#haze)">${svg}</g>` : svg);
   // counter pickup people (backs) and monitor watchers
   for (const cp of HALL.counterPeople) {
     const step = holdStep(t, cp.seed, 3.2)[0] % 2 ? 6 : 0;
-    push(690, charSVG(cp.spec, { x: cp.x + step, y: 690, s: 0.46, back: true, blink: 0, arms: {}, lean: 0 }));
+    push(690, Hz(charSVG(cp.spec, { x: cp.x + step, y: 690, s: 0.46, back: true, blink: 0, arms: {}, lean: 0 })));
   }
-  for (const w of HALL.watchers) push(w.y, charSVG(w.spec, { x: w.x, y: w.y, s: 0.5, back: true, lean: holdStep(t, w.seed, 2.2)[0] % 2 ? 2 : -1 }));
+  for (const w of HALL.watchers) push(w.y, Hz(charSVG(w.spec, { x: w.x, y: w.y, s: 0.5, back: true, lean: holdStep(t, w.seed, 2.2)[0] % 2 ? 2 : -1 })));
   // tables
   for (const tb of HALL.tables) {
     const s = tb.s;
@@ -252,21 +307,21 @@ function hallSVG(t, opt = {}) {
     if (tb.people.length) for (const pp of tb.people) g += `<ellipse cx="${pp.dx}" cy="-66" rx="20" ry="7" fill="#fff"/><ellipse cx="${pp.dx}" cy="-68" rx="12" ry="4" fill="#e7a55a"/>`;
     if (tb.dishesOnly) g += `<ellipse cx="-40" cy="-66" rx="20" ry="7" fill="#fff"/><ellipse cx="30" cy="-66" rx="16" ry="6" fill="#fff"/><rect x="60" y="-82" width="14" height="18" rx="3" fill="#cfe3f5"/>`;
     g += '</g>';
-    push(tb.y, g);
+    push(tb.y, Hz(g));
   }
   // free-table hint (optional glow for the "after" scene)
   if (opt.freeGlow) for (const tb of HALL.tables) if (!tb.people.length) push(tb.y + 1, `<rect x="${tb.x - 80 * tb.s}" y="${tb.y - 50 * tb.s}" width="${160 * tb.s}" height="${44 * tb.s}" rx="8" fill="none" stroke="${C.free}" stroke-width="4" opacity="${f1(opt.freeGlow)}"/>`);
   // kiosks + queues
   for (const k of HALL.kiosks) {
     const gh = opt.ghost ? opt.ghost(k) : 1; // analysis view: lines that are not being counted fade back
-    const G = (svg) => (gh < 1 ? `<g opacity="${f1(gh)}">${svg}</g>` : svg);
-    push(k.ky - 1, G(kioskSVG(k)));
+    const hz = opt.focus && opt.focus !== k.id;
+    const sil = opt.sil && opt.sil(k); // a line close to the lens becomes a flat foreground silhouette (OpenTable framing)
+    const G = (svg) => { const v = sil ? `<g filter="url(#silhouette)">${svg}</g>` : hz ? `<g filter="url(#haze)">${svg}</g>` : svg; return gh < 1 ? `<g opacity="${f1(gh)}">${v}</g>` : v; };
+    push(k.ky - 1, sil ? (gh < 1 ? `<g opacity="${f1(gh)}"><g filter="url(#haze)">${kioskSVG(k)}</g></g>` : `<g filter="url(#haze)">${kioskSVG(k)}</g>`) : G(kioskSVG(k)));
     k.people.forEach((p, i) => {
       if (opt.skipQueue && opt.skipQueue(k, i)) return;
-      const pose = personIdle(p, t);
-      if (p.ordering) Object.assign(pose, { turn: -k.side * -0.6, arms: { r: [k.side * 52, holdStep(t, p.seed, 0.45)[0] % 2 ? -166 : -154] }, prop: null, look: 0, flip: k.side > 0 });
-      else pose.turn = (pose.turn || 0) + k.side * -0.25;
-      push(p.y, G(charSVG(p.spec, { x: p.x, y: p.y, ...pose })));
+      const q = queuePos(k, i, t);
+      push(q.y, G(charSVG(p.spec, { x: q.x, y: q.y, ...queuePose(k, p, i, t, q) })));
     });
   }
   // walkers
@@ -278,7 +333,7 @@ function hallSVG(t, opt = {}) {
     else { x = 1280 + Math.sin(i) * 90; y = lerp(1420, 980, ph); back = true; } // up the centre aisle
     if (opt.noAisleWalkers && i % 3 === 2) return;
     const s = y > 950 ? scaleAtY(y) : 0.46 + (y - 700) * 0.0012;
-    push(y, charSVG(w.spec, { x, y, s, walk: (t * 1.6 + w.seed * 0.01) % 1, flip, back, turn: back ? 0 : flip ? -0.7 : 0.7, arms: w.tray ? { l: 'tray', r: 'tray' } : {}, prop: w.tray ? 'tray' : null, blink: blinkAt(t, w.seed), noBrows: true }));
+    push(y, Hz(charSVG(w.spec, { x, y, s, walk: (t * 1.6 + w.seed * 0.01) % 1, flip, back, turn: back ? 0 : flip ? -0.7 : 0.7, arms: w.tray ? { l: 'tray', r: 'tray' } : {}, prop: w.tray ? 'tray' : null, blink: blinkAt(t, w.seed), noBrows: true })));
   });
   for (const a of opt.actors || []) push(a.pose.y + (a.z || 0), charSVG(a.spec, a.pose));
   items.sort((a, b) => a[0] - b[0]);
@@ -423,5 +478,5 @@ function fgPasser(p, dir = 1, tone = true) {
   const body = charSVG(sp, { x, y: 1320, s: 2.6, walk: (p * 6) % 1, flip: dir < 0, turn: dir * 0.7, arms: { l: 'tray', r: 'tray' }, prop: 'tray', noBrows: true, noShadow: true });
   return tone ? `<g filter="url(#silhouette)">${body}</g>` : body;
 }
-const SIL_DEFS = '<defs><filter id="silhouette" color-interpolation-filters="sRGB"><feFlood flood-color="#39425a" result="f"/><feComposite in="f" in2="SourceAlpha" operator="in"/></filter></defs>';
+const SIL_DEFS = '<defs><filter id="silhouette" color-interpolation-filters="sRGB"><feFlood flood-color="#39425a" result="f"/><feComposite in="f" in2="SourceAlpha" operator="in"/></filter><filter id="haze" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0.55"/><feColorMatrix type="matrix" values="0.76 0 0 0 0.224  0 0.76 0 0 0.228  0 0 0.76 0 0.234  0 0 0 1 0"/></filter></defs>';
 if (typeof module !== 'undefined') Object.assign(module.exports, { fgFrame, fgPasser, SIL_DEFS, holdStep, biteCycle });

@@ -5,7 +5,7 @@ lands on a downbeat; joins inside a section keep the 8-bar chord cycle (F F A A 
 Added sound (ours): tape-stop + reverse swell for the rewind, a one-beat stop for the store call, and a
 three-note sonic logo after the track's own hard stop.
 
-usage: python3 edit935.py SRC.mp3 OUT_DIR
+usage: python3 edit935.py SRC.mp3 OUT_DIR [PLAN.json]
 """
 import json, subprocess, sys, os
 import numpy as np
@@ -32,6 +32,14 @@ REWIND_VB, REWIND_TB = 7, 17   # the hook's next bar (cycle end) slows to a stop
 CALL_STOP = 78.72           # the store's call reaches the phone: two beats of silence while it buzzes
 CALL_BEATS = 2
 LOGO_T = 87.06              # after the track's own hard stop (0.58 s into bar 50 → 86.98)
+
+
+def apply_plan(path):
+    """Optional: a JSON plan (e.g. music/plan_contest.json) replaces the v5 defaults above."""
+    global DUR, PLAN, REWIND_VB, REWIND_TB, CALL_STOP, CALL_BEATS, LOGO_T
+    d = json.load(open(path))
+    DUR, REWIND_VB, REWIND_TB, CALL_STOP, CALL_BEATS, LOGO_T = d['DUR'], d['REWIND_VB'], d['REWIND_TB'], d['CALL_STOP'], d['CALL_BEATS'], d['LOGO_T']
+    PLAN = [tuple(x) for x in d['PLAN']]
 
 
 def load(src):
@@ -90,9 +98,11 @@ def main(src, out):
     put(r0 + half, sw)
     events.append({'section': 'rewind', 'video_t': round(r0, 3), 'tape_stop': [round(r0, 3), round(r0 + half, 3)], 'swell': [round(r0 + half, 3), round(r0 + BAR, 3)]})
     # call: one beat of silence, music returns on beat 2
-    i0, i1 = int(CALL_STOP * SR), int((CALL_STOP + CALL_BEATS * BEAT) * SR)
-    y[i0:i1] *= np.r_[np.linspace(1, 0, int(0.01 * SR)), np.zeros(i1 - i0 - int(0.02 * SR)), np.linspace(0, 1, int(0.01 * SR))][:, None]
-    events.append({'section': 'call_stop', 'video_t': CALL_STOP, 'until': round(CALL_STOP + CALL_BEATS * BEAT, 3)})
+    stops = CALL_STOP if isinstance(CALL_STOP, list) else [CALL_STOP]
+    for cs in stops:
+      i0, i1 = int(cs * SR), int((cs + CALL_BEATS * BEAT) * SR)
+      y[i0:i1] *= np.r_[np.linspace(1, 0, int(0.01 * SR)), np.zeros(i1 - i0 - int(0.02 * SR)), np.linspace(0, 1, int(0.01 * SR))][:, None]
+      events.append({'section': 'call_stop', 'video_t': cs, 'until': round(cs + CALL_BEATS * BEAT, 3)})
     # sonic logo: G5 · D6 · A6 (open fifths over the last chord), last note rings
     for i, (f, d) in enumerate([(783.99, 0.5), (1174.66, 0.5), (1760.0, 1.3)]):
         s = bell(f, d, 0.22 if i < 2 else 0.26)
@@ -110,4 +120,6 @@ def main(src, out):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) > 3:
+        apply_plan(sys.argv[3])
     main(sys.argv[1], sys.argv[2])

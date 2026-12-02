@@ -11,7 +11,7 @@ from scipy.signal import resample_poly
 vid, mix_p, mus_p, sfx_p, vo_p, spans_p, srt_p = sys.argv[1:8]
 import os
 FPS, BEAT, BAR = 30, 0.48, 1.92
-TIMING = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing.json')))
+TIMING = json.load(open(os.environ.get('TIMING') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timing.json')))   # TIMING=timing_contest.json for the contest cut
 DUR = TIMING['duration']
 def s2n(ts):
     for ns, a, b, sp in TIMING['segments']:

@@ -1,9 +1,9 @@
 {
- "note": "V5 v3 (~100 s): film time \u2190 source time. Rows [film_start, src_start, src_end, speed]; speed 0.5 = shown twice as long. Source \u2265 110 are v3 scenes (110 wait formula, 120 table rules, 130 call monitor vs. sitting down). v1 source 51.84\u201353.76 (walk to the kiosk line) and 61.44\u201363.36 (table chat) are no longer used.",
- "duration": 100.0,
+ "note": "V5 v4 (88.48 s, max 90): film time \u2190 source time. Rows [film_start, src_start, src_end, speed]; speed 0.5 = shown twice as long. Source \u2265 110 are added scenes (110 wait formula, 120 table rules, 130 call monitor vs. sitting down). Source cut out: 30.72\u201332.64 (zone decision bubble), 34.56\u201336.48 (queue explainer 2nd bar), 44.16\u201346.08 (table explainer 2nd bar), 51.84\u201353.76 (walk to the kiosk line), 61.44\u201363.36 (table chat), 69.12\u201371.04 (lunch shot).",
+ "duration": 88.48,
  "segments": [
   [
-   0,
+   0.0,
    0,
    5.76,
    1
@@ -29,84 +29,78 @@
   [
    23.04,
    17.28,
-   21.12,
-   1
-  ],
-  [
-   26.88,
-   21.12,
-   23.04,
-   0.5
-  ],
-  [
    30.72,
-   23.04,
-   36.48,
    1
   ],
   [
-   44.16,
+   36.48,
+   32.64,
+   34.56,
+   1
+  ],
+  [
+   38.4,
    110,
    113.84,
    1
   ],
   [
-   48.0,
+   42.24,
    36.48,
-   46.08,
+   44.16,
    1
   ],
   [
-   57.6,
+   49.92,
    120,
    123.84,
    1
   ],
   [
-   61.44,
+   53.76,
    46.08,
    51.84,
    1
   ],
   [
-   67.2,
+   59.52,
    53.76,
    57.6,
    0.5
   ],
   [
-   74.88,
+   67.2,
    57.6,
    59.52,
    0.5
   ],
   [
-   78.72,
+   71.04,
    59.52,
    61.44,
    1
   ],
   [
-   80.64,
+   72.96,
    130,
    133.84,
    1
   ],
   [
-   84.48,
+   76.8,
    63.36,
    65.28,
    0.5
   ],
   [
-   88.32,
+   80.64,
    65.28,
-   67.2,
-   0.5
+   69.12,
+   1
   ],
   [
-   92.16,
-   67.2,
+   84.48,
+   71.04,
    75.04,
    1
   ]

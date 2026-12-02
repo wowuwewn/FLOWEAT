@@ -329,7 +329,7 @@ const TSTATE = ['busy', 'busy', 'busy', 'free', 'unsure', 'busy', 'busy', 'free'
 function secTableExplain(t) {
   const lt = t - T.tex;
   let back = box(0, 0, 1920, 1080, 0, C.paper), front = '', html = '';
-  const scan0 = T.tex + 0.96, scan1 = T.tex + 1.92;
+  const scan0 = T.tex + 0.48, scan1 = T.tex + 1.44;   // v4: the explainer is one bar, the scan finishes inside it
   const stats = { busy: 0, free: 0, unsure: 0 };
   const lift = E5.snap(clamp5(lt / 0.4));
   TB.forEach((tb, j) => {
@@ -531,7 +531,7 @@ function secEnd(t) {
       const t0 = 70.56 + (i % 16) * BEAT / 8;
       const u = clamp5((t - t0) / 0.5);
       const orbit = E5.out(u), conv = gather;
-      const ang = (i / items.length) * Math.PI * 2 + (t - 70.56) * 1.4;     // an even ring that spins and closes into the logo
+      const ang = (i / items.length) * Math.PI * 2 + (t - 70.56) * 1.4 - 3.88;   // offset: the 12:00 digits pass over the top, reading left → right     // an even ring that spins and closes into the logo
       const ox = 960 + Math.cos(ang) * 460 * (1 - conv), oy = 430 + Math.sin(ang) * 300 * (1 - conv);
       const x = lerp5(it.sx, ox, orbit), y = lerp5(it.sy, oy, orbit);
       const s = lerp5(1.35, 0.2, conv);
@@ -700,7 +700,7 @@ function secMonitor(t) {
 // v2 timing (~90 s, user notes: the opening question "줄은 길고… 앉을 자리는… 없고" and the core demo passed too fast).
 // The film is drawn in v1 "source" time; this table (same as timing.json) maps film time → source time.
 // Rows: [film_start, src_start, src_end, speed]; speed 0.5 = that stretch is shown twice as long. Rows start on bars.
-const SEGS = [[0, 0, 5.76, 1], [5.76, 5.76, 9.6, 0.5], [13.44, 9.6, 15.36, 1], [19.2, 15.36, 17.28, 0.5], [23.04, 17.28, 21.12, 1], [26.88, 21.12, 23.04, 0.5], [30.72, 23.04, 36.48, 1], [44.16, 110, 113.84, 1], [48.0, 36.48, 46.08, 1], [57.6, 120, 123.84, 1], [61.44, 46.08, 51.84, 1], [67.2, 53.76, 57.6, 0.5], [74.88, 57.6, 59.52, 0.5], [78.72, 59.52, 61.44, 1], [80.64, 130, 133.84, 1], [84.48, 63.36, 65.28, 0.5], [88.32, 65.28, 67.2, 0.5], [92.16, 67.2, 75.04, 1]];
+const SEGS = [[0.0, 0, 5.76, 1], [5.76, 5.76, 9.6, 0.5], [13.44, 9.6, 15.36, 1], [19.2, 15.36, 17.28, 0.5], [23.04, 17.28, 30.72, 1], [36.48, 32.64, 34.56, 1], [38.4, 110, 113.84, 1], [42.24, 36.48, 44.16, 1], [49.92, 120, 123.84, 1], [53.76, 46.08, 51.84, 1], [59.52, 53.76, 57.6, 0.5], [67.2, 57.6, 59.52, 0.5], [71.04, 59.52, 61.44, 1], [72.96, 130, 133.84, 1], [76.8, 63.36, 65.28, 0.5], [80.64, 65.28, 69.12, 1], [84.48, 71.04, 75.04, 1]];
 window.SLOW_RANGES = SEGS.filter((r) => r[3] < 1).map((r) => [r[1], r[2]]);
 function filmToSource(t) {
   let row = SEGS[0];

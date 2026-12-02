@@ -20,3 +20,6 @@ next-env.d.ts
 **/reference_private/
 *.HEIC
 *.MOV
+
+# rendered film output
+/FLOWEAT_Animated_Final_75s.mp4

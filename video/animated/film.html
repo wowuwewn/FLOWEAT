@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>FLOWEAT film</title>
+<link rel="stylesheet" href="pretendard.css">
+<style>
+  html,body{margin:0;padding:0;background:#fff;overflow:hidden}
+  *{box-sizing:border-box}
+  #stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:#fff;font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;color:#1b2333;-webkit-font-smoothing:antialiased}
+  #toon{position:absolute;inset:0;width:1920px;height:1080px}
+  #bgl,#app,#ui,#fx{position:absolute;inset:0}
+  #bgl{z-index:2}
+  .appbg{position:absolute;inset:0;background:radial-gradient(1200px 800px at 40% 40%,#f6f8fd,#e9eef8)}
+  #ui{z-index:5;pointer-events:none}
+  #app{z-index:3}
+  #fx{z-index:8;pointer-events:none}
+  .panel{position:absolute;left:0;top:0;transform-origin:0 0;display:none}
+  .panel .bezel{position:absolute}
+  .panel img.scr{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .panel .ov{position:absolute;inset:0}
+  .chip{position:absolute;display:flex;align-items:center;gap:12px;padding:12px 20px 12px 14px;background:rgba(255,255,255,.94);border-radius:999px;box-shadow:0 8px 24px rgba(27,35,51,.12);font-size:26px;font-weight:700;letter-spacing:-.01em;z-index:6}
+  .chip img{width:34px;height:34px;border-radius:9px}
+  .chip em{font-style:normal;font-weight:500;color:#5b6475;font-size:22px;padding-left:12px;border-left:2px solid #dfe3ea}
+  .place{position:absolute;left:56px;top:44px;padding:14px 24px;background:rgba(255,255,255,.95);border-radius:16px;font-size:30px;font-weight:800;letter-spacing:-.01em;box-shadow:0 8px 24px rgba(27,35,51,.12)}
+  .label{position:absolute;display:flex;flex-direction:column;gap:4px;padding:14px 20px;border-radius:16px;background:#fff;box-shadow:0 10px 30px rgba(27,35,51,.14);border-left:8px solid #2448db;max-width:640px}
+  .label b{font-size:31px;font-weight:800;letter-spacing:-.015em;color:#1b2333}
+  .label span{font-size:23px;font-weight:600;color:#4a5263}
+  .label.gray{border-left-color:#8a919c}
+  .label.green{border-left-color:#11845b}
+  .label.blue b{color:#1d3bb8}
+  .label.green b{color:#0d6e4b}
+  .ln{position:absolute;left:0;top:0;overflow:visible}
+  .step{position:absolute;display:flex;align-items:center;gap:10px;font-size:26px;font-weight:800;color:#1b2333;white-space:nowrap}
+  .step i{font-style:normal;display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#2448db;color:#fff;font-size:22px}
+  .sub{position:absolute;left:0;right:0;bottom:46px;display:flex;justify-content:center;z-index:9}
+  .sub span{background:rgba(22,28,42,.86);color:#fff;font-size:40px;font-weight:700;letter-spacing:-.01em;padding:14px 30px 16px;border-radius:16px;line-height:1.25;max-width:1500px;text-align:center}
+  .title{position:absolute;left:0;right:0;top:120px;text-align:center;font-size:68px;font-weight:850;letter-spacing:-.025em;color:#1b2333;text-shadow:0 2px 0 #fff,0 0 30px #fff}
+  .count{position:absolute;right:90px;top:150px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:22px 34px 24px;background:#fff;border-radius:26px;box-shadow:0 14px 40px rgba(27,35,51,.16);border-top:8px solid #e89b1c}
+  .count small{font-size:24px;font-weight:700;color:#4a5263}
+  .count b{font-size:96px;font-weight:900;line-height:1;color:#1b2333;letter-spacing:-.03em}
+  .count b em{font-style:normal;font-size:44px;margin-left:6px}
+  .count span{font-size:22px;font-weight:600;color:#2448db}
+  .legend{position:absolute;left:60px;top:130px;display:flex;flex-direction:column;gap:12px}
+  .legend span{display:block;padding:14px 26px;border-radius:18px;background:#fff;box-shadow:0 10px 30px rgba(27,35,51,.14);font-size:30px;font-weight:800;border-left:10px solid}
+  .legend span b{font-size:40px;margin-left:10px}
+  .legend .b{border-color:#a8533a}.legend .f{border-color:#11845b;color:#0d6e4b}.legend .u{border-color:#7b8494}
+  .flash{position:absolute;inset:0;background:#fff}
+  .fade{position:absolute;inset:0;background:#fff}
+  .rew{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.0) 0 7px,rgba(36,72,219,.06) 7px 9px)}
+  .rewicon{position:absolute;right:70px;top:50px;font-size:64px;font-weight:900;color:#fff;background:#2448db;border-radius:20px;padding:6px 26px 10px;letter-spacing:-8px}
+  .decide{position:absolute;right:90px;top:380px;display:flex;align-items:center;gap:6px;transform-origin:30% 50%}
+  .decide svg{background:#fff;border-radius:50%;box-shadow:0 10px 30px rgba(27,35,51,.14)}
+  .bub{display:flex;flex-direction:column;gap:4px;background:#2448db;color:#fff;padding:18px 26px;border-radius:24px 24px 24px 6px;box-shadow:0 10px 30px rgba(36,72,219,.3)}
+  .bub b{font-size:32px;font-weight:800}
+  .bub span{font-size:24px;font-weight:600;opacity:.9}
+  .end{position:absolute;left:50%;top:84px;display:flex;flex-direction:column;align-items:center;gap:14px;padding:30px 60px 34px;background:rgba(255,255,255,.96);border-radius:32px;box-shadow:0 20px 60px rgba(27,35,51,.16)}
+  .end .brand{display:flex;align-items:center;gap:18px}
+  .end .brand img{width:78px;height:78px;border-radius:20px}
+  .end .brand b{font-size:72px;font-weight:900;letter-spacing:-.02em;color:#1b2333}
+  .end p{margin:0;font-size:40px;font-weight:700;color:#2448db;letter-spacing:-.015em}
+</style></head>
+<body>
+<div id="stage"><svg id="toon" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg><div id="bgl"></div><div id="app"></div><div id="ui"></div><div id="fx"></div></div>
+<script src="lib.js"></script>
+<script src="world.js"></script>
+<script src="film.js"></script>
+</body></html>

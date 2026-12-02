@@ -1,0 +1,299 @@
+// FLOWEAT V5 — opening (0–13.44 s). Grid: 125 BPM, beat 0.48 s, bar 1.92 s (music: Disco Ain't Old School, Mixkit).
+// Type, camera and transitions run at 30 fps; character poses step at 12 fps (Headspace narrative rate).
+/* global kid, V5C, HERO5, FRIEND5, pal, E5, clamp5, lerp5, prog5 */
+const BEAT = 0.48, BAR = 1.92;
+const S = { s1: 0, s2: BAR, s3: 2 * BAR, s4: 3 * BAR, s5: 4 * BAR, rw: 5 * BAR, hold: 5 * BAR + BEAT, rev: 6 * BAR, end: 7 * BAR };
+const Q12 = (t) => Math.floor(t * 12 + 1e-6) / 12;
+const F = 'font-family="Pretendard Variable, Pretendard, sans-serif"';
+const r2 = (v) => Math.round(v * 100) / 100;
+const C = V5C;
+const blinkAt = (t, seed) => { const per = 2.7 + (seed % 5) * 0.4; const ph = (t + seed * 0.37) % per; return ph < 0.1 ? 1 : 0; };
+function txt(x, y, s, size, o = {}) {
+  return `<text x="${r2(x)}" y="${r2(y)}" ${F} font-size="${size}" font-weight="${o.w ?? 900}" fill="${o.fill ?? '#fff'}" text-anchor="${o.anchor ?? 'middle'}" letter-spacing="${o.ls ?? -0.03 * size}" ${o.op !== undefined ? `opacity="${r2(o.op)}"` : ''} ${o.tf ? `transform="${o.tf}"` : ''}>${s}</text>`;
+}
+const box = (x, y, w, h, r, fill, extra = '') => `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r}" fill="${fill}" ${extra}/>`;
+
+// ------------------------------------------------------------------ shot 1–2: 12:00 → stairs → portal
+const DIG = [{ ch: '1', x: 520 }, { ch: '2', x: 800 }, { ch: ':', x: 1000 }, { ch: '0', x: 1200 }, { ch: '0', x: 1500 }];
+const FS = 470, BASE = 700;            // glyph size and baseline
+const STEP = [[380, 830, 300], [680, 720, 300], [980, 610, 300]]; // x, top, width (from '1','2','0')
+const PORTAL = { x: 1400, y: 470, rx: 120, ry: 170, sw: 64 };       // the last '0' stands up as a doorway
+
+function shot12(t) {
+  let g = box(0, 0, 1920, 1080, 0, C.blue);
+  // light rays from the clock strike
+  const ray = prog5(t, 0, 0.5, E5.out);
+  if (t < 0.6) for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2, r0 = 380 + ray * 200, r1 = r0 + 90 * (1 - ray);
+    g += `<path d="M${r2(960 + Math.cos(a) * r0)} ${r2(540 + Math.sin(a) * r0)} L${r2(960 + Math.cos(a) * r1)} ${r2(540 + Math.sin(a) * r1)}" stroke="${C.amber}" stroke-width="14" stroke-linecap="round" opacity="${r2(1 - ray)}"/>`;
+  }
+  const m = prog5(t, S.s2, S.s2 + 0.34, E5.snap); // digits → steps
+  // steps (from 1, 2, 0)
+  [0, 1, 3].forEach((di, si) => {
+    const d = DIG[di];
+    const land = E5.back(clamp5((t - di * 0.12) / 0.24));
+    if (land <= 0) return;
+    const sq = 1 - 0.12 * Math.sin(Math.PI * clamp5((t - di * 0.12 - 0.2) / 0.16));
+    const ant = t > S.s2 - 0.3 && t < S.s2 ? 1 - 0.1 * prog5(t, S.s2 - 0.3, S.s2 - 0.05) : 1;
+    if (m < 1) {
+      const y = BASE - (1 - land) * 420;
+      g += `<g transform="translate(${d.x},${r2(y)}) scale(${r2(1 + (1 - sq) * 0.5)},${r2(sq * ant)})" opacity="${r2(1 - m)}">${txt(0, 0, d.ch, FS)}</g>`;
+    }
+    if (m > 0) {
+      const gb = [d.x - 140, BASE - 360, 280, 360];
+      const st = STEP[si];
+      const tgt = [st[0], st[1], st[2], 1080 - st[1]];
+      const b = gb.map((v, i) => lerp5(v, tgt[i], m));
+      g += box(b[0], b[1], b[2], b[3], 28 * m + 8, '#fff', `opacity="${r2(Math.min(1, m * 3))}"`);
+      g += box(b[0], b[1], b[2], 26 * m, 0, C.blueSoft, `opacity="${r2(m)}"`);
+    }
+  });
+  // the last 0 → portal ring (its hole shows the cafeteria)
+  const d0 = DIG[4];
+  const land0 = E5.back(clamp5((t - 4 * 0.12) / 0.24));
+  if (land0 > 0) {
+    const zoom = prog5(t, 3.42, S.s3 + 0.06, E5.in);
+    const px = lerp5(d0.x, PORTAL.x, m), py = lerp5(BASE - 180, PORTAL.y, m);
+    if (m < 1) g += `<g transform="translate(${d0.x},${r2(BASE - (1 - land0) * 420)})" opacity="${r2(1 - m)}">${txt(0, 0, '0', FS)}</g>`;
+    if (m > 0) {
+      const peek = prog5(t, 2.6, 3.2);
+      g += `<defs><clipPath id="hole"><ellipse cx="${r2(px)}" cy="${r2(py)}" rx="${PORTAL.rx}" ry="${PORTAL.ry}"/></clipPath></defs>`;
+      if (peek > 0) g += `<g clip-path="url(#hole)" opacity="${r2(peek)}"><g transform="translate(${r2(px)},${r2(py)}) scale(0.16) translate(-960,-540)">${cafeteria(S.s3, true)}</g></g>`;
+      g += `<ellipse cx="${r2(px)}" cy="${r2(py)}" rx="${PORTAL.rx + PORTAL.sw / 2}" ry="${PORTAL.ry + PORTAL.sw / 2}" fill="none" stroke="#fff" stroke-width="${PORTAL.sw}" opacity="${r2(Math.min(1, m * 3))}"/>`;
+      g += box(px - 150, py + PORTAL.ry + 30, 300, 1080, 28, '#fff', `opacity="${r2(m)}"`);
+    }
+    void zoom;
+  }
+  // colon dots → the two friends
+  const pop = prog5(t, S.s2 + 0.1, S.s2 + 0.38, E5.back);
+  if (t < S.s2 + 0.12) {
+    const land = E5.back(clamp5((t - 2 * 0.12) / 0.24));
+    const blinkC = Math.floor(t / (BEAT / 2)) % 2 === 0 || t < 0.5 ? 1 : 0.35;
+    const y = BASE - (1 - land) * 420;
+    if (land > 0) {
+      const fall = prog5(t, S.s2 - 0.2, S.s2 + 0.12, E5.in);
+      for (const [k, dy] of [[0, -250], [1, -70]]) g += `<circle cx="${r2(lerp5(1000, 440 + k * 110, fall))}" cy="${r2(lerp5(y + dy, STEP[0][1] - 40, fall))}" r="${r2(lerp5(38, 30, fall))}" fill="#fff" opacity="${blinkC}"/>`;
+    }
+  } else {
+    // run up the steps, hopping on 8th notes, into the portal
+    const tq = Q12(t);
+    const path = [[440, STEP[0][1]], [740, STEP[1][1]], [1040, STEP[2][1]], [1270, STEP[2][1]], [PORTAL.x, PORTAL.y + 120]];
+    const actor = (spec, delay, seed) => {
+      const u = clamp5((tq - S.s2 - 0.3 - delay) / 1.15);
+      const seg = Math.min(3, Math.floor(u * 4)), k = u * 4 - seg;
+      const a = path[seg], b = path[seg + 1];
+      const x = lerp5(a[0], b[0], k), yb = lerp5(a[1], b[1], k) - Math.sin(Math.PI * k) * (seg < 2 ? 90 : 40);
+      const sc = 0.9 * (seg === 3 ? 1 - 0.75 * k : 1) * lerp5(0.5, 1, pop);
+      if (sc < 0.05) return '';
+      return kid(spec, { x, y: yb, s: sc, run: u < 1 ? (tq * 2.6 + seed) % 1 : null, lean: 10, mouth: 'grin', gaze: [1, -0.3], blink: blinkAt(tq, seed) });
+    };
+    g += actor(FRIEND5, 0.12, 0.4) + actor(HERO5, 0, 0);
+  }
+  // words: 점심시간, / 시작!
+  const w1 = prog5(t, 0.6, 0.78, E5.snap), w2 = E5.back(clamp5((t - 1.08) / 0.22));
+  const wo = 1 - prog5(t, S.s2 - 0.2, S.s2 + 0.05);
+  if (w1 > 0 && wo > 0) g += txt(860, 960 + (1 - w1) * 40, '점심시간,', 96, { fill: C.amber, op: w1 * wo, w: 800 });
+  if (w2 > 0 && wo > 0) g += `<g transform="translate(1260,975) scale(${r2(0.6 + 0.4 * w2)})" opacity="${r2(wo)}">${txt(0, 0, '시작!', 150)}</g>`;
+  // portal zoom: scale the whole frame about the hole until the cafeteria fills it
+  const z = prog5(t, 3.42, S.s3, E5.in);
+  if (z > 0) {
+    const sc = lerp5(1, 6.6, z);
+    g = `<g transform="translate(${PORTAL.x},${PORTAL.y}) scale(${r2(sc)}) translate(${-PORTAL.x},${-PORTAL.y})">${g}</g>`;
+  }
+  return g;
+}
+
+// ------------------------------------------------------------------ cafeteria (2.5D layers)
+const STALLS = [['바비든든', C.amber], ['포포420', C.coral], ['가오슝', '#ff8a4d'], ['폭풍분식', C.lilac], ['갑찌개', C.mint], ['경성카츠', '#7f9cf5']];
+function queue(n, x0, y0, dx, dy, s0, ds, seedBase) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push({ x: x0 + dx * i, y: y0 + dy * i, s: s0 + ds * i, sp: pal(seedBase + i), i });
+  return out;
+}
+const QL = queue(5, 610, 600, -46, 34, 0.44, 0.03, 3);      // left: short (ordering + 4 waiting)
+const QR = queue(12, 1270, 600, 50, 30, 0.44, 0.028, 21);   // right: long (ordering + 11 waiting)
+function cafeteria(t, still) {
+  const tq = still ? t : Q12(t);
+  let g = box(0, 0, 1920, 1080, 0, C.paper);
+  // back wall + stall signs
+  g += box(0, 0, 1920, 430, 0, C.paper2);
+  STALLS.forEach(([n, col], i) => { g += box(170 + i * 270, 120, 240, 74, 16, col) + txt(290 + i * 270, 170, n, 34, { w: 800, fill: i === 0 ? C.ink : '#fff' }); });
+  g += box(120, 230, 1680, 130, 22, '#fff') + box(120, 330, 1680, 30, 0, '#e4ded2');
+  for (let i = 0; i < 9; i++) g += `<circle cx="${220 + i * 190}" cy="275" r="22" fill="${C.paper2}"/>`;
+  g += box(0, 430, 1920, 650, 0, '#efe9de');
+  for (let i = -8; i <= 8; i++) g += `<path d="M${960 + i * 70} 430 L${960 + i * 260} 1080" stroke="#e6dfd2" stroke-width="3"/>`;
+  for (const y of [470, 540, 640, 780, 960]) g += `<path d="M0 ${y} L1920 ${y}" stroke="#e6dfd2" stroke-width="2"/>`;
+  // pendant lights
+  for (let i = 0; i < 6; i++) g += `<path d="M${260 + i * 280} 0 L${260 + i * 280} 60" stroke="#c9c1b2" stroke-width="3"/><path d="M${230 + i * 280} 84 Q${260 + i * 280} 50 ${290 + i * 280} 84Z" fill="${C.ink}"/><ellipse cx="${260 + i * 280}" cy="86" rx="16" ry="5" fill="${C.amber}"/>`;
+  // seated diners behind tables (back row), heads and shoulders over the table tops
+  for (let i = 0; i < 9; i++) {
+    const x = 170 + i * 200, y = 500;
+    for (let k = 0; k < 2 + (i % 2); k++) g += kid(pal(60 + i * 3 + k), { x: x - 40 + k * 46, y: y + 40, s: 0.3, detail: 0, turn: k % 2 ? -0.4 : 0.4, back: (i + k) % 3 === 0, blink: blinkAt(tq, i + k), noShadow: true, arms: { l: [120, -60], r: [100 + 30 * Math.sin(tq * 3 + i + k), -70] } });
+    g += box(x - 80, y, 160, 22, 8, '#d8b48c') + box(x - 70, y + 22, 140, 30, 4, '#c49b72');
+  }
+  // kiosks
+  for (const [x, y] of [[650, 590], [1230, 590]]) g += box(x - 26, y - 170, 52, 170, 14, '#fff') + box(x - 18, y - 160, 36, 52, 6, C.blue);
+  // walkers with trays (midground)
+  for (let i = 0; i < 5; i++) {
+    const ph = (tq * (0.07 + i * 0.012) + i * 0.29) % 1;
+    const x = i % 2 ? lerp5(2000, -80, ph) : lerp5(-80, 2000, ph);
+    g += kid(pal(40 + i), { x, y: 545 + i * 14, s: 0.38 + i * 0.01, run: (tq * 1.8 + i * 0.3) % 1, flip: i % 2 === 1, prop: 'tray', arms: { l: [80, -50], r: [80, -50] }, detail: 0, blink: blinkAt(tq, i), gaze: [i % 2 ? -1 : 1, 0], turn: i % 2 ? -0.6 : 0.6 });
+  }
+  // queues (diagonal toward the camera: depth, not a posed row)
+  const ppl = [...QL.map((p) => ({ ...p, side: -1 })), ...QR.map((p) => ({ ...p, side: 1 }))].sort((a, b) => a.y - b.y);
+  for (const p of ppl) {
+    const face = p.side < 0 ? 1 : -1;
+    const look = Math.floor((tq + p.i * 0.7) / 1.4) % 3;
+    const ord = p.i === 0;
+    const pose = { x: p.x, y: p.y, s: p.s, detail: p.s > 0.6 ? 1 : 0, blink: blinkAt(tq, p.i + p.side * 7), noShadow: false };
+    if (ord) Object.assign(pose, { turn: face * 0.7, flip: face < 0, arms: { r: [100 + (Math.floor(tq * 6) % 2) * 10, -30] } });
+    else if (look === 0) Object.assign(pose, { back: true });
+    else if (look === 1) Object.assign(pose, { turn: face * 0.6, gaze: [face, 0], mouth: 'flat' });
+    else Object.assign(pose, { prop: p.i % 3 === 0 ? 'phone' : null, arms: p.i % 3 === 0 ? { r: [150, 30] } : undefined, turn: face * 0.2, gaze: [0, 0.6], mouth: 'flat' });
+    g += kid(p.sp, pose);
+  }
+  return g;
+}
+function fgSilhouettes(t, k = 1) {
+  const dx = (t - S.s3) * 18 * k;
+  let g = '';
+  for (const [x, y, r] of [[120 - dx, 1010, 150], [330 - dx, 1080, 120], [1700 + dx * 0.8, 1000, 160], [1880 + dx * 0.8, 1080, 120]]) {
+    g += `<circle cx="${r2(x)}" cy="${r2(y - r * 1.25)}" r="${r2(r * 0.62)}" fill="${C.ink}"/><path d="M${r2(x - r)} ${r2(y + 40)} Q${r2(x - r)} ${r2(y - r * 0.6)} ${r2(x)} ${r2(y - r * 0.62)} Q${r2(x + r)} ${r2(y - r * 0.6)} ${r2(x + r)} ${r2(y + 40)}Z" fill="${C.ink}"/>`;
+  }
+  return g;
+}
+function shot3(t) {
+  const k = prog5(t, S.s3, S.s3 + 0.9, E5.expo);
+  const sc = lerp5(1.5, 1.0, k);
+  let g = `<g transform="translate(960,560) scale(${r2(sc)}) translate(-960,-560)">${cafeteria(t)}`;
+  // the duo arrives from the bottom (backs), stops, the hero looks left, right
+  const tq = Q12(t);
+  const a = prog5(tq, S.s3 + 0.35, S.s3 + 1.15, E5.out);
+  const look = tq < S.s3 + 1.3 ? 0 : tq < S.s3 + 1.55 ? -1 : 1;
+  g += kid(FRIEND5, { x: 1010, y: lerp5(1220, 960, a), s: 0.92, back: a < 0.9, turn: -0.4, run: a < 1 ? (tq * 2.4 + 0.5) % 1 : null });
+  g += kid(HERO5, { x: 880, y: lerp5(1240, 980, a), s: 0.96, back: a < 0.9 || look === 0, turn: look * 0.8, gaze: [look, -0.2], run: a < 1 ? (tq * 2.4) % 1 : null, mouth: 'o' });
+  g += '</g>' + fgSilhouettes(t);
+  const pp = prog5(t, S.s3 + 1.0, S.s3 + 1.55, E5.lin);
+  if (pp > 0 && pp < 1) g += kid(pal(77), { x: lerp5(-200, 2150, pp), y: 1330, s: 1.6, run: (Q12(t) * 2.2) % 1, prop: 'tray', arms: { l: [80, -50], r: [80, -50] }, turn: 0.6, gaze: [1, 0], mouth: 'smile' });
+  return g;
+}
+
+// ------------------------------------------------------------------ shot 4: the long line regroups into “11”
+function elevenDots() {
+  // 11 dots: two strokes of '1' (flag + stem)
+  const pts = [];
+  for (const cx of [1230, 1500]) {
+    pts.push([cx - 74, 312]);
+    for (let j = 0; j < 5; j++) pts.push([cx, 250 + j * 100]);
+  }
+  return pts.slice(0, 11);
+}
+function shot4(t) {
+  let g = box(0, 0, 1920, 1080, 0, C.paper);
+  const m = prog5(t, S.s4, S.s4 + 0.5, E5.snap);
+  const pts = elevenDots();
+  // people from the long line fly to the 11, the short line (4) stacks small on the left
+  QR.slice(1).forEach((p, i) => {
+    const kk = E5.snap(clamp5((t - S.s4 - i * 0.03) / 0.42));
+    const x = lerp5(p.x, pts[i][0], kk), y = lerp5(p.y - 120 * p.s, pts[i][1], kk);
+    g += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(lerp5(26, 46, kk))}" fill="${p.sp.top}"/><circle cx="${r2(x)}" cy="${r2(y - 4)}" r="${r2(lerp5(18, 30, kk))}" fill="${p.sp.hair}"/>`;
+  });
+  QL.slice(1).forEach((p, i) => {
+    const kk = E5.snap(clamp5((t - S.s4 - 0.1 - i * 0.04) / 0.42));
+    const x = lerp5(p.x, 480, kk), y = lerp5(p.y - 120 * p.s, 520 + i * 96, kk);
+    g += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(lerp5(26, 46, kk))}" fill="${p.sp.top}"/><circle cx="${r2(x)}" cy="${r2(y - 4)}" r="${r2(lerp5(18, 30, kk))}" fill="${p.sp.hair}"/>`;
+  });
+  // hero in front, eyes darting on the beat (Headspace: gaze does the acting, body stays still)
+  const tq = Q12(t);
+  const beat = Math.floor((t - S.s4) / BEAT);
+  const gz = [[0, 0], [-1, -0.2], [1, -0.2], [-1, -0.2], [0.2, -1]][Math.min(4, Math.max(0, beat))];
+  g += kid(HERO5, { x: 860, y: 1260, s: 1.55, gaze: gz, mouth: beat >= 3 ? 'hmm' : 'o', brow: beat >= 3 ? 0.6 : undefined, blink: blinkAt(tq, 2), turn: gz[0] * 0.25 });
+  const qa = E5.back(clamp5((t - S.s4 - 3 * BEAT) / 0.25));
+  if (qa > 0) g += `<g transform="translate(1000,240) scale(${r2(qa)}) rotate(${r2((1 - qa) * -20)})">${txt(0, 0, '?', 260, { fill: C.coral })}</g>`;
+  if (m < 1) g = `<g opacity="${r2(1)}">${g}</g>`;
+  return g;
+}
+
+// ------------------------------------------------------------------ shot 5: Don't Blink beat words
+const WORDS = [['줄 서고', C.ink, '#fff', '12:10'], ['자리 찾고', C.blue, '#fff', '12:25'], ['또 줄 서고', C.ink, C.amber, '12:40'], ['시간 끝.', C.coral, '#fff', '12:55']];
+function shot5(t) {
+  const i = Math.min(3, Math.floor((t - S.s5) / BEAT));
+  const [w, bg, fg, clk] = WORDS[i];
+  const lt = t - S.s5 - i * BEAT;
+  const pop = E5.snap(clamp5(lt / 0.1));
+  let g = box(0, 0, 1920, 1080, 0, bg);
+  g += `<g transform="translate(960,600) scale(${r2(1.12 - 0.12 * pop)})">${txt(0, 0, w, 230, { fill: fg })}</g>`;
+  // the lunch hour drains: pie clock
+  const left = [50, 35, 20, 5][i] - lt / BEAT * 15;
+  const a = (Math.max(0, left) / 60) * Math.PI * 2;
+  const cx = 960, cy = 820, R = 70;
+  g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${fg}" stroke-width="10" opacity=".9"/>`;
+  if (a > 0.01) g += `<path d="M${cx} ${cy} L${cx} ${cy - R + 14} A${R - 14} ${R - 14} 0 ${a > Math.PI ? 1 : 0} 1 ${r2(cx + Math.sin(a) * (R - 14))} ${r2(cy - Math.cos(a) * (R - 14))}Z" fill="${fg}"/>`;
+  g += txt(cx + 150, cy + 18, clk, 52, { fill: fg, w: 700, anchor: 'start' });
+  return g;
+}
+
+// ------------------------------------------------------------------ shot 6: rewind, then the idea
+function shot6(t) {
+  if (t < S.hold) {
+    // tape rewind: the last seconds run backwards, faster and faster
+    const u = (t - S.rw) / (S.hold - S.rw);
+    const tb = S.rw - 0.02 - (u * u * 2 + u) * 1.9;
+    const inner = tb >= S.s5 ? shot5(tb) : tb >= S.s4 ? shot4(tb) : shot3(tb);
+    let g = `<g style="filter:saturate(.35) contrast(.9) brightness(1.08)">${inner}</g>`;
+    for (let y = 0; y < 1080; y += 9) g += box(0, y, 1920, 3, 0, '#ffffff', 'opacity=".12"');
+    g += box(1650, 60, 200, 96, 24, C.blue) + txt(1750, 132, '◀◀', 64, { ls: -10 });
+    return g;
+  }
+  // still: paper, the hero alone, thinking → aha → phone up (anticipation dip, then snap)
+  const tq = Q12(t);
+  let g = box(0, 0, 1920, 1080, 0, C.paper);
+  const aha = tq > 10.95;
+  const up = prog5(tq, 11.12, 11.36, E5.snap) - 0.12 * Math.sin(Math.PI * clamp5((tq - 11.0) / 0.12));
+  g += kid(HERO5, { x: 960, y: 1250, s: 2.1, gaze: aha ? [0.2, -0.1] : [0.6, -1], happy: aha && tq < 11.12, mouth: aha ? 'grin' : 'hmm', brow: aha ? undefined : 0.5, blink: 0, arms: { r: [lerp5(10, 150, clamp5(up)), lerp5(30, 25, clamp5(up))] }, prop: up > 0.2 ? 'phone' : null, phoneGlow: C.blue, hop: aha ? 6 : 0 });
+  // typed line (BUCK-style cursor), synced to the voice
+  const line = '가기 전에, 보면 되잖아?';
+  const n = Math.max(0, Math.min(line.length, Math.floor((t - 10.16) / 0.075) + 1));
+  const cur = Math.floor(t * 4) % 2 ? '' : '|';
+  g += txt(960, 210, line.slice(0, n) + cur, 92, { fill: C.ink, w: 800 });
+  return g;
+}
+
+// ------------------------------------------------------------------ shot 7: the phone becomes FLOWEAT
+function shot7(t) {
+  const lt = t - S.rev;
+  const k = E5.expo(clamp5(lt / 0.32));
+  const ph = [960 + 0.85 * 0, 0, 0, 0];
+  void ph;
+  // phone rect from the hero's hand (approx) to full frame
+  const from = [1060, 360, 80, 136], to = [-40, -40, 2000, 1160];
+  const r = from.map((v, i) => lerp5(v, to[i], k));
+  let g = box(0, 0, 1920, 1080, 0, C.paper) + box(r[0], r[1], r[2], r[3], lerp5(16, 0, k), C.blue);
+  // burst on the downbeat
+  if (lt < 0.5) for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2, u = E5.out(clamp5(lt / 0.5));
+    g += `<path d="M${r2(960 + Math.cos(a) * (120 + 420 * u))} ${r2(500 + Math.sin(a) * (120 + 420 * u))} L${r2(960 + Math.cos(a) * (170 + 520 * u))} ${r2(500 + Math.sin(a) * (170 + 520 * u))}" stroke="${C.amber}" stroke-width="16" stroke-linecap="round" opacity="${r2(1 - u)}"/>`;
+  }
+  const lg = E5.back(clamp5((lt - 0.06) / 0.3));
+  if (lg > 0) g += `<g transform="translate(960,430) scale(${r2(lg)})"><rect x="-110" y="-110" width="220" height="220" rx="56" fill="#fff"/><image href="floweat.svg" x="-80" y="-80" width="160" height="160"/></g>`;
+  const wa = E5.back(clamp5((lt - 0.12) / 0.3));
+  const rev = Math.min(1, Math.floor(clamp5((lt - 0.12) / 0.42) * 7 + 0.999) / 7);
+  if (wa > 0) g += `<defs><clipPath id="wm"><rect x="560" y="560" width="${r2(800 * rev)}" height="200"/></clipPath></defs><g clip-path="url(#wm)">${txt(960, 700 + (1 - wa) * 50, 'FLOWEAT', 160, { ls: -2 })}</g>`;
+  const tg = prog5(t, S.rev + 4 * BEAT / 2 + 0.1, S.rev + 4 * BEAT / 2 + 0.35, E5.snap);
+  if (tg > 0) g += txt(960, 820 + (1 - tg) * 24, '줄도, 자리도. 가기 전에.', 64, { op: tg, w: 700, fill: C.blueSoft });
+  return g;
+}
+
+function renderAt(t) {
+  let g;
+  if (t < S.s3) g = shot12(t);
+  else if (t < S.s4 - 0.0) g = shot3(t);
+  else if (t < S.s5) g = shot4(t);
+  else if (t < S.rw) g = shot5(t);
+  else if (t < S.rev) g = shot6(t);
+  else g = shot7(t);
+  document.getElementById('s').innerHTML = g;
+  return true;
+}
+window.renderAt = renderAt;
+window.FILM_READY = document.fonts.ready.then(() => true);

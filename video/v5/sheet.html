@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="pretendard.css"><style>body{margin:0;background:#f6f3ec}</style></head><body>
+<svg id="s" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+<script src="char.js"></script><script>
+let g='';
+g+=kid(HERO5,{x:220,y:500,s:1.3,mouth:'grin',gaze:[0.3,-0.2]});
+g+=kid(FRIEND5,{x:500,y:500,s:1.3,mouth:'smile',turn:-0.4,gaze:[-1,0]});
+g+=kid(HERO5,{x:760,y:500,s:1.3,mouth:'o',gaze:[0.8,-1],brow:0.6,arms:{r:[150,20]},prop:'phone'});
+g+=kid(FRIEND5,{x:1020,y:500,s:1.3,mouth:'hmm',gaze:[-0.6,0.5],happy:false,blink:0.0,arms:{l:[100,40],r:[100,-40]},prop:'tray'});
+g+=kid(HERO5,{x:1280,y:500,s:1.3,run:0.25,lean:8,mouth:'open'});
+g+=kid(HERO5,{x:1540,y:500,s:1.3,back:true});
+g+=kid(FRIEND5,{x:1780,y:500,s:1.3,happy:true,mouth:'grin',hop:20,arms:{l:[160,10],r:[160,10]}});
+for(let i=0;i<12;i++) g+=kid(pal(i),{x:120+i*150,y:1000,s:0.75,turn:[-.5,0,.4][i%3],detail:i%2,mouth:['smile','flat','o','smile'][i%4],back:i==5});
+document.getElementById('s').innerHTML=g;
+</script></body></html>

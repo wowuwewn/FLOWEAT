@@ -384,7 +384,7 @@ function secArrive(t) {
   const la = prog5(lt, 0.7, 0.95) * (1 - prog5(lt, 1.7, 1.9));
   if (la > 0) front += `<g opacity="${r2(la)}">${box(90, 860, 600, 112, 28, '#fff')}${box(90, 860, 12, 112, 6, C.blue)}${T5(126, 910, '왼쪽 가운데 줄', 38, { fill: C.blueDeep, w: 900 })}${T5(126, 952, '앱에서 본 대기 4명 · 같은 점심 피크', 28, { fill: C.ink2, w: 700 })}</g>`;
   // match cut: the kiosk pillar grows into the kiosk screen
-  const mc = prog5(t, T.kiosk - 0.3, T.kiosk, E5.in);
+  const mc = window.NO_MATCHCUT ? 0 : prog5(t, T.kiosk - 0.3, T.kiosk, E5.in);
   if (mc > 0) { const [kx, ky] = [(650 - cx) * z + 960, (500 - cy) * z + 540]; front += `<rect x="${r2(lerp5(kx - 20, -40, mc))}" y="${r2(lerp5(ky - 40, -40, mc))}" width="${r2(lerp5(40, 2000, mc))}" height="${r2(lerp5(80, 1160, mc))}" rx="${r2(lerp5(10, 0, mc))}" fill="#eef1f7" opacity="${r2(clamp5(mc * 1.5))}"/>`; }
   return { back, front, html: chip('FLOWEAT로 확인하고 갔을 때', '같은 점심 피크', prog5(lt, 0.1, 0.4) * (1 - mc)) };
 }
@@ -463,8 +463,9 @@ function tableScene(t, phase) {
   g += kid(HERO5, { x: 640, y: 905, s: 1.5, turn: 0.45, gaze: buzz ? [0.5, 0.9] : [1, -0.1], mouth: mH, happy: (eat || !buzz) && talk === 1, blink: blinkAt(tq, 3) });
   g += kid(FRIEND5, { x: 1280, y: 905, s: 1.5, flip: true, turn: -0.45, gaze: buzz ? [-0.5, 0.9] : [-1, -0.1], mouth: mF, happy: (eat || !buzz) && talk === 0, blink: blinkAt(tq, 11) });
   g += box(220, 800, 1480, 300, 40, '#d8b48c') + box(220, 800, 1480, 16, 8, '#e6c7a2');
-  // trays with bowls (steam while eating)
-  for (const tx of [470, 1150]) {
+  // trays with bowls (steam while eating); the contest cut waits without trays (window.NO_TRAYS) — ticket + phone only
+  if (window.NO_TRAYS) g += `<g transform="translate(1160,880) rotate(6)">${box(-70, -40, 140, 80, 8, '#fff')}${T5(0, 18, '154', 44, { anchor: 'middle', w: 900 })}</g>`;
+  else for (const tx of [470, 1150]) {
     g += box(tx, 840, 300, 110, 20, '#9aa3b5') + `<ellipse cx="${tx + 90}" cy="${tx === 470 ? 880 : 880}" rx="62" ry="26" fill="#fff"/><ellipse cx="${tx + 90}" cy="872" rx="48" ry="14" fill="#c46a2c"/><ellipse cx="${tx + 215}" cy="890" rx="50" ry="22" fill="#fff"/><ellipse cx="${tx + 215}" cy="884" rx="38" ry="11" fill="#f3e6c4"/>`;
     if (eat) for (let k = 0; k < 2; k++) { const u = ((t * 0.9) + k * 0.5) % 1; g += `<path d="M${tx + 80 + k * 22} ${r2(840 - u * 90)} q-14 -20 0 -40" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round" opacity="${r2(0.8 * (1 - u))}"/>`; }
   }
@@ -550,8 +551,8 @@ function secEnd(t) {
     if (lt < 0.5) for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, u = E5.out(clamp5(lt / 0.5)); front += `<path d="M${r2(960 + Math.cos(a) * (130 + 420 * u))} ${r2(430 + Math.sin(a) * (130 + 420 * u))} L${r2(960 + Math.cos(a) * (180 + 500 * u))} ${r2(430 + Math.sin(a) * (180 + 500 * u))}" stroke="${C.amber}" stroke-width="14" stroke-linecap="round" opacity="${r2(1 - u)}"/>`; }
     front += `<g transform="translate(960,400) scale(${r2(lg)})"><rect x="-110" y="-110" width="220" height="220" rx="56" fill="#fff"/><image href="floweat.svg" x="-80" y="-80" width="160" height="160"/></g>`;
     front += T5(960, 640, 'FLOWEAT', 150, { anchor: 'middle', fill: '#fff', w: 900, ls: -2, op: prog5(lt, 0.1, 0.3) });
-    front += T5(960, 760, '올라가기 전에, 알 수 있도록.', 66, { anchor: 'middle', fill: '#fff', w: 800, op: prog5(lt, 0.4, 0.7) });
-    front += T5(960, 1020, '음악 “Disco Ain’t Old School” Michael Ramir C. (Mixkit) · 내레이션 AI 음성 합성(Supertonic 3, 임시) · FLOWEAT 데모, 일부 수치는 시뮬레이션', 22, { anchor: 'middle', fill: '#c9d4ff', w: 600, op: prog5(lt, 0.7, 1.0) });
+    front += T5(960, 760, window.END_SLOGAN || '올라가기 전에, 알 수 있도록.', 66, { anchor: 'middle', fill: '#fff', w: 800, op: prog5(lt, 0.4, 0.7) });
+    if (!window.NO_END_CREDITS) front += T5(960, 1020, '음악 “Disco Ain’t Old School” Michael Ramir C. (Mixkit) · 내레이션 AI 음성 합성(Supertonic 3, 임시) · FLOWEAT 데모, 일부 수치는 시뮬레이션', 22, { anchor: 'middle', fill: '#c9d4ff', w: 600, op: prog5(lt, 0.7, 1.0) });
   }
   return { back, front, html };
 }

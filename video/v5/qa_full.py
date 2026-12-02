@@ -22,8 +22,10 @@ SRC_CUTS = [0.0, 1.92, 3.84, 5.76, 7.68, 8.16, 8.64, 9.12, 9.60, 10.08, 11.52,
             13.44, 15.36, 18.00, 21.12, 21.36, 22.20, 26.88, 27.12, 28.08, 32.64, 36.48, 37.44, 38.04, 42.24, 46.08, 47.04, 47.64,
             51.84, 53.76, 54.36, 54.84, 55.44, 56.16, 57.60, 61.44, 63.36, 63.60, 64.32, 64.80, 69.12, 70.56, 70.80, 72.96,
             71.04, 110.0, 120.0, 130.0, 131.92]   # ≥ 110: added scenes (wait formula, table rules, call monitor → table wipe)
-PLANNED_CUTS = [c for c in (s2n(x) for x in SRC_CUTS) if c is not None]      # v1 source cuts placed on the v2 film timeline
+PLANNED_CUTS = [c for c in (s2n(x) for x in SRC_CUTS) if c is not None]
+if 'planned_cuts' in TIMING: PLANNED_CUTS = sorted(set(PLANNED_CUTS + TIMING['planned_cuts']))      # contest cut: every cut is listed      # v1 source cuts placed on the v2 film timeline
 SECTION_CUTS = [c for c in (s2n(x) for x in [13.44, 15.36, 21.12, 26.88, 32.64, 110.0, 36.48, 42.24, 120.0, 46.08, 53.76, 57.60, 130.0, 64.32, 71.04, 72.96]) if c is not None]
+if 'section_cuts' in TIMING: SECTION_CUTS = TIMING['section_cuts']
 W, H = 192, 108
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', vid, '-vf', f'scale={W}:{H}', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
 fr = np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3).astype(np.float32)
@@ -65,7 +67,8 @@ bo = np.array([min(abs(v - np.arange(0, DUR, BEAT))) for v in b])
 rep['music_beats_detected'] = len(b)
 rep['music_beats_vs_grid_ms_median'] = round(float(np.median(bo)) * 1000, 1); rep['music_beats_vs_grid_ms_p90'] = round(float(np.percentile(bo, 90)) * 1000, 1)
 def rms_db(a, t0, t1): seg = a[int(t0 * sr):int(t1 * sr)]; return round(float(20 * np.log10(np.sqrt((seg ** 2).mean()) + 1e-9)), 1)
-rep['music_rms_db_call_stop_78.76-79.62'] = rms_db(m, 78.76, 79.62); rep['music_rms_db_before_77.7-78.6'] = rms_db(m, 77.7, 78.6)
+CS = TIMING.get('call_stop', 78.72)
+rep['music_rms_db_call_stop'] = rms_db(m, CS + 0.04, CS + 0.9); rep['music_rms_db_before_call_stop'] = rms_db(m, CS - 1.0, CS - 0.1)
 # audio
 mix, sr = sf.read(mix_p)
 rep['mix_lufs'] = round(pyln.Meter(sr).integrated_loudness(mix), 2)

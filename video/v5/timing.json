@@ -1,5 +1,5 @@
 {
- "note": "V5 v5 (88.48 s, max 90): film time \u2190 source time. Rows [film_start, src_start, src_end, speed]; speed 0.5 = shown twice as long. Source \u2265 110 are added scenes (110 wait formula, 120 table rules, 130 call monitor vs. sitting down). v5: app seats card 2 bars, zones card removed, store pager removed (buzz \u2192 ready), camera explainers and the first bar of each test-video section at half speed.",
+ "note": "V5 v5 (88.48 s, max 90): film time ← source time. Rows [film_start, src_start, src_end, speed]; speed 0.5 = shown twice as long. Source ≥ 110 are added scenes (110 wait formula, 120 table rules, 130 call monitor vs. sitting down). v5: app seats card 2 bars, zones card removed, store pager removed (buzz → ready), camera explainers and the first bar of each test-video section at half speed.",
  "duration": 88.48,
  "segments": [
   [
@@ -122,5 +122,6 @@
    75.04,
    1
   ]
- ]
+ ],
+ "call_stop": 78.72
 }

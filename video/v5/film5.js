@@ -483,7 +483,7 @@ function secCall(t) {
     panel('staff', { ...STAFF, src, focus: [360, 10, 460, 580], rect: [560, 70 + drift(t, 6), 800, 880], alpha: a, z: 2, ov });
     return { back: box(0, 0, 1920, 1080, 0, C.ink), front: '', html: chip('매장 호출기 (모의)', '직원이 154 입력 → 호출', a) };
   }
-  return { back: tableScene(t, 'buzz'), front: '', html: '' };
+  return { back: tableScene(t, 'buzz'), front: '', html: chip('매장이 154번을 호출하면', '앱을 열어 둔 폰 화면에 표시 · 푸시 알림 아님', prog5(t, T.buzz + 0.04, T.buzz + 0.2)) };
 }
 function secReady(t) {
   const R = T.ready;
@@ -700,7 +700,7 @@ function secMonitor(t) {
 // v2 timing (~90 s, user notes: the opening question "줄은 길고… 앉을 자리는… 없고" and the core demo passed too fast).
 // The film is drawn in v1 "source" time; this table (same as timing.json) maps film time → source time.
 // Rows: [film_start, src_start, src_end, speed]; speed 0.5 = that stretch is shown twice as long. Rows start on bars.
-const SEGS = [[0.0, 0, 5.76, 1], [5.76, 5.76, 9.6, 0.5], [13.44, 9.6, 15.36, 1], [19.2, 15.36, 17.28, 0.5], [23.04, 17.28, 30.72, 1], [36.48, 32.64, 34.56, 1], [38.4, 110, 113.84, 1], [42.24, 36.48, 44.16, 1], [49.92, 120, 123.84, 1], [53.76, 46.08, 51.84, 1], [59.52, 53.76, 57.6, 0.5], [67.2, 57.6, 59.52, 0.5], [71.04, 59.52, 61.44, 1], [72.96, 130, 133.84, 1], [76.8, 63.36, 65.28, 0.5], [80.64, 65.28, 69.12, 1], [84.48, 71.04, 75.04, 1]];
+const SEGS = [[0.0, 0, 5.76, 1], [5.76, 5.76, 9.6, 0.5], [13.44, 9.6, 15.36, 1], [19.2, 15.36, 17.28, 0.5], [23.04, 17.28, 24.96, 1], [30.72, 32.64, 34.56, 0.5], [34.56, 110, 113.84, 1], [38.4, 36.48, 38.4, 0.5], [42.24, 38.4, 42.24, 1], [46.08, 42.24, 44.16, 0.5], [49.92, 120, 123.84, 1], [53.76, 46.08, 48.0, 0.5], [57.6, 48.0, 51.84, 1], [61.44, 53.76, 57.6, 0.5], [69.12, 57.6, 59.52, 0.5], [72.96, 59.52, 61.44, 1], [74.88, 130, 133.84, 1], [78.72, 64.32, 65.28, 0.5], [80.64, 65.28, 69.12, 1], [84.48, 71.04, 75.04, 1]];
 window.SLOW_RANGES = SEGS.filter((r) => r[3] < 1).map((r) => [r[1], r[2]]);
 function filmToSource(t) {
   let row = SEGS[0];

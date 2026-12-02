@@ -1,4 +1,4 @@
-"""Mix the V5 film (v4 88.48 s, timing.json): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
+"""Mix the V5 film (v5 88.48 s, timing.json): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
 Writes the mix, separate stems, and the subtitle file (SRT, muxed as a soft track).
 usage: python3 -I mix_full.py BED.wav OPEN_VO_DIR FULL_VO_DIR VOICE OUT_DIR"""
 import sys, os, json
@@ -29,7 +29,7 @@ def place(buf, s, t, g=1.0):
 bed, sr = sf.read(bed_p); bed = bed[:n]
 
 # ---------------------------------------------------------------- narration: (file, start, subtitle)
-VO = [   # film time (v4)
+VO = [   # film time (v5)
     (f'{open_dir}/{voice}_o1.wav', 0.52, '점심시간, 시작!'),
     (f'{open_dir}/{voice}_o2a.wav', 5.90, '줄은 길고…'),
     (f'{open_dir}/{voice}_o2c.wav', 7.80, '앉을 자리는… 없고.'),
@@ -40,19 +40,18 @@ VO = [   # film time (v4)
     (f'{full_dir}/{voice}_L05b.wav', 21.00, '왼쪽 가운데는 4명, 정문 쪽은 11명.'),
     (f'{full_dir}/{voice}_L06.wav', 26.99, '자리도 보고.'),
     (f'{full_dir}/{voice}_L06b.wav', 28.44, '4인 테이블 13개가 비어 보이네요.'),
-    (f'{full_dir}/{voice}_L06c.wav', 34.46, '중앙 칸막이석에도 5테이블.'),
-    (f'{full_dir}/{voice}_L07s.wav', 36.54, '카메라는, 줄 선 사람만 세요.'),
-    (f'{full_dir}/{voice}_L07b.wav', 38.62, '최근 결제 시간까지 반영해서, 대기 시간을 계산해요.'),
-    (f'{full_dir}/{voice}_L08.wav', 43.46, '별도 테스트 영상으로, 실제 분석도 해 봤어요.'),
-    (f'{full_dir}/{voice}_L09.wav', 48.21, '테이블은, 비었는지, 판단이 어려운지까지.'),
-    (f'{full_dir}/{voice}_L09c.wav', 50.85, '가방만 있거나, 가려진 자리는 빈자리로 안 세요.'),
-    (f'{full_dir}/{voice}_L09b.wav', 55.08, '영상에 나온 테이블은 4개, 나머지는 추정치예요.'),
-    (f'{full_dir}/{voice}_L10.wav', 59.62, '주문은 평소처럼, 키오스크에서.'),
-    (f'{full_dir}/{voice}_L10a.wav', 61.72, '메뉴 고르고, 주문하면,'),
-    (f'{full_dir}/{voice}_L10b.wav', 64.58, '번호표는 154번.'),
-    (f'{full_dir}/{voice}_L11.wav', 67.48, '번호표 QR로, 내 주문 상태까지.'),
-    (f'{full_dir}/{voice}_L11c.wav', 73.07, '이제 호출 모니터, 계속 쳐다보지 않아도 돼요.'),
-    (f'{full_dir}/{voice}_L12.wav', 79.10, '154번, 준비 완료!'),
+    (f'{full_dir}/{voice}_L07.wav', 30.80, '원리는 이렇게. 주문 중인 사람은 빼고, 줄 선 사람만 세요.'),
+    (f'{full_dir}/{voice}_L07b.wav', 35.30, '최근 결제 시간까지 반영해서, 대기 시간을 계산해요.'),
+    (f'{full_dir}/{voice}_L08.wav', 40.50, '별도 테스트 영상으로, 실제 분석도 해 봤어요.'),
+    (f'{full_dir}/{voice}_L09.wav', 46.20, '테이블은, 비었는지, 판단이 어려운지까지.'),
+    (f'{full_dir}/{voice}_L09c.wav', 50.12, '가방만 있거나, 가려진 자리는 빈자리로 안 세요.'),
+    (f'{full_dir}/{voice}_L09b.wav', 55.90, '영상에 나온 테이블은 4개, 나머지는 추정치예요.'),
+    (f'{full_dir}/{voice}_L10.wav', 61.54, '주문은 평소처럼, 키오스크에서.'),
+    (f'{full_dir}/{voice}_L10a.wav', 63.64, '메뉴 고르고, 주문하면,'),
+    (f'{full_dir}/{voice}_L10b.wav', 66.50, '번호표는 154번.'),
+    (f'{full_dir}/{voice}_L11.wav', 69.40, '번호표 QR로, 내 주문 상태까지.'),
+    (f'{full_dir}/{voice}_L11c.wav', 74.99, '이제 호출 모니터, 계속 쳐다보지 않아도 돼요.'),
+    (f'{full_dir}/{voice}_L12.wav', 79.00, '154번, 준비 완료!'),
     (f'{full_dir}/{voice}_L12b.wav', 81.08, '앱을 열어 두면, 화면에 바로 떠요.'),
     (f'{full_dir}/{voice}_L13a.wav', 84.64, '올라가기 전에, 알 수 있도록.'),
     (f'{full_dir}/{voice}_L13c.wav', 86.44, 'FLOWEAT!'),

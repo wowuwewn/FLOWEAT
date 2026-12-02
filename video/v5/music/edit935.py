@@ -18,18 +18,18 @@ BAR = 4 * BEAT
 G0 = 0.015
 DUR = 88.48
 
-# v4 (88.48 s, max 90, timing.json). video bar ranges ← track bars   (video bar n starts at n*BAR)
+# v5 (88.48 s, max 90, timing.json). video bar ranges ← track bars   (video bar n starts at n*BAR)
 PLAN = [
     ('hook',    0, [10, 11, 12, 13, 14, 15, 16]),  # 0.00–13.44 first statement (줄은?/자리는? and the word cross-cut, 2 bars each)
     ('rewind',  7, None),                     # 13.44–15.36 tape stop → silence → reverse swell
     ('reveal',  8, [26, 27]),                 # 15.36–19.20 top of the chord cycle
-    ('app',    10, [2, 3, 4, 5, 6, 7, 8, 9, 10]),   # 19.20–36.48 the build (queue 4 bars, seats 3, zones 2)
-    ('camera', 19, [29, 30, 31, 32, 29, 30, 31, 32, 33, 34, 35, 36]),  # 36.48–59.52 groove (4-bar phrase twice) → breakdown at 53.76
-    ('kiosk',  31, [38, 39, 40, 41]),         # 59.52–67.20 the breakdown builds to the drop
-    ('drop',   35, [42, 43, 44, 45, 42, 43, 44, 45, 48, 49, 50]),  # 67.20 re-entry on the QR scan; phrase repeats under the monitor scene; call stop 76.80; end bar 86.40
+    ('app',    10, [5, 6, 7, 8, 9, 10]),      # 19.20–30.72 the build (queue 4 bars, seats 2)
+    ('camera', 16, [29, 30, 31, 32, 29, 30, 31, 32, 33, 34, 35, 36, 34, 35, 36, 37]),  # 30.72–61.44 groove (4-bar phrase twice) → breakdown at 47.04
+    ('kiosk',  32, [38, 39, 40, 41]),         # 61.44–69.12 the breakdown builds to the drop
+    ('drop',   36, [42, 43, 44, 45, 42, 43, 44, 45, 49, 50]),  # 69.12 re-entry on the QR scan; phrase repeats under the monitor scene; call stop 78.72 (phone buzz); end bar 86.40
 ]
 REWIND_VB, REWIND_TB = 7, 17   # the hook's next bar (cycle end) slows to a stop
-CALL_STOP = 76.80           # store call: two beats of silence (the pager is shown at half speed)
+CALL_STOP = 78.72           # the store's call reaches the phone: two beats of silence while it buzzes
 CALL_BEATS = 2
 LOGO_T = 87.06              # after the track's own hard stop (0.58 s into bar 50 → 86.98)
 

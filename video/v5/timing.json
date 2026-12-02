@@ -1,5 +1,5 @@
 {
- "note": "V5 v4 (88.48 s, max 90): film time \u2190 source time. Rows [film_start, src_start, src_end, speed]; speed 0.5 = shown twice as long. Source \u2265 110 are added scenes (110 wait formula, 120 table rules, 130 call monitor vs. sitting down). Source cut out: 30.72\u201332.64 (zone decision bubble), 34.56\u201336.48 (queue explainer 2nd bar), 44.16\u201346.08 (table explainer 2nd bar), 51.84\u201353.76 (walk to the kiosk line), 61.44\u201363.36 (table chat), 69.12\u201371.04 (lunch shot).",
+ "note": "V5 v5 (88.48 s, max 90): film time \u2190 source time. Rows [film_start, src_start, src_end, speed]; speed 0.5 = shown twice as long. Source \u2265 110 are added scenes (110 wait formula, 120 table rules, 130 call monitor vs. sitting down). v5: app seats card 2 bars, zones card removed, store pager removed (buzz \u2192 ready), camera explainers and the first bar of each test-video section at half speed.",
  "duration": 88.48,
  "segments": [
   [
@@ -29,26 +29,38 @@
   [
    23.04,
    17.28,
-   30.72,
+   24.96,
    1
   ],
   [
-   36.48,
+   30.72,
    32.64,
    34.56,
-   1
+   0.5
   ],
   [
-   38.4,
+   34.56,
    110,
    113.84,
    1
   ],
   [
-   42.24,
+   38.4,
    36.48,
-   44.16,
+   38.4,
+   0.5
+  ],
+  [
+   42.24,
+   38.4,
+   42.24,
    1
+  ],
+  [
+   46.08,
+   42.24,
+   44.16,
+   0.5
   ],
   [
    49.92,
@@ -59,36 +71,42 @@
   [
    53.76,
    46.08,
+   48.0,
+   0.5
+  ],
+  [
+   57.6,
+   48.0,
    51.84,
    1
   ],
   [
-   59.52,
+   61.44,
    53.76,
    57.6,
    0.5
   ],
   [
-   67.2,
+   69.12,
    57.6,
    59.52,
    0.5
   ],
   [
-   71.04,
+   72.96,
    59.52,
    61.44,
    1
   ],
   [
-   72.96,
+   74.88,
    130,
    133.84,
    1
   ],
   [
-   76.8,
-   63.36,
+   78.72,
+   64.32,
    65.28,
    0.5
   ],

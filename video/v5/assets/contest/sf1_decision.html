@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>SF1 결정의 순간</title><link rel="stylesheet" href="../../pretendard.css">
+<style>html,body{margin:0;background:#f6f3ec;overflow:hidden}#stage{width:1920px;height:1080px;overflow:hidden;background:#f6f3ec}</style></head>
+<body><div id="stage"><svg id="s" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<script src="../../char.js"></script><script src="../../op.js"></script><script src="sf_lib.js"></script>
+<script>
+// SF1 · DECISION — the beat after the tap (decision bar, beat 4): 폰을 보고 → 가운데 4명을 고르고 → "그럼, 가운데로 가자".
+// Depth: far = stair landing (blurred) · mid = friend + hero waist-up (12 fps acting) · near = the real app (sharp, bleeds off the bottom).
+const t = 0.4;
+let g = SF_DEFS;
+// FAR: the stair landing before the hall (story 15.36–28.80: they decide BEFORE going up). The steps rhyme with the
+// opening's clock-digit steps (white treads, blue-soft risers). Blurred = depth of field, the phone is the subject.
+let bg = box(0, 0, 1920, 1080, 0, C.paper2) + box(0, 760, 1920, 320, 0, '#efe9de');
+for (let i = 0; i < 9; i++) { const x = -40 + i * 128, y = 820 - i * 84; bg += box(x, y, 132, 1080 - y, 0, '#ffffff') + box(x, y, 132, 16, 0, C.blueSoft); }
+bg += `<path d="M-40 700 L1110 -60" stroke="${C.ink2}" stroke-width="12" stroke-linecap="round" opacity=".5"/>`;
+bg += box(1680, 210, 210, 96, 22, C.amber) + txt(1785, 274, '식당 ↑', 46, { w: 900, fill: C.ink });
+g += `<g filter="url(#bgBlur)">${bg}</g>`;
+g += box(0, 0, 1920, 1080, 0, C.paper, 'opacity=".18"');
+// MID: friend leans in from behind (looks at the phone), hero waist-up, eyes on the phone in his hand —
+// the in-hand phone glows the same blue as the chosen cell (colour = the link between hand and insert)
+g += kid(FRIEND5, { x: 270, y: 1250, s: 2.1, turn: 0.6, gaze: [1, 0.35], mouth: 'o', lean: 6, arms: { l: [-6, 10], r: [10, 20] } });
+g += kid(HERO5, { x: 640, y: 1210, s: 2.5, turn: 0.5, gaze: [0.85, 0.6], mouth: 'grin', brow: 0.4, arms: { l: [-8, 12], r: [70, 80] }, prop: 'phone', phoneGlow: C.blue });
+// NEAR: the real app in a phone that bleeds off the bottom — readable at 1.47×
+const DEV = [1000, 128, 600, 1000];
+g += `<g filter="url(#sh)"><rect x="${DEV[0]}" y="${DEV[1]}" width="${DEV[2]}" height="${DEV[3]}" rx="66" fill="${C.ink}"/></g>`;
+const ph = uiCrop(`${SF_CAP}home_top.png`, { w: 390, h: 844 }, [0, 199, 390, 645], [1014, 142, 572, 946], { r: 54, shadow: false });
+g += ph.svg;
+g += uiHL(ph, [201, 552, 157, 80], { color: '#8a919c', dash: true, bw: 5 });   // 정문 쪽 11명 — not this one
+g += uiHL(ph, [32, 466, 157, 80], { bw: 7 });                                  // 가운데 4명 — chosen
+// the tapped cell lifts out of the phone 2.3× (same pixels, Notion-style "the card grows in place")
+const [cx, cy] = ph.map(32, 466);
+g += `<rect x="${r2(cx - 8)}" y="${r2(cy - 8)}" width="${r2(157 * ph.k + 16)}" height="${r2(80 * ph.k + 16)}" rx="22" fill="${C.blue}" opacity=".14"/>`;
+const lift = uiCrop(`${SF_CAP}home_top.png`, { w: 390, h: 844 }, [32, 466, 157, 80], [1480, 318, 372, 190], { r: 26 });
+g += lift.svg + `<rect x="1474" y="312" width="384" height="202" rx="30" fill="none" stroke="${C.blue}" stroke-width="8"/>`;
+// magnifier cone from the chosen cell to the lifted copy (10 %), drawn under the lifted card
+g = g.replace(lift.svg, `<path d="M${r2(cx + 157 * ph.k)} ${r2(cy)} L1480 318 L1480 508 L${r2(cx + 157 * ph.k)} ${r2(cy + 80 * ph.k)}Z" fill="${C.blue}" opacity=".12"/>` + lift.svg);
+// tap ripple residue on the chosen cell
+const [tx, ty] = ph.map(110, 506);
+g += `<circle cx="${r2(tx)}" cy="${r2(ty)}" r="46" fill="${C.blue}" opacity=".22"/><circle cx="${r2(tx)}" cy="${r2(ty)}" r="15" fill="#fff" stroke="${C.blue}" stroke-width="4"/>`;
+// the decision line (big words belong to the story, not to the UI)
+g += bubble(96, 96, 600, 150, 560, 340, '그럼, 가운데로 가자!', '가운데 · 대기 4명');
+// source label: object bleeds off the bottom → top-left of the device, 14 px above
+g += srcLabel(1004, 104, '실제 FLOWEAT 앱', '점심 피크 시뮬레이션 데이터');
+document.getElementById('s').innerHTML = g;
+</script></body></html>

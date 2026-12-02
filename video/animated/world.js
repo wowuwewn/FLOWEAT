@@ -165,7 +165,7 @@ function hallBackground(t, opt = {}) {
   out.push(`<rect x="430" y="655" width="1700" height="6" fill="#f2c770" opacity="0.7"/>`);
   // staff behind the counter (white caps)
   for (const sf of HALL.staff) {
-    const bob = Math.sin(t * 2 + sf.seed) * 3;
+    const bob = holdStep(t, sf.seed, 1.8)[0] % 2 ? 3 : 0;
     out.push(`<g transform="translate(${sf.x},${f1(548 + bob)}) scale(0.42)"><rect x="-29" y="-70" width="58" height="80" rx="26" fill="#fff"/><ellipse cx="0" cy="-110" rx="35" ry="37" fill="${C.skin[sf.seed % 5]}"/><path d="M-36 -116 C-36 -160 36 -160 36 -116Z" fill="#fff"/><ellipse cx="-12" cy="-106" rx="4" ry="${f1(5.5 * (1 - blinkAt(t, sf.seed)))}" fill="#1e1b22"/><ellipse cx="12" cy="-106" rx="4" ry="${f1(5.5 * (1 - blinkAt(t, sf.seed)))}" fill="#1e1b22"/></g>`);
   }
   // wooden louver pillar with the two order-number monitors
@@ -198,12 +198,32 @@ function kioskSVG(k) {
   return `<g transform="translate(${f1(k.kx)},${f1(k.ky)}) scale(${s})"><ellipse cx="0" cy="2" rx="34" ry="7" fill="#000" opacity="0.08"/><rect x="-24" y="-250" width="48" height="250" rx="10" fill="#fdfdfd" stroke="#dde1e7" stroke-width="3"/><rect x="${k.side < 0 ? -26 : 14}" y="-232" width="12" height="120" rx="4" fill="#1e2433"/><rect x="-14" y="-30" width="28" height="10" rx="3" fill="#c9ced6"/><text x="0" y="-262" text-anchor="middle" font-family="Pretendard Variable" font-weight="800" font-size="26" fill="#9aa2ae">${k.id}</text></g>`;
 }
 
+/** hold a pose, then change it quickly (no lazy drifting): returns [index of current hold, eased 0..1 into it] */
+function holdStep(t, seed, period) {
+  const per = period * (0.8 + ((seed * 7919) % 100) / 250);
+  const u = (t + (seed % 17) * 0.37) / per;
+  const i = Math.floor(u);
+  return [i, E.snap(clamp((u - i) * per / 0.18))];
+}
+const pick = (i, seed, arr) => arr[Math.abs((i * 31 + seed * 17) % arr.length)];
 function personIdle(p, t, extra = {}) {
   const sd = p.seed || 0;
-  const sway = Math.sin(t * 1.3 + sd) * 1.5;
+  const [i, k] = holdStep(t, sd, 2.6);
+  const turns = [-0.5, -0.15, 0.2, 0.55, 0];
+  const turn = lerp(pick(i - 1, sd, turns), pick(i, sd, turns), k);
   const lookPhone = (Math.floor((t + sd * 0.37) / 4.2) + sd) % 3 === 0;
-  const turn = lookPhone ? 0.15 : Math.sin(t * 0.5 + sd) * 0.5;
-  return { s: p.s, blink: blinkAt(t, sd), lean: sway, turn, look: lookPhone ? 4 : 0, expr: lookPhone ? 'neutral' : ['neutral', 'think', 'smile'][sd % 3], arms: lookPhone ? { r: 'phone', l: 'phone' } : {}, prop: lookPhone ? 'phone' : null, noBrows: true, ...extra };
+  const faces = ['neutral', 'think', 'smile', 'neutral', 'happy'];
+  return { s: p.s, blink: blinkAt(t, sd), lean: 0, turn: lookPhone ? 0.1 : turn, gaze: lookPhone ? 0 : pick(i, sd + 3, [-1, -0.4, 0.4, 1]), look: lookPhone ? 4 : 0, expr: lookPhone ? 'neutral' : faces[(sd + i) % faces.length], arms: lookPhone ? { r: 'phone', l: 'phone' } : {}, prop: lookPhone ? 'phone' : null, noBrows: true, ...extra };
+}
+/** bite: rest at the table, a quick lift, a short hold at the mouth, back down */
+function biteCycle(t, seed) {
+  const per = 2.4 + (seed % 5) * 0.3;
+  const u = ((t + seed * 0.53) % per) / per * per;
+  if (u < 1.2) return 0;
+  if (u < 1.42) return E.snap((u - 1.2) / 0.22);
+  if (u < 1.9) return 1;
+  if (u < 2.12) return 1 - E.snap((u - 1.9) / 0.22);
+  return 0;
 }
 
 /** draw the hall crowd; `actors` = extra characters [{spec,pose}] merged in by depth */
@@ -212,18 +232,18 @@ function hallSVG(t, opt = {}) {
   const push = (y, svg) => items.push([y, svg]);
   // counter pickup people (backs) and monitor watchers
   for (const cp of HALL.counterPeople) {
-    const step = Math.sin(t * 0.6 + cp.seed) * 6;
-    push(690, charSVG(cp.spec, { x: cp.x + step, y: 690, s: 0.46, back: true, blink: 0, arms: {}, lean: Math.sin(t + cp.seed) }));
+    const step = holdStep(t, cp.seed, 3.2)[0] % 2 ? 6 : 0;
+    push(690, charSVG(cp.spec, { x: cp.x + step, y: 690, s: 0.46, back: true, blink: 0, arms: {}, lean: 0 }));
   }
-  for (const w of HALL.watchers) push(w.y, charSVG(w.spec, { x: w.x + Math.sin(t * 0.8 + w.seed) * 3, y: w.y, s: 0.5, back: true, lean: Math.sin(t * 0.9 + w.seed) * 2 }));
+  for (const w of HALL.watchers) push(w.y, charSVG(w.spec, { x: w.x, y: w.y, s: 0.5, back: true, lean: holdStep(t, w.seed, 2.2)[0] % 2 ? 2 : -1 }));
   // tables
   for (const tb of HALL.tables) {
     const s = tb.s;
     let g = '';
     for (const pp of tb.people) {
       const chew = (t * 0.9 + pp.seed * 0.01) % 1;
-      const toMouth = Math.max(0, Math.sin((t * 0.7 + pp.seed) * TAU * 0.5));
-      g += charSVG(pp.spec, { x: tb.x + pp.dx * s, y: tb.y, s, seated: true, expr: toMouth > 0.6 ? 'eat' : (pp.seed % 2 ? 'smile' : 'neutral'), chew, blink: blinkAt(t, pp.seed), turn: Math.sin(t * 0.4 + pp.seed) * 0.4, arms: { r: [16, lerp(-110, -150, toMouth)], l: [-24, -104] }, noBrows: true });
+      const toMouth = biteCycle(t, pp.seed);
+      g += charSVG(pp.spec, { x: tb.x + pp.dx * s, y: tb.y, s, seated: true, expr: toMouth > 0.6 ? 'eat' : (pp.seed % 2 ? 'smile' : 'neutral'), chew, blink: blinkAt(t, pp.seed), turn: [-0.4, 0, 0.35][holdStep(t, pp.seed, 3)[0] % 3], arms: { r: [16, lerp(-110, -150, toMouth)], l: [-24, -104] }, noBrows: true });
     }
     // table top + partition (row A: wooden partitions, row B: long tables)
     g += `<g transform="translate(${tb.x},${tb.y}) scale(${s})">`;
@@ -242,7 +262,7 @@ function hallSVG(t, opt = {}) {
     k.people.forEach((p, i) => {
       if (opt.skipQueue && opt.skipQueue(k, i)) return;
       const pose = personIdle(p, t);
-      if (p.ordering) Object.assign(pose, { turn: -k.side * -0.6, arms: { r: [k.side * 52, -160 + Math.sin(t * 5 + p.seed) * 6] }, prop: null, look: 0, flip: k.side > 0 });
+      if (p.ordering) Object.assign(pose, { turn: -k.side * -0.6, arms: { r: [k.side * 52, holdStep(t, p.seed, 0.45)[0] % 2 ? -166 : -154] }, prop: null, look: 0, flip: k.side > 0 });
       else pose.turn = (pose.turn || 0) + k.side * -0.25;
       push(p.y, charSVG(p.spec, { x: p.x, y: p.y, ...pose }));
     });
@@ -284,7 +304,7 @@ function tableShotSVG(t, o = {}) {
   // people waiting under the order monitors (backs, looking up)
   for (let i = 0; i < 7; i++) {
     const sp = makeCrowdSpec(r, 900 + i);
-    out.push(charSVG(sp, { x: 150 + i * 52 + (i % 2) * 10, y: 760 + (i % 3) * 8, s: 0.62, back: true, lean: Math.sin(t * 0.9 + i) * 2, arms: i % 3 === 0 ? { r: 'phoneLow' } : {} }));
+    out.push(charSVG(sp, { x: 150 + i * 52 + (i % 2) * 10, y: 760 + (i % 3) * 8, s: 0.62, back: true, lean: holdStep(t, 900 + i, 2.4)[0] % 2 ? 2 : -1, arms: i % 3 === 0 ? { r: 'phoneLow' } : {} }));
   }
   // trays passing behind
   for (let i = 0; i < 4; i++) {
@@ -301,8 +321,8 @@ function tableShotSVG(t, o = {}) {
     for (let j = 0; j < 3; j++) {
       const sp = makeCrowdSpec(r, 940 + k * 3 + j);
       const seed = 940 + k * 3 + j;
-      const toMouth = Math.max(0, Math.sin((t * 0.7 + seed) * TAU * 0.5));
-      g += charSVG(sp, { x: tx + (j - 1) * 64 * s, y: ty, s, seated: true, expr: toMouth > 0.6 ? 'eat' : seed % 2 ? 'smile' : 'neutral', chew: t % 1, blink: blinkAt(t, seed), turn: Math.sin(t * 0.4 + seed) * 0.4, arms: { r: [16, lerp(-110, -150, toMouth)], l: [-24, -104] }, noBrows: true });
+      const toMouth = biteCycle(t, seed);
+      g += charSVG(sp, { x: tx + (j - 1) * 64 * s, y: ty, s, seated: true, expr: toMouth > 0.6 ? 'eat' : seed % 2 ? 'smile' : 'neutral', chew: t % 1, blink: blinkAt(t, seed), turn: [-0.4, 0, 0.35][holdStep(t, seed, 3)[0] % 3], arms: { r: [16, lerp(-110, -150, toMouth)], l: [-24, -104] }, noBrows: true });
     }
     g += `<g transform="translate(${tx},${ty}) scale(${s})"><rect x="-150" y="-62" width="300" height="20" rx="6" fill="#d8b48c"/><rect x="-140" y="-42" width="280" height="42" fill="#c49b72"/>`;
     for (let j = 0; j < 3; j++) g += `<ellipse cx="${(j - 1) * 64}" cy="-66" rx="20" ry="7" fill="#fff"/><ellipse cx="${(j - 1) * 64}" cy="-68" rx="12" ry="4" fill="#e7a55a"/>`;
@@ -343,7 +363,7 @@ function queueExplainSVG(t, t0) {
   // boxes appear one by one: the person at the kiosk = ordering, the rest = waiting
   let counted = 0;
   ppl.forEach((p, i) => {
-    const ta = t0 + 0.55 + i * 0.32;
+    const ta = t0 + 0.15 + i * 0.2;
     const a = clamp((t - ta) / 0.18);
     if (a <= 0) return;
     const col = p.ordering ? '#2448db' : '#e89b1c';
@@ -365,7 +385,7 @@ function tableExplainSVG(t, t0) {
   const pick = HALL.tables.filter((tb) => tb.x > 1080);
   const stats = { busy: 0, free: 0, unsure: 0 };
   pick.sort((a, b) => a.x - b.x || a.y - b.y).forEach((tb, i) => {
-    const a = clamp((t - (t0 + 0.5 + i * 0.16)) / 0.18);
+    const a = clamp((t - (t0 + 0.25 + i * 0.1)) / 0.15);
     if (a <= 0) return;
     const st = tb.people.length ? 'busy' : tb.dishesOnly ? 'unsure' : 'free';
     stats[st]++;
@@ -378,3 +398,28 @@ function tableExplainSVG(t, t0) {
   return { svg: g, stats };
 }
 if (typeof module !== 'undefined') Object.assign(module.exports, { queueExplainSVG, tableExplainSVG });
+
+
+// ---------------------------------------------------------------- foreground framing (screen space)
+// backs of other students close to the lens, flattened to one tone, so the crowd frames the action
+function fgFrame(t, which = 'both', alpha = 1) {
+  const r = rng(808);
+  let g = `<g opacity="${f1(alpha)}" filter="url(#silhouette)">`;
+  const people = [];
+  if (which !== 'right') people.push({ x: 120, y: 1260, s: 2.3 }, { x: 330, y: 1330, s: 2.0 });
+  if (which !== 'left') people.push({ x: 1800, y: 1280, s: 2.35 }, { x: 1600, y: 1350, s: 1.9 });
+  people.forEach((q, i) => {
+    const sp = makeCrowdSpec(r, 980 + i);
+    g += charSVG(sp, { x: q.x, y: q.y, s: q.s, back: true, lean: holdStep(t, 980 + i, 2.4)[0] % 2 ? 1.5 : -1, noShadow: true });
+  });
+  return g + '</g>';
+}
+/** a student carrying a tray crossing close to the lens; p = 0..1 across the frame */
+function fgPasser(p, dir = 1, tone = true) {
+  const sp = makeCrowdSpec(rng(4242), 1);
+  const x = dir > 0 ? lerp(-300, 2250, p) : lerp(2250, -300, p);
+  const body = charSVG(sp, { x, y: 1320, s: 2.6, walk: (p * 6) % 1, flip: dir < 0, turn: dir * 0.7, arms: { l: 'tray', r: 'tray' }, prop: 'tray', noBrows: true, noShadow: true });
+  return tone ? `<g filter="url(#silhouette)">${body}</g>` : body;
+}
+const SIL_DEFS = '<defs><filter id="silhouette" color-interpolation-filters="sRGB"><feFlood flood-color="#39425a" result="f"/><feComposite in="f" in2="SourceAlpha" operator="in"/></filter></defs>';
+if (typeof module !== 'undefined') Object.assign(module.exports, { fgFrame, fgPasser, SIL_DEFS, holdStep, biteCycle });

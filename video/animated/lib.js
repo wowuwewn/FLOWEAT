@@ -9,6 +9,8 @@ const E = {
   inOut: (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
   out: (x) => 1 - Math.pow(1 - x, 3),
   in: (x) => x * x * x,
+  snap: (x) => 1 - Math.pow(1 - x, 4),
+  quick: (x) => (x < 0.3 ? 0.5 * Math.pow(x / 0.3, 2) : 1 - 0.5 * Math.pow(1 - (x - 0.3) / 0.7, 4)),
   // soft overshoot used for "settle" after a stop
   back: (x) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
 };
@@ -32,6 +34,12 @@ function rng(seed) {
   return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917)), ((s ^= s >>> 16) >>> 0) / 4294967296);
 }
 const f1 = (n) => Math.round(n * 10) / 10;
+function shade(hex, k = 0.88) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * k), g = Math.round(((n >> 8) & 255) * k), b = Math.round((n & 255) * k);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+const SW = 3.2; // one stroke width for every facial line
 
 // ---------------------------------------------------------------- palette (FLOWEAT brand + calm crowd tones)
 const C = {
@@ -40,8 +48,8 @@ const C = {
   free: '#11845b', freeSoft: '#e3f4ec', warn: '#e8542f', amber: '#f2b33d',
   skin: ['#f6d2b8', '#eac2a2', '#d9a781', '#f1c9a9', '#e6b893'],
   hair: ['#2a2330', '#3a2c26', '#1f1d24', '#5a3b2b', '#2f2a2a'],
-  crowdTop: ['#c9d3e6', '#b9d7cf', '#e9c6b8', '#d8cde6', '#e6dcc0', '#c4cfd8', '#d6e2c4', '#ead0d3', '#bfc8d9', '#cfd9e8'],
-  crowdBottom: ['#5d6678', '#4f5a6b', '#6b6f7d', '#3f4a5c', '#7a7f8c'],
+  crowdTop: ['#c6d4ee', '#cfe1c9', '#efdcc2', '#d9dde4'],
+  crowdBottom: ['#4f5a6b', '#6b7180'],
 };
 
 // ---------------------------------------------------------------- character rig
@@ -101,11 +109,13 @@ function charSVG(spec, p) {
   // torso (pill)
   const tTop = hipY - 72;
   out.push(`<rect x="-29" y="${f1(tTop)}" width="58" height="80" rx="26" fill="${spec.top}"/>`);
+  out.push(`<path d="M${f1(9 + turn * 4)} ${f1(tTop + 2)} a26 26 0 0 1 20 25 v29 a26 26 0 0 1 -20 25Z" fill="${shade(spec.top)}"/>`);
   if (spec.accent) out.push(`<path d="M-29 ${f1(tTop + 56)} h58 v6 a26 26 0 0 1 -6 14 h-46 a26 26 0 0 1 -6 -14z" fill="${spec.accent}"/>`);
   if (spec.strap) out.push(`<path d="M${f1(-18 + turn * 4)} ${f1(tTop + 4)} L${f1(16 + turn * 4)} ${f1(hipY - 6)}" stroke="${spec.strap}" stroke-width="5" stroke-linecap="round"/>`);
   // head
   out.push(`<rect x="${f1(hx - 7)}" y="${f1(hy + 22)}" width="14" height="16" rx="6" fill="${spec.skin}"/>`);
   out.push(`<ellipse cx="${f1(hx)}" cy="${f1(hy)}" rx="35" ry="37" fill="${spec.skin}"/>`);
+  if (!p.back) out.push(`<path d="M${f1(hx)} ${f1(hy - 37)} A35 37 0 0 1 ${f1(hx)} ${f1(hy + 37)} A${f1(clamp(24 - turn * 10, 8, 34))} 37 0 0 0 ${f1(hx)} ${f1(hy - 37)}Z" fill="${shade(spec.skin, 0.93)}"/>`);
   // hair cap
   const hs = spec.hairStyle;
   if (hs === 'short' || hs === 'pony' || hs === 'bun') {
@@ -124,23 +134,29 @@ function charSVG(spec, p) {
     const ey = hy + 2 + (p.look ?? 0);
     const bl = clamp(1 - (p.blink ?? 0), 0.08, 1);
     const ex = 12;
-    out.push(`<ellipse cx="${f1(fx - ex)}" cy="${f1(ey)}" rx="4.3" ry="${f1(5.6 * bl)}" fill="#1e1b22"/>`);
-    out.push(`<ellipse cx="${f1(fx + ex)}" cy="${f1(ey)}" rx="4.3" ry="${f1(5.6 * bl)}" fill="#1e1b22"/>`);
+    const ex0 = p.expr || 'neutral';
+    if (ex0 === 'smile' || ex0 === 'happy' || ex0 === 'eat') {
+      for (const sx of [-1, 1]) out.push(`<path d="M${f1(fx + sx * ex - 5.5)} ${f1(ey - 1)} Q${f1(fx + sx * ex)} ${f1(ey + 5)} ${f1(fx + sx * ex + 5.5)} ${f1(ey - 1)}" stroke="#1e1b22" stroke-width="${SW}" fill="none" stroke-linecap="round"/>`);
+    } else {
+      const gx = clamp(p.gaze ?? turn, -1, 1) * 2.6, gy = (p.look ?? 0) > 2 ? 2.4 : 0;
+      const pr = ex0 === 'surprise' ? 2.8 : 3.4;
+      for (const sx of [-1, 1]) out.push(`<ellipse cx="${f1(fx + sx * ex)}" cy="${f1(ey)}" rx="6.4" ry="${f1(7 * bl)}" fill="#fff"/>` + (bl > 0.3 ? `<circle cx="${f1(fx + sx * ex + gx)}" cy="${f1(ey + gy)}" r="${pr}" fill="#1e1b22"/>` : `<path d="M${f1(fx + sx * ex - 5)} ${f1(ey)} H${f1(fx + sx * ex + 5)}" stroke="#1e1b22" stroke-width="${SW}" stroke-linecap="round"/>`));
+    }
     out.push(`<circle cx="${f1(fx - 21)}" cy="${f1(hy + 14)}" r="5.5" fill="#f19a8f" opacity="0.35"/><circle cx="${f1(fx + 21)}" cy="${f1(hy + 14)}" r="5.5" fill="#f19a8f" opacity="0.35"/>`);
     const ex2 = p.expr || 'neutral';
     const by = hy - 11 + (p.look ?? 0) * 0.5;
     if (!p.noBrows) {
-      if (ex2 === 'worry') out.push(`<path d="M${f1(fx - 18)} ${f1(by + 1)} L${f1(fx - 7)} ${f1(by - 3)} M${f1(fx + 18)} ${f1(by + 1)} L${f1(fx + 7)} ${f1(by - 3)}" stroke="#2a2330" stroke-width="2.6" stroke-linecap="round"/>`);
-      else if (ex2 === 'surprise' || ex2 === 'happy') out.push(`<path d="M${f1(fx - 18)} ${f1(by - 2)} Q${f1(fx - 12)} ${f1(by - 7)} ${f1(fx - 6)} ${f1(by - 2)} M${f1(fx + 6)} ${f1(by - 2)} Q${f1(fx + 12)} ${f1(by - 7)} ${f1(fx + 18)} ${f1(by - 2)}" stroke="#2a2330" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
-      else if (ex2 === 'think') out.push(`<path d="M${f1(fx - 18)} ${f1(by - 1)} L${f1(fx - 6)} ${f1(by - 1)} M${f1(fx + 6)} ${f1(by - 4)} L${f1(fx + 18)} ${f1(by - 1)}" stroke="#2a2330" stroke-width="2.4" stroke-linecap="round"/>`);
+      if (ex2 === 'worry') out.push(`<path d="M${f1(fx - 18)} ${f1(by + 1)} L${f1(fx - 7)} ${f1(by - 3)} M${f1(fx + 18)} ${f1(by + 1)} L${f1(fx + 7)} ${f1(by - 3)}" stroke="#2a2330" stroke-width="${SW}" stroke-linecap="round"/>`);
+      else if (ex2 === 'surprise' || ex2 === 'happy') out.push(`<path d="M${f1(fx - 18)} ${f1(by - 2)} Q${f1(fx - 12)} ${f1(by - 7)} ${f1(fx - 6)} ${f1(by - 2)} M${f1(fx + 6)} ${f1(by - 2)} Q${f1(fx + 12)} ${f1(by - 7)} ${f1(fx + 18)} ${f1(by - 2)}" stroke="#2a2330" stroke-width="${SW}" fill="none" stroke-linecap="round"/>`);
+      else if (ex2 === 'think') out.push(`<path d="M${f1(fx - 18)} ${f1(by - 1)} L${f1(fx - 6)} ${f1(by - 1)} M${f1(fx + 6)} ${f1(by - 4)} L${f1(fx + 18)} ${f1(by - 1)}" stroke="#2a2330" stroke-width="${SW}" stroke-linecap="round"/>`);
     }
     const mx = fx, my = hy + 18;
     const m = {
-      smile: `<path d="M${f1(mx - 7)} ${f1(my)} Q${f1(mx)} ${f1(my + 6)} ${f1(mx + 7)} ${f1(my)}" stroke="#7a3b35" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+      smile: `<path d="M${f1(mx - 7)} ${f1(my)} Q${f1(mx)} ${f1(my + 6)} ${f1(mx + 7)} ${f1(my)}" stroke="#7a3b35" stroke-width="${SW}" fill="none" stroke-linecap="round"/>`,
       happy: `<path d="M${f1(mx - 9)} ${f1(my - 1)} Q${f1(mx)} ${f1(my + 11)} ${f1(mx + 9)} ${f1(my - 1)}Z" fill="#7a3b35"/>`,
-      neutral: `<path d="M${f1(mx - 5)} ${f1(my + 1)} L${f1(mx + 5)} ${f1(my + 1)}" stroke="#7a3b35" stroke-width="2.6" stroke-linecap="round"/>`,
-      worry: `<path d="M${f1(mx - 7)} ${f1(my + 3)} Q${f1(mx)} ${f1(my - 3)} ${f1(mx + 7)} ${f1(my + 3)}" stroke="#7a3b35" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
-      think: `<path d="M${f1(mx - 6)} ${f1(my + 2)} Q${f1(mx + 2)} ${f1(my - 1)} ${f1(mx + 7)} ${f1(my + 1)}" stroke="#7a3b35" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+      neutral: `<path d="M${f1(mx - 5)} ${f1(my + 1)} L${f1(mx + 5)} ${f1(my + 1)}" stroke="#7a3b35" stroke-width="${SW}" stroke-linecap="round"/>`,
+      worry: `<path d="M${f1(mx - 7)} ${f1(my + 3)} Q${f1(mx)} ${f1(my - 3)} ${f1(mx + 7)} ${f1(my + 3)}" stroke="#7a3b35" stroke-width="${SW}" fill="none" stroke-linecap="round"/>`,
+      think: `<path d="M${f1(mx - 6)} ${f1(my + 2)} Q${f1(mx + 2)} ${f1(my - 1)} ${f1(mx + 7)} ${f1(my + 1)}" stroke="#7a3b35" stroke-width="${SW}" fill="none" stroke-linecap="round"/>`,
       surprise: `<ellipse cx="${f1(mx)}" cy="${f1(my + 1)}" rx="3.6" ry="4.6" fill="#7a3b35"/>`,
       eat: `<ellipse cx="${f1(mx)}" cy="${f1(my + 1)}" rx="5" ry="${f1(2 + 2 * Math.abs(Math.sin((p.chew ?? 0) * TAU)))}" fill="#7a3b35"/>`,
     }[ex2] || '';
@@ -205,4 +221,4 @@ function makeCrowdSpec(r, i) {
 const HERO = { skin: '#f3cfb3', hair: '#1f1d24', hairStyle: 'short', top: '#2448db', sleeve: '#2448db', accent: '#1d3bb8', bottom: '#2c3550', shoe: '#f4f4f6', strap: '#14205a', seed: 3 };
 const FRIEND = { skin: '#eec3a3', hair: '#3a2c26', hairStyle: 'bob', top: '#f2b33d', sleeve: '#f2b33d', bottom: '#4b5568', shoe: '#2f3340', seed: 11 };
 
-if (typeof module !== 'undefined') module.exports = { clamp, lerp, E, prog, keys, rng, charSVG, blinkAt, makeCrowdSpec, HERO, FRIEND, C, TAU, f1 };
+if (typeof module !== 'undefined') module.exports = { shade, SW, clamp, lerp, E, prog, keys, rng, charSVG, blinkAt, makeCrowdSpec, HERO, FRIEND, C, TAU, f1 };

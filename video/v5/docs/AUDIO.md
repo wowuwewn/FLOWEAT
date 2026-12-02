@@ -33,7 +33,9 @@
 | 1147 | Midnight Funk | Pop | 118.0 | 9.0 | 7.6 | 10.4 | 0–16초 패드 인트로 → 풀 | 인트로 |
 | 1119 | Shoot the Devil Tonight | EDM | 120.0 | 6.5 | 7.2 | 8.5 | 0–8초 펌핑 인트로 → 평탄 | 8초 진입 |
 
-### 선정: 935 “Disco Ain't Old School” — Michael Ramir C.
+### 우선 후보(최종 미확정): 935 “Disco Ain't Old School” — Michael Ramir C.
+
+> 수치(BPM·타격감·구조)로 고른 **우선 후보**다. 사람이 실제로 들어 보고 확정해야 한다(체크리스트: `QA_OPENING_v2.md` 마지막 절). 라이선스 조건: `LICENSES.md`.
 
 - 원본: https://mixkit.co/free-stock-music/disco/ (곡 ID 935), 파일 https://assets.mixkit.co/music/935/935.mp3, 라이선스 https://mixkit.co/license/#musicFree, 게시 2020-01-28, 길이 1:38
 - 이유: 비트 타격감이 후보 중 가장 강하고(킥·클랩 모두 1위), 128BPM 권장치에 가장 가까운 125BPM 누디스코. 2마디마다 들어오는 악기가 컷 지점이 되고, 다운비트에서 끊기는 엔딩이 ‘갑자기 멈춘 뒤 로고’ 엔딩에 맞는다.
@@ -54,7 +56,7 @@
 | Gemini TTS (1순위) | 공식 문서 확인: `gemini-3.8-flash-tts` / `gemini-3.8-flash-lite-tts`, 한국어 지원, 프리빌트 음성 30종, `speech_metadata`의 style 지시 + `<short pause>` 같은 인라인 태그. **API 키 없음** → 이 세션에서 생성 못 함. 키를 환경 설정의 Network secrets(호스트 `generativelanguage.googleapis.com`, 헤더 `x-goog-api-key`)에 넣으면 새 세션에서 `video/v5/tts/gemini_tts.py`로 바로 생성 가능. AI Studio 웹은 Google 로그인 필요 |
 | ElevenLabs | API 키 제공 거절됨. 웹은 로그인 필요 |
 | Typecast | 웹·API 모두 로그인/키 필요 |
-| Supertonic 3 (Supertone, 로컬) | 설치·생성 완료. 라이선스 BigScience OpenRAIL-M: 출력물 권리 사용자, 상업 이용 가능(사용 제한 조항 준수). 이 세션의 실제 생성 음성은 이것뿐 |
+| Supertonic 3 (Supertone, 로컬) | 설치·생성 완료. 라이선스 BigScience OpenRAIL-M: 출력물 권리 주장 없음·상업 이용 제한 없음, 단 사용 제한 조항과 **AI 생성 표기 의무(Attachment A (e))**. **임시 기본 음성 M1**, 최종 미확정 — Gemini 3.8 TTS와 비교 후 결정 |
 
 ### 이 세션에서 실제 생성한 오프닝 내레이션 (Supertonic 3, 2026-12-02)
 

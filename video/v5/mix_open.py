@@ -26,7 +26,7 @@ fx = track()
 for i, f in enumerate([700, 800, 1100, 900, 1000]): place(fx, X.tok(f, 0.45), i * 0.12)          # digits land
 place(fx, X.whoosh(0.25, True, 0.25), 0.55); place(fx, X.hit(0.55), 1.08)                          # words
 place(fx, X.whoosh(0.35, True, 0.35), 1.84); place(fx, X.pop(520, 0.4), 2.03); place(fx, X.pop(700, 0.4), 2.1)  # morph, dots → duo
-for j in range(4): place(fx, X.boing(380 + 70 * j, 0.22), 2.52 + 0.29 * j)                        # hops up the steps
+for j in range(4): place(fx, X.boing(380 + 70 * j, 0.22), 2.40 + 0.24 * j)                        # hops land on 8th notes
 place(fx, X.whoosh(0.5, True, 0.45, 200, 9000), 3.38); place(fx, X.thump(0.6), 3.84)              # portal zoom → land in the hall
 place(fx, X.whoosh(0.55, False, 0.3), 4.85)                                                         # tray passer
 for i in range(11): place(fx, X.blip(900 + i * 70, 0.16), 5.78 + i * 0.03)                         # the line regroups into 11

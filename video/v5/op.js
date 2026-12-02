@@ -79,7 +79,7 @@ function shot12(t) {
     const tq = Q12(t);
     const path = [[440, STEP[0][1]], [740, STEP[1][1]], [1040, STEP[2][1]], [1270, STEP[2][1]], [PORTAL.x, PORTAL.y + 120]];
     const actor = (spec, delay, seed) => {
-      const u = clamp5((tq - S.s2 - 0.3 - delay) / 1.15);
+      const u = clamp5((t - S.s2 - BEAT / 2 - delay) / (4 * BEAT / 2));
       const seg = Math.min(3, Math.floor(u * 4)), k = u * 4 - seg;
       const a = path[seg], b = path[seg + 1];
       const x = lerp5(a[0], b[0], k), yb = lerp5(a[1], b[1], k) - Math.sin(Math.PI * k) * (seg < 2 ? 90 : 40);
@@ -112,7 +112,7 @@ function queue(n, x0, y0, dx, dy, s0, ds, seedBase) {
 }
 const QL = queue(5, 610, 600, -46, 34, 0.44, 0.03, 3);      // left: short (ordering + 4 waiting)
 const QR = queue(12, 1270, 600, 50, 30, 0.44, 0.028, 21);   // right: long (ordering + 11 waiting)
-function cafeteria(t, still) {
+function cafeteria(t, still, lanes) {
   const tq = still ? t : Q12(t);
   let g = box(0, 0, 1920, 1080, 0, C.paper);
   // back wall + stall signs
@@ -139,6 +139,15 @@ function cafeteria(t, still) {
     const x = i % 2 ? lerp5(2000, -80, ph) : lerp5(-80, 2000, ph);
     g += kid(pal(40 + i), { x, y: 545 + i * 14, s: 0.38 + i * 0.01, run: (tq * 1.8 + i * 0.3) % 1, flip: i % 2 === 1, prop: 'tray', arms: { l: [80, -50], r: [80, -50] }, detail: 0, blink: blinkAt(tq, i), gaze: [i % 2 ? -1 : 1, 0], turn: i % 2 ? -0.6 : 0.6 });
   }
+  // lane highlight under a line (which line are we talking about?)
+  if (lanes) for (const [Q, col, kx, a] of [[QL, C.blue, 650, lanes.l || 0], [QR, C.coral, 1230, lanes.r || 0]]) {
+    if (a <= 0) continue;
+    const pts = [[kx, 596], ...Q.map((p) => [p.x, p.y - 6])];
+    const d = 'M' + pts.map((q) => `${r2(q[0])} ${r2(q[1])}`).join(' L');
+    g += `<path d="${d}" stroke="${col}" stroke-width="86" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="${r2(0.26 * a)}"/>`;
+    g += `<path d="${d}" stroke="${col}" stroke-width="6" stroke-dasharray="2 16" stroke-linecap="round" fill="none" opacity="${r2(0.9 * a)}"/>`;
+    g += `<ellipse cx="${kx}" cy="598" rx="${r2(70 + 14 * a)}" ry="${r2(22 + 4 * a)}" fill="none" stroke="${col}" stroke-width="7" opacity="${r2(a)}"/>`;
+  }
   // queues (diagonal toward the camera: depth, not a posed row)
   const ppl = [...QL.map((p) => ({ ...p, side: -1 })), ...QR.map((p) => ({ ...p, side: 1 }))].sort((a, b) => a.y - b.y);
   for (const p of ppl) {
@@ -154,8 +163,8 @@ function cafeteria(t, still) {
   }
   return g;
 }
-function fgSilhouettes(t, k = 1) {
-  const dx = (t - S.s3) * 18 * k;
+function fgSilhouettes(t, k = 1, spread = 0) {
+  const dx = (t - S.s3) * 18 * k + spread;
   let g = '';
   for (const [x, y, r] of [[120 - dx, 1010, 150], [330 - dx, 1080, 120], [1700 + dx * 0.8, 1000, 160], [1880 + dx * 0.8, 1080, 120]]) {
     g += `<circle cx="${r2(x)}" cy="${r2(y - r * 1.25)}" r="${r2(r * 0.62)}" fill="${C.ink}"/><path d="M${r2(x - r)} ${r2(y + 40)} Q${r2(x - r)} ${r2(y - r * 0.6)} ${r2(x)} ${r2(y - r * 0.62)} Q${r2(x + r)} ${r2(y - r * 0.6)} ${r2(x + r)} ${r2(y + 40)}Z" fill="${C.ink}"/>`;
@@ -178,39 +187,27 @@ function shot3(t) {
   return g;
 }
 
-// ------------------------------------------------------------------ shot 4: the long line regroups into “11”
-function elevenDots() {
-  // 11 dots: two strokes of '1' (flag + stem)
-  const pts = [];
-  for (const cx of [1230, 1500]) {
-    pts.push([cx - 74, 312]);
-    for (let j = 0; j < 5; j++) pts.push([cx, 250 + j * 100]);
-  }
-  return pts.slice(0, 11);
-}
+// ------------------------------------------------------------------ shot 4: “which line is faster?” — the camera pushes in,
+// each line lights up as the hero looks at it (gaze snaps on the beat), then a “?”
 function shot4(t) {
-  let g = box(0, 0, 1920, 1080, 0, C.paper);
-  const m = prog5(t, S.s4, S.s4 + 0.5, E5.snap);
-  const pts = elevenDots();
-  // people from the long line fly to the 11, the short line (4) stacks small on the left
-  QR.slice(1).forEach((p, i) => {
-    const kk = E5.snap(clamp5((t - S.s4 - i * 0.03) / 0.42));
-    const x = lerp5(p.x, pts[i][0], kk), y = lerp5(p.y - 120 * p.s, pts[i][1], kk);
-    g += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(lerp5(26, 46, kk))}" fill="${p.sp.top}"/><circle cx="${r2(x)}" cy="${r2(y - 4)}" r="${r2(lerp5(18, 30, kk))}" fill="${p.sp.hair}"/>`;
-  });
-  QL.slice(1).forEach((p, i) => {
-    const kk = E5.snap(clamp5((t - S.s4 - 0.1 - i * 0.04) / 0.42));
-    const x = lerp5(p.x, 480, kk), y = lerp5(p.y - 120 * p.s, 520 + i * 96, kk);
-    g += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(lerp5(26, 46, kk))}" fill="${p.sp.top}"/><circle cx="${r2(x)}" cy="${r2(y - 4)}" r="${r2(lerp5(18, 30, kk))}" fill="${p.sp.hair}"/>`;
-  });
-  // hero in front, eyes darting on the beat (Headspace: gaze does the acting, body stays still)
   const tq = Q12(t);
-  const beat = Math.floor((t - S.s4) / BEAT);
-  const gz = [[0, 0], [-1, -0.2], [1, -0.2], [-1, -0.2], [0.2, -1]][Math.min(4, Math.max(0, beat))];
-  g += kid(HERO5, { x: 860, y: 1260, s: 1.55, gaze: gz, mouth: beat >= 3 ? 'hmm' : 'o', brow: beat >= 3 ? 0.6 : undefined, blink: blinkAt(tq, 2), turn: gz[0] * 0.25 });
+  const beat = Math.min(3, Math.max(0, Math.floor((t - S.s4) / BEAT)));
+  const lt = t - S.s4 - beat * BEAT;
+  const flash = (b) => (beat === b ? E5.snap(clamp5(lt / 0.12)) : beat > b && b < 3 ? 0.25 : 0);
+  const lanes = { l: beat === 3 ? 0.75 : Math.max(flash(0), flash(2)), r: beat === 3 ? 0.75 : flash(1) };
+  const push = prog5(t, S.s4, S.s4 + 0.34, E5.snap);
+  const sc = lerp5(1.0, 1.12, push);
+  let g = `<g transform="translate(990,620) scale(${r2(sc)}) translate(-990,-620)">${cafeteria(t, false, lanes)}`;
+  const look = [-1, 1, -1, 0][beat];
+  g += kid(FRIEND5, { x: 1010, y: 960, s: 0.92, turn: beat === 3 ? 0.3 : look * 0.6, gaze: [look, -0.3], mouth: beat === 3 ? 'hmm' : 'flat', blink: blinkAt(tq, 11) });
+  g += kid(HERO5, { x: 880, y: 980, s: 0.96, turn: look * 0.8, gaze: beat === 3 ? [0.1, -1] : [look, -0.3], mouth: beat === 3 ? 'hmm' : 'o', brow: beat === 3 ? 0.6 : undefined, blink: blinkAt(tq, 3) });
+  // tags at the head of each line, in the lane colour
+  const tag = (x, y, s_, col, a) => (a > 0 ? `<g transform="translate(${x},${y}) scale(${r2(0.8 + 0.2 * E5.back(clamp5(a)))})" opacity="${r2(clamp5(a * 1.4))}"><rect x="-86" y="-40" width="172" height="74" rx="37" fill="${col}"/><path d="M-12 32 L0 50 L12 32Z" fill="${col}"/>${txt(0, 12, s_, 40, { w: 800 })}</g>` : '');
+  g += tag(560, 440, '이 줄?', C.blue, beat === 0 || beat === 2 ? lanes.l : 0);
+  g += tag(1330, 440, '저 줄?', C.coral, beat === 1 ? lanes.r : 0);
+  g += '</g>' + fgSilhouettes(t, 1, push * 140);
   const qa = E5.back(clamp5((t - S.s4 - 3 * BEAT) / 0.25));
-  if (qa > 0) g += `<g transform="translate(1000,240) scale(${r2(qa)}) rotate(${r2((1 - qa) * -20)})">${txt(0, 0, '?', 260, { fill: C.coral })}</g>`;
-  if (m < 1) g = `<g opacity="${r2(1)}">${g}</g>`;
+  if (qa > 0) g += `<g transform="translate(960,300) scale(${r2(qa)}) rotate(${r2((1 - qa) * -20)})"><circle r="96" fill="#fff"/>${txt(0, 58, '?', 170, { fill: C.ink })}</g>`;
   return g;
 }
 
@@ -238,9 +235,12 @@ function shot6(t) {
   if (t < S.hold) {
     // tape rewind: the last seconds run backwards, faster and faster
     const u = (t - S.rw) / (S.hold - S.rw);
-    const tb = S.rw - 0.02 - (u * u * 2 + u) * 1.9;
-    const inner = tb >= S.s5 ? shot5(tb) : tb >= S.s4 ? shot4(tb) : shot3(tb);
-    let g = `<g style="filter:saturate(.35) contrast(.9) brightness(1.08)">${inner}</g>`;
+    // skip the word cards (no strobe): the last card smears away, then the hall runs backwards (continuous camera)
+    const tb = S.s5 - 0.05 - (u * u * 1.6 + u * 1.4) * 1.0;
+    const inner = shot4(Math.max(S.s4 + 0.02, tb)) ;
+    const card = 1 - E5.out(clamp5(u / 0.3));
+    if (card > 0) return `<g style="filter:saturate(.15) contrast(.45) brightness(1.25) blur(1.5px)">${inner}</g><g opacity="${r2(card)}" transform="translate(${r2(-u * 900)},0)">${shot5(S.rw - 0.02)}</g>` + (() => { let o = ''; for (let y = 0; y < 1080; y += 9) o += box(0, y, 1920, 3, 0, '#ffffff', 'opacity=".12"'); return o; })() + box(1650, 60, 200, 96, 24, C.blue) + txt(1750, 132, '◀◀', 64, { ls: -10 });
+    let g = `<g style="filter:saturate(.15) contrast(.45) brightness(1.25) blur(1.5px)">${inner}</g>`;
     for (let y = 0; y < 1080; y += 9) g += box(0, y, 1920, 3, 0, '#ffffff', 'opacity=".12"');
     g += box(1650, 60, 200, 96, 24, C.blue) + txt(1750, 132, '◀◀', 64, { ls: -10 });
     return g;

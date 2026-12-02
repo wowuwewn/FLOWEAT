@@ -111,6 +111,16 @@ function arrow(x1, y1, x2, y2, p, a = 1) {
   const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
   return `<svg class="ln" style="opacity:${a}" width="1920" height="1080"><path d="M${f1(x1)} ${f1(y1)} L${f1(xm)} ${f1(ym)}" stroke="${C.blue}" stroke-width="5" stroke-linecap="round" fill="none"/>${p > 0.95 ? `<path d="M0 -11 L18 0 L0 11Z" fill="${C.blue}" transform="translate(${f1(x2)},${f1(y2)}) rotate(${f1(ang)})"/>` : ''}<circle cx="${f1(x1)}" cy="${f1(y1)}" r="7" fill="${C.blue}"/></svg>`;
 }
+/** right-angle arrow that draws on along its path (keeps clear of titles and other numbers) */
+function elbow(pts, p, a = 1) {
+  const segs = [];
+  let L = 0;
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(l); L += l; }
+  const d = 'M' + pts.map((q) => `${f1(q[0])} ${f1(q[1])}`).join(' L');
+  const [x1, y1] = pts[pts.length - 2], [x2, y2] = pts[pts.length - 1];
+  const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+  return `<svg class="ln" style="opacity:${a}" width="1920" height="1080"><path d="${d}" stroke="${C.blue}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="${f1(L)} ${f1(L)}" stroke-dashoffset="${f1(L * (1 - p))}"/>${p > 0.97 ? `<path d="M0 -11 L18 0 L0 11Z" fill="${C.blue}" transform="translate(${f1(x2)},${f1(y2)}) rotate(${f1(ang)})"/>` : ''}<circle cx="${f1(pts[0][0])}" cy="${f1(pts[0][1])}" r="7" fill="${C.blue}"/></svg>`;
+}
 function subtitle(t) {
   for (const [t0, t1, s] of SUBS) if (t >= t0 - 0.05 && t <= t1 + 0.25) {
     const a = clamp(Math.min((t - t0 + 0.05) / 0.15, (t1 + 0.25 - t) / 0.2));
@@ -278,9 +288,9 @@ function sceneSeated(t, phase) {
 // ---------------------------------------------------------------- timeline
 const T_APP = 13.6;          // real app starts (after the phone push-in)
 const T_QEX = 33.4;          // camera counting explainer
-const T_QREAL = 37.2;        // real queue analysis
+const T_QREAL = 37.8;        // real queue analysis (mg.js MG.Q1)
 const T_TEX = 42.6;          // table explainer
-const T_TREAL = 45.8;        // real table analysis
+const T_TREAL = 46.4;        // real table analysis (mg.js MG.T1)
 const T_KIOSK = 53.6;
 const T_LINK = 58.8;
 const T_CHAT = 62.0;
@@ -390,28 +400,24 @@ async function renderAt(t) {
 
   // ============ where the information comes from ============
   if (t >= T_QEX && t < T_QREAL) {
+    // motion-graphic explainer (mg.js): camera → viewfinder → detections → count → same number in the app
     const lt = t - T_QEX;
-    const ex = queueExplainSVG(tq, T_QEX + 0.6);
-    svg = camWrap(hallSVG(tq, { overlay: ex.svg, noAisleWalkers: true }), keys(lt, [[0, 1150], [0.7, 900]], E.quick), keys(lt, [[0, 820], [0.7, 990]], E.quick), keys(lt, [[0, 0.8], [0.7, 1.35]], E.quick));
-    html += `<div class="title" style="opacity:${f1(clamp((t - T_QEX - 0.05) / 0.2) * clamp((T_QEX + 0.75 - t) / 0.2))}">이 정보는 어떻게 알까요?</div>`;
-    html += chip('설명용 애니메이션', '실제 분석 화면은 바로 다음에', clamp((t - T_QEX - 0.6) / 0.3) * clamp((T_QREAL - 0.05 - t) / 0.15));
-    const ca = clamp((t - T_QEX - 0.75) / 0.2) * clamp((T_QREAL - 0.05 - t) / 0.15);
-    html += `<div class="count" style="opacity:${f1(ca)}"><small>카메라가 센 대기 인원</small><b>${ex.counted}<em>명</em></b><span>주문 중인 1명은 따로</span></div>`;
-    if (t > T_QEX + 1.7) html += label(1330, 560, '앱에는 “왼쪽 가운데 · 대기 4명”', '앞에서 본 앱 화면의 숫자', clamp((t - T_QEX - 1.75) / 0.25) * clamp((T_QREAL - 0.05 - t) / 0.15), 'blue');
-    if (t > T_QREAL - 0.3) fxHTML = `<div class="flash" style="opacity:${f1(prog(t, T_QREAL - 0.3, T_QREAL))}"></div>`;
+    const r = mgQueue(t, tq);
+    svg = r.svg;
+    const ta = clamp((lt - 0.02) / 0.2) * clamp((0.95 - lt) / 0.2);
+    html += `<div class="title" style="opacity:${f1(ta)};transform:translateY(${f1((1 - E.snap(clamp(lt / 0.35))) * 34)}px)">이 정보는 어떻게 알까요?</div>`;
+    html += chip('설명용 애니메이션', '실제 분석 화면은 바로 다음에', clamp((lt - 0.75) / 0.3) * (1 - r.out));
+    if (r.card) panel('mgcard', { ...PHONE, src: `${CAP}home_top.png`, focus: r.card.focus, rect: r.card.rect, alpha: r.card.alpha, z: 2, clip: true, clipR: 20, ov: [{ type: 'hl', x: 32, y: 467, w: 157, h: 80, a: r.card.hl }] });
+    html += r.html;
   }
   if (t >= T_QREAL && t < T_TEX) html += analysis(t, 'queue');
   if (t >= T_TEX && t < T_TREAL) {
+    // motion-graphic explainer (mg.js): tables lift into a top-down grid and flip to their state
     const lt = t - T_TEX;
-    const ex = tableExplainSVG(tq, T_TEX + 0.3);
-    svg = camWrap(hallSVG(tq, { overlay: ex.svg }), keys(lt, [[0, 1300], [0.5, 1560]], E.quick), keys(lt, [[0, 880], [0.5, 830]], E.quick), keys(lt, [[0, 1.1], [0.5, 1.5]], E.quick));
+    const r = mgTables(t, tq);
+    svg = r.svg;
     if (t < T_TEX + 0.15) fxHTML = `<div class="flash" style="opacity:${f1(1 - prog(t, T_TEX, T_TEX + 0.15))}"></div>`;
-    html += chip('설명용 애니메이션', '테이블마다 사람·물건을 보고 상태를 나눠요', clamp((t - T_TEX - 0.1) / 0.3) * clamp((T_TREAL - 0.05 - t) / 0.15));
-    const st = ex.stats;
-    const ca = clamp((t - T_TEX - 0.7) / 0.25) * clamp((T_TREAL - 0.05 - t) / 0.15);
-    html += `<div class="legend" style="opacity:${f1(ca)}"><span class="b">사용 중 <b>${st.busy}</b></span><span class="f">비어 보임 <b>${st.free}</b></span><span class="u">판단 어려움 <b>${st.unsure}</b></span></div>`;
-    if (t > T_TEX + 1.55) html += label(60, 440, '판단 어려운 자리는', '빈자리로 세지 않아요', clamp((t - T_TEX - 1.6) / 0.25) * clamp((T_TREAL - 0.05 - t) / 0.15), 'gray');
-    if (t > T_TREAL - 0.3) fxHTML = `<div class="flash" style="opacity:${f1(prog(t, T_TREAL - 0.3, T_TREAL))}"></div>`;
+    html += chip('설명용 애니메이션', '카메라가 본 테이블을 위에서 본 그림으로', clamp((lt - 0.1) / 0.3) * (1 - r.out));
   }
   if (t >= T_TREAL && t < T_ARR) html += analysis(t, 'tables');
 
@@ -468,11 +474,12 @@ function analysis(t, kind) {
   const ssrc = `${CAP}${dir}/s${pad3(Math.min(120, Math.floor(fi / 6) * 6))}.png`;
   const A = [210, 96, 1500, 844];
   const B = [56, 150, 980, 552];
-  const tB = 1.4;
+  const tB = 1.0;
   const kB = prog(lt, tB, tB + 0.6, E.quick);
   const vrect = A.map((v, i) => lerp(v, B[i], kB));
   const enterA = clamp(lt / 0.2);
   let html = `<div class="appbg" style="opacity:1"></div>`;
+  if (lt < 0.6) html += `<svg class="ln" width="1920" height="1080">${brackets(vrect, clamp((0.6 - lt) / 0.35))}</svg>`;
   panel('vid', { ...VID, src: vsrc, focus: [0, 0, 784, 441], rect: vrect, alpha: enterA, z: 2 });
   html += chip(Q ? '실제 분석 화면 · 합성 테스트 영상' : '실제 분석 화면 · 공개 테스트 영상', '학교 CCTV 아님 · 미리 계산한 추론 결과 재생 (YOLOX-Nano)', clamp((lt - 0.1) / 0.3) * clamp((tEnd - 0.05 - t) / 0.2));
   const sigFocus = Q ? [0, 118, 360, 225] : [0, 118, 360, 180];
@@ -484,24 +491,22 @@ function analysis(t, kind) {
   if (lt > tB + 0.25) {
     const ov = [];
     if (Q) ov.push({ type: 'hl', x: 32, y: 380, w: 157, h: 80, a: clamp((lt - tB - 0.9) / 0.3) });
-    else ov.push({ type: 'hl', x: 12, y: 392, w: 366, h: 158, color: C.blue, a: clamp((lt - tB - 0.9) / 0.3) });
+    else ov.push({ type: 'hl', x: 290, y: 398, w: 86, h: 25, r: 8, color: C.blue, a: clamp((lt - tB - 0.9) / 0.3) });
     P = panel('phone2', { ...PHONE, src: Q ? `${CAP}vis_L3.png` : `${CAP}vis_zones.png`, focus: Q ? [14, 282, 362, 482] : [-2, 330, 394, 236], rect: Q ? [1120, 110, 740, 860] : [1100, 170, 780, 520], alpha: appA, z: 2, ov, clip: true, clipR: 22 });
   }
   html += stepTag(vrect[0], vrect[1] - 46, '1', '입력 영상', enterA * clamp((lt - 0.15) / 0.3));
   if (lt > tB + 0.1) html += stepTag(sigRect[0] + (Q ? 580 : 620), sigRect[1] + 6, '2', '실제 분석 결과', sA);
   if (P) {
     html += stepTag(Q ? 1290 : 1100, Q ? 60 : 118, '3', '같은 구역의 앱 정보', appA);
-    const p = prog(lt, tB + 0.6, tB + 1.05, E.quick);
+    const p = prog(lt, tB + 0.55, tB + 1.0, E.quick);
     if (Q) {
-      const [ax, ay] = [56 + 560 * 0.93, 742 + 300 * 0.86];
       const [bx, by] = toScreen(P, 30, 420);
-      html += arrow(ax, ay, bx - 14, by, p, appA);
-      html += label(660, 945, '키오스크 3대(L1–L3)만 영상 기반', '나머지 3대는 시뮬레이션', clamp((lt - tB - 1.2) / 0.3), 'gray');
+      html += elbow([[616, 1000], [1078, 1000], [1078, by], [bx - 14, by]], p, appA);
+      html += label(1150, 978, '키오스크 3대(L1–L3)만 영상 기반', '나머지 3대는 시뮬레이션', clamp((lt - tB - 1.2) / 0.3), 'gray');
     } else {
-      const [ax, ay] = [56 + 600 * 0.98, 742 + 300 * 0.5];
-      const [bx, by] = toScreen(P, 8, 470);
-      html += arrow(ax, ay, bx - 14, by, p, appA);
-      html += label(700, 960, '판단 어려움은 빈자리로 세지 않음', '테이블 4개만 영상 기반 · 나머지는 추정치', clamp((lt - tB - 1.2) / 0.3), 'gray');
+      const [bx, by] = toScreen(P, 4, 408);
+      html += elbow([[656, 892], [1060, 892], [1060, by], [bx - 14, by]], p, appA);
+      html += label(700, 960, '분석한 테이블 4개 → “4개 영상 기반”', '빈자리 4/24는 구역 전체 값 · 나머지는 추정치', clamp((lt - tB - 1.2) / 0.3), 'blue');
     }
   }
   if (Q && lt < tB) html += label(1460, 140, 'L3 대기 3명', '실제 추론 결과', clamp((lt - 0.3) / 0.2) * clamp((tB - lt) / 0.2), 'blue');

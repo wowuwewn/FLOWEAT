@@ -258,13 +258,15 @@ function hallSVG(t, opt = {}) {
   if (opt.freeGlow) for (const tb of HALL.tables) if (!tb.people.length) push(tb.y + 1, `<rect x="${tb.x - 80 * tb.s}" y="${tb.y - 50 * tb.s}" width="${160 * tb.s}" height="${44 * tb.s}" rx="8" fill="none" stroke="${C.free}" stroke-width="4" opacity="${f1(opt.freeGlow)}"/>`);
   // kiosks + queues
   for (const k of HALL.kiosks) {
-    push(k.ky - 1, kioskSVG(k));
+    const gh = opt.ghost ? opt.ghost(k) : 1; // analysis view: lines that are not being counted fade back
+    const G = (svg) => (gh < 1 ? `<g opacity="${f1(gh)}">${svg}</g>` : svg);
+    push(k.ky - 1, G(kioskSVG(k)));
     k.people.forEach((p, i) => {
       if (opt.skipQueue && opt.skipQueue(k, i)) return;
       const pose = personIdle(p, t);
       if (p.ordering) Object.assign(pose, { turn: -k.side * -0.6, arms: { r: [k.side * 52, holdStep(t, p.seed, 0.45)[0] % 2 ? -166 : -154] }, prop: null, look: 0, flip: k.side > 0 });
       else pose.turn = (pose.turn || 0) + k.side * -0.25;
-      push(p.y, charSVG(p.spec, { x: p.x, y: p.y, ...pose }));
+      push(p.y, G(charSVG(p.spec, { x: p.x, y: p.y, ...pose })));
     });
   }
   // walkers

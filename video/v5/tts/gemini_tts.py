@@ -12,7 +12,7 @@ BASE_STYLE = ('Korean TV commercial voice-over, a stylish person in their mid-20
               'relaxed breathing, crisp diction for numbers and the brand name, no shouting, no news-anchor tone, no childish tone. ')
 LINES = [
     ('L01', '점심시간, 시작!', 'Released-from-class joy with a smile in the voice; quick; stress on 시작.'),
-    ('L02', '근데… <short pause> 어느 줄이 빠르지?', 'Curious, slightly lower, half to yourself; stress on 어느 줄.'),
+    ('L02', '줄은 길고… <short pause> 앉을 자리는?', 'A little sigh at the long line, then a light, curious question about a seat; rise at the end; stress on 길고 and 자리.'),
     ('L03', '잠깐. <short pause> 가기 전에 보면 되잖아?', 'An aha discovery: start small, lift at the end; stress on 보면.'),
     ('L04', '플로우잇.', 'Confident, short and solid brand name.'),
     ('L05', '줄도 보고,', 'Light and bouncy, fast.'),

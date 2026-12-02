@@ -9,6 +9,6 @@ if [ ! -f "$SRC" ]; then curl -fsSL -A "Mozilla/5.0" -o "$SRC" https://assets.mi
 sha256sum "$SRC"
 python3 music/edit935.py "$SRC" /tmp/claude-0/v5/bed                 # 75 s music bed + beat grid
 node render.js video /tmp/claude-0/v5/open2/v.mp4 0 13.44           # opening picture
-python3 mix_open.py /tmp/claude-0/v5/bed/bed.wav assets/vo M1 /tmp/claude-0/v5/open2
-ffmpeg -v error -y -i /tmp/claude-0/v5/open2/v.mp4 -i /tmp/claude-0/v5/open2/opening_M1.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/FLOWEAT_V5_opening_M1_rebuilt.mp4
+python3 mix_open_v3.py /tmp/claude-0/v5/bed/bed.wav assets/vo M1 /tmp/claude-0/v5/open2
+ffmpeg -v error -y -i /tmp/claude-0/v5/open2/v.mp4 -i /tmp/claude-0/v5/open2/opening_v3_M1.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k -ar 48000 -movflags +faststart -shortest out/FLOWEAT_V5_opening_M1_rebuilt.mp4
 echo done

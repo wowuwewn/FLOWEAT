@@ -187,46 +187,134 @@ function shot3(t) {
   return g;
 }
 
-// ------------------------------------------------------------------ shot 4: “which line is faster?” — the camera pushes in,
-// each line lights up as the hero looks at it (gaze snaps on the beat), then a “?”
+// ------------------------------------------------------------------ shot 4 (v3): 줄은? → the line folds into tables → 자리는?
+// Message: you can't see the wait, and you can't see a free seat (not "which line is fastest").
+const TB = (() => {           // 4×3 tables, seat slots above and below each table (top-down plan)
+  const out = [];
+  const w = 220, h = 100, gx = 120, x0 = (1920 - (5 * w + 4 * gx)) / 2;
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) {
+    const x = x0 + c * (w + gx) + w / 2, y = 470 + r * 300;
+    out.push({ x, y, w, h, seats: [[x - 56, y - 78], [x + 56, y - 78], [x - 56, y + 78], [x + 56, y + 78]] });
+  }
+  return out;
+})();
+const SEATS = TB.flatMap((t, ti) => t.seats.map((s_, si) => ({ x: s_[0], y: s_[1], up: si < 2, ti, si })));
+function token(sp, x, y, up, sc = 1, a = 1, bag = false) {
+  // a person seen from above at a table: shoulders + head, head toward the table
+  if (bag) return `<g opacity="${r2(a)}" transform="translate(${r2(x)},${r2(y)}) scale(${r2(sc)})"><rect x="-22" y="-18" width="44" height="36" rx="10" fill="#8c93a0"/><rect x="-12" y="-26" width="24" height="12" rx="6" fill="none" stroke="#8c93a0" stroke-width="5"/></g>`;
+  const hy = up ? 14 : -14;
+  return `<g opacity="${r2(a)}" transform="translate(${r2(x)},${r2(y)}) scale(${r2(sc)})"><ellipse cx="0" cy="${-hy * 0.4}" rx="36" ry="24" fill="${sp.top}"/><circle cx="0" cy="${hy}" r="21" fill="${sp.hair}"/></g>`;
+}
+function tableArt(t, k, col) {
+  const w = lerp5(54, t.w, k), h = lerp5(26, t.h, k);
+  return `<rect x="${r2(-w / 2)}" y="${r2(-h / 2)}" width="${r2(w)}" height="${r2(h)}" rx="${r2(lerp5(13, 18, k))}" fill="${col}"/>` + (k > 0.6 ? `<ellipse cx="-50" cy="-18" rx="18" ry="11" fill="#fff" opacity="${r2((k - 0.6) / 0.4)}"/><ellipse cx="50" cy="18" rx="18" ry="11" fill="#fff" opacity="${r2((k - 0.6) / 0.4)}"/>` : '');
+}
+const lerpCol = (a, b, k) => { const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16); const c = [16, 8, 0].map((sh) => Math.round(lerp5((pa >> sh) & 255, (pb >> sh) & 255, k))); return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join(''); };
+function slam(word, x, y, size, t0, t, col = C.ink) {
+  // letters land one per 16th note, each with a little overshoot
+  const adv = [...word].map((ch) => (/[가-힣]/.test(ch) ? 0.94 : 0.56) * size);
+  const total = adv.reduce((a, b) => a + b, 0);
+  let g = '', cx = x - total / 2;
+  [...word].forEach((ch, i) => {
+    const a = E5.back(clamp5((t - t0 - i * BEAT / 4) / 0.16));
+    const mx = cx + adv[i] / 2; cx += adv[i];
+    if (a > 0) g += `<g transform="translate(${r2(mx)},${r2(y - (1 - a) * 90)}) scale(${r2(0.7 + 0.3 * a)})" opacity="${r2(clamp5(a * 2))}">${txt(0, 0, ch, size, { fill: col, ls: 0 })}</g>`;
+  });
+  return `<g style="paint-order:stroke" stroke="${C.paper}" stroke-width="22" stroke-linejoin="round">${g}</g>`;
+}
+const A_END = S.s4 + 2 * BEAT, MORPH0 = S.s4 + 1.5 * BEAT;   // 6.72, 6.48
 function shot4(t) {
   const tq = Q12(t);
-  const beat = Math.min(3, Math.max(0, Math.floor((t - S.s4) / BEAT)));
-  const lt = t - S.s4 - beat * BEAT;
-  const flash = (b) => (beat === b ? E5.snap(clamp5(lt / 0.12)) : beat > b && b < 3 ? 0.25 : 0);
-  const lanes = { l: beat === 3 ? 0.75 : Math.max(flash(0), flash(2)), r: beat === 3 ? 0.75 : flash(1) };
-  const push = prog5(t, S.s4, S.s4 + 0.34, E5.snap);
-  const sc = lerp5(1.0, 1.12, push);
-  let g = `<g transform="translate(990,620) scale(${r2(sc)}) translate(-990,-620)">${cafeteria(t, false, lanes)}`;
-  const look = [-1, 1, -1, 0][beat];
-  g += kid(FRIEND5, { x: 1010, y: 960, s: 0.92, turn: beat === 3 ? 0.3 : look * 0.6, gaze: [look, -0.3], mouth: beat === 3 ? 'hmm' : 'flat', blink: blinkAt(tq, 11) });
-  g += kid(HERO5, { x: 880, y: 980, s: 0.96, turn: look * 0.8, gaze: beat === 3 ? [0.1, -1] : [look, -0.3], mouth: beat === 3 ? 'hmm' : 'o', brow: beat === 3 ? 0.6 : undefined, blink: blinkAt(tq, 3) });
-  // tags at the head of each line, in the lane colour
-  const tag = (x, y, s_, col, a) => (a > 0 ? `<g transform="translate(${x},${y}) scale(${r2(0.8 + 0.2 * E5.back(clamp5(a)))})" opacity="${r2(clamp5(a * 1.4))}"><rect x="-86" y="-40" width="172" height="74" rx="37" fill="${col}"/><path d="M-12 32 L0 50 L12 32Z" fill="${col}"/>${txt(0, 12, s_, 40, { w: 800 })}</g>` : '');
-  g += tag(560, 440, '이 줄?', C.blue, beat === 0 || beat === 2 ? lanes.l : 0);
-  g += tag(1330, 440, '저 줄?', C.coral, beat === 1 ? lanes.r : 0);
-  g += '</g>' + fgSilhouettes(t, 1, push * 140);
-  const qa = E5.back(clamp5((t - S.s4 - 3 * BEAT) / 0.25));
-  if (qa > 0) g += `<g transform="translate(960,300) scale(${r2(qa)}) rotate(${r2((1 - qa) * -20)})"><circle r="96" fill="#fff"/>${txt(0, 58, '?', 170, { fill: C.ink })}</g>`;
+  // camera on the long line (lit coral), the hero recoils in the foreground
+  const push = prog5(t, S.s4, S.s4 + 0.3, E5.snap);
+  const sc = lerp5(1.0, 1.22, push), px = 1330, py = 720;
+  const cam = (x, y) => [(x - px) * sc + px, (y - py) * sc + py];
+  const morph = prog5(t, MORPH0, A_END + 0.28, E5.inOut);
+  let g = '';
+  if (morph < 1) {
+    g += `<g opacity="${r2(1 - morph)}"><g transform="translate(${px},${py}) scale(${r2(sc)}) translate(${-px},${-py})">${cafeteria(t, false, { r: E5.snap(clamp5((t - S.s4) / 0.12)) })}</g>${fgSilhouettes(t, 1, push * 160)}</g>`;
+  }
+  if (morph > 0) g += `<g opacity="${r2(morph)}">${box(0, 0, 1920, 1080, 0, C.paper)}${box(0, 0, 1920, 1080, 0, '#efe9de', 'opacity=".55"')}</g>`;
+  // the line becomes the tables: lane pieces fly to the plan and grow into tables
+  const laneA = cam(1230, 596), laneB = cam(QR[QR.length - 1].x, QR[QR.length - 1].y);
+  TB.forEach((tb, j) => {
+    const k = E5.snap(clamp5((t - MORPH0 - j * 0.02) / 0.34));
+    if (k <= 0) return;
+    const u = (j + 0.5) / TB.length;
+    const sx = lerp5(laneA[0], laneB[0], u), sy = lerp5(laneA[1], laneB[1], u);
+    const ang = Math.atan2(laneB[1] - laneA[1], laneB[0] - laneA[0]) * 180 / Math.PI;
+    g += `<g transform="translate(${r2(lerp5(sx, tb.x, k))},${r2(lerp5(sy, tb.y, k))}) rotate(${r2(ang * (1 - k))})">${tableArt(tb, k, lerpCol(C.coral, '#d8b48c', k))}</g>`;
+  });
+  // people: the 11 waiting fly from the line to seats; then every other seat fills on 16ths (no free seat left)
+  const fromLine = new Map(QR.slice(1).map((p, i) => [i * 4 + 1, p]));
+  SEATS.forEach((st, i) => {
+    let sp, x, y, a = 1, scl = 1, bag = false;
+    const lp = fromLine.get(i);
+    if (lp) {
+      const k = E5.snap(clamp5((t - MORPH0 - 0.04 - (i / 4) * 0.025) / 0.4));
+      if (k <= 0) return;
+      const [hx, hy] = cam(lp.x, lp.y - 150 * lp.s);
+      sp = lp.sp; x = lerp5(hx, st.x, k); y = lerp5(hy, st.y, k); scl = lerp5(0.8, 1, k); a = Math.min(1, morph * 2.2);
+    } else {
+      const k = E5.back(clamp5((t - A_END - ((i * 7) % 16) * BEAT / 16) / 0.18));
+      if (k <= 0) return;
+      sp = pal(100 + i); x = st.x; y = st.y; scl = k; bag = i % 13 === 6;
+    }
+    g += token(sp, x, y, st.up, scl, a, bag);
+  });
+  // the hero: recoils at the line, then stands in the plan with a tray, looking for a seat that isn't there
+  if (morph < 0.6) {
+    const hop = Math.sin(Math.PI * clamp5((t - S.s4) / 0.2)) * 18;
+    g += `<g opacity="${r2(1 - morph / 0.6)}">${kid(HERO5, { x: 300, y: 1290, s: 1.75, mouth: 'open', gaze: [1, -0.4], brow: 0.8, hop, lean: -4, blink: 0, turn: 0.35 })}</g>`;
+  }
+  if (morph > 0.3) {
+    const wander = Math.sin((t - A_END) * 5.2) * 70;
+    const look = Math.floor((t - A_END) / (BEAT / 2)) % 2 ? 1 : -1;
+    g += `<g opacity="${r2(clamp5((morph - 0.3) / 0.4))}">${kid(HERO5, { x: 960 + wander, y: 1200, s: 0.9, prop: 'tray', arms: { l: [80, -50], r: [80, -50] }, turn: look * 0.7, gaze: [look, -0.2], mouth: 'flat', brow: 0.6, blink: blinkAt(tq, 3) })}</g>`;
+  }
+  // type on the beat
+  if (t < A_END + 0.05) g += slam('줄은?', 600, 330, 230, S.s4, t);
+  else g += slam('자리는?', 960, 290, 210, A_END, t);
   return g;
 }
 
-// ------------------------------------------------------------------ shot 5: Don't Blink beat words
-const WORDS = [['줄 서고', C.ink, '#fff', '12:10'], ['자리 찾고', C.blue, '#fff', '12:25'], ['또 줄 서고', C.ink, C.amber, '12:40'], ['시간 끝.', C.coral, '#fff', '12:55']];
+// ------------------------------------------------------------------ shot 5 (v3): beat words, each with its own picture
+const WORDS = [['줄 서고', C.ink, '#fff', '12:10'], ['자리 없고', C.blue, '#fff', '12:25'], ['식판 들고', C.ink, C.amber, '12:40'], ['시간 끝.', C.coral, '#fff', '12:55']];
+function vignette(i, lt, fg) {
+  let g = '';
+  if (i === 0) for (let k = 0; k < 14; k++) {          // a line that never moves up
+    const x = 120 + k * 130 - (lt / BEAT) * 30;
+    g += `<circle cx="${r2(x)}" cy="930" r="34" fill="${fg}"/><circle cx="${r2(x)}" cy="868" r="24" fill="${fg}"/>`;
+  }
+  if (i === 1) TB.forEach((tb) => {                     // every table full
+    g += `<rect x="${tb.x - tb.w / 2}" y="${tb.y - tb.h / 2}" width="${tb.w}" height="${tb.h}" rx="18" fill="${fg}"/>`;
+    for (const [sx, sy] of tb.seats) g += `<circle cx="${sx}" cy="${sy}" r="24" fill="${fg}"/>`;
+  });
+  if (i === 2) {                                        // a tray zigzagging between tables
+    const pts = [[160, 900], [520, 640], [820, 880], [1120, 620], [1440, 860], [1760, 600]];
+    const u = clamp5(lt / BEAT);
+    g += `<path d="M${pts.map((q) => q.join(' ')).join(' L')}" stroke="${fg}" stroke-width="8" stroke-dasharray="4 22" stroke-linecap="round" fill="none"/>`;
+    const seg = Math.min(4, Math.floor(u * 5)), kk = u * 5 - seg;
+    const x = lerp5(pts[seg][0], pts[seg + 1][0], kk), y = lerp5(pts[seg][1], pts[seg + 1][1], kk);
+    g += `<rect x="${r2(x - 70)}" y="${r2(y - 22)}" width="140" height="44" rx="12" fill="${fg}"/>`;
+  }
+  return `<g opacity=".22">${g}</g>`;
+}
 function shot5(t) {
   const i = Math.min(3, Math.floor((t - S.s5) / BEAT));
   const [w, bg, fg, clk] = WORDS[i];
   const lt = t - S.s5 - i * BEAT;
   const pop = E5.snap(clamp5(lt / 0.1));
-  let g = box(0, 0, 1920, 1080, 0, bg);
+  let g = box(0, 0, 1920, 1080, 0, bg) + vignette(i, lt, fg);
   g += `<g transform="translate(960,600) scale(${r2(1.12 - 0.12 * pop)})">${txt(0, 0, w, 230, { fill: fg })}</g>`;
-  // the lunch hour drains: pie clock
   const left = [50, 35, 20, 5][i] - lt / BEAT * 15;
   const a = (Math.max(0, left) / 60) * Math.PI * 2;
   const cx = 960, cy = 820, R = 70;
-  g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${fg}" stroke-width="10" opacity=".9"/>`;
-  if (a > 0.01) g += `<path d="M${cx} ${cy} L${cx} ${cy - R + 14} A${R - 14} ${R - 14} 0 ${a > Math.PI ? 1 : 0} 1 ${r2(cx + Math.sin(a) * (R - 14))} ${r2(cy - Math.cos(a) * (R - 14))}Z" fill="${fg}"/>`;
-  g += txt(cx + 150, cy + 18, clk, 52, { fill: fg, w: 700, anchor: 'start' });
+  if (i === 3) {
+    g += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${fg}" stroke-width="10" opacity=".9"/>`;
+    if (a > 0.01) g += `<path d="M${cx} ${cy} L${cx} ${cy - R + 14} A${R - 14} ${R - 14} 0 ${a > Math.PI ? 1 : 0} 1 ${r2(cx + Math.sin(a) * (R - 14))} ${r2(cy - Math.cos(a) * (R - 14))}Z" fill="${fg}"/>`;
+  }
+  g += txt(cx, 120, clk, 52, { fill: fg, w: 700 });
   return g;
 }
 

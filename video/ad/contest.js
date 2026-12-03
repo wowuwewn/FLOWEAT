@@ -1,7 +1,7 @@
 // FLOWEAT V5 — contest cut (86.40 s). One student's lunch: problem → discovery → looks at the app and decides →
 // walks the chosen way → how the app knows (AI on separate test videos) → kiosk → ticket QR → order status →
 // store call → ready → lunch with a friend → brand.
-// Final structure, script and checks: docs/FINAL.md; fact rules: docs/PRODUCT_CLAIMS.md. Loaded after char.js, op.js and film5.js and reuses their
+// Fact rules: docs/PRODUCT_CLAIMS.md. Loaded after char.js, op.js and film5.js and reuses their
 // scenes and helpers; film5.js / the v5 film are unchanged by this file (it only sets default-off flags).
 /* global kid, HERO5, FRIEND5, pal, E5, clamp5, lerp5, prog5, BEAT, BAR, Q12, r2, C, box, blinkAt, cafeteria, QL, QR,
    slam, panel, panels, pending, toScreen, keys, seq, pulse, drift, PHONE, KIOSK, VID, SIGQ, SIGT, CAP, T, T5, stat,

@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
  * map gestures, the 3D preview (WebGL), the QR camera, video + in-browser AI, notifications and the
  * iPhone viewport/safe-area setup. Runs in both projects (see playwright.config.ts).
  * Playwright's WebKit on Linux is the Safari ENGINE, not iOS Safari: no real multi-touch, no camera,
- * no iOS toolbars. What it cannot prove is listed in docs/qa/webkit.md.
+ * no iOS toolbars.
  */
 test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
 

@@ -30,3 +30,4 @@ next-env.d.ts
 /video/ad/out/
 /video/ad/**/__pycache__/
 __pycache__/
+/*.mp4

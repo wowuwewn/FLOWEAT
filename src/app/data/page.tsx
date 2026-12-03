@@ -61,7 +61,6 @@ export default function DataPage() {
           <li>docs/evidence/field-2026-11-25/ — 현장 자료 반영 기록</li>
           <li>docs/evidence/open-questions.md — 미확인 사항</li>
           <li>docs/ai/ — 영상 AI·예측 검증</li>
-          <li>docs/design/reference-review-v3.md — 디자인 근거</li>
         </ul>
       </Section>
     </main>

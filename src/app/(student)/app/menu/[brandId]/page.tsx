@@ -23,7 +23,12 @@ export default function BrandPage({ params }: { params: Promise<{ brandId: strin
   // "?rate=<menuId>" (from a ready order or the guided demo) opens that menu straight to the form
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("rate");
-    if (id && menusOf(brandId).some((m) => m.id === id)) setSheet({ id, write: true });
+    if (id && menusOf(brandId).some((m) => m.id === id)) {
+      setSheet({ id, write: true });
+      const u = new URL(window.location.href);
+      u.searchParams.delete("rate");
+      history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+    }
   }, [brandId]);
   const items = useMemo(() => menusOf(brandId), [brandId]);
   const mains = useMemo(() => {
@@ -68,7 +73,7 @@ export default function BrandPage({ params }: { params: Promise<{ brandId: strin
                 role="radio"
                 aria-checked={sort === id}
                 onClick={() => setSort(id)}
-                className={`h-8 rounded-full px-3 text-[13px] font-semibold ${sort === id ? "bg-ink text-white" : "bg-floor text-ink-2"}`}
+                className={`relative h-8 rounded-full px-3 text-[13px] font-semibold after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] ${sort === id ? "bg-ink text-white" : "bg-floor text-ink-2"}`}
               >
                 {label}
               </button>

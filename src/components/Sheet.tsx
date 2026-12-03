@@ -50,7 +50,7 @@ export function Sheet({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center lg:justify-end">
           <motion.div
             className="absolute inset-0 bg-[rgba(10,20,40,.38)]"
             initial={{ opacity: 0 }}
@@ -64,7 +64,7 @@ export function Sheet({
             aria-modal="true"
             aria-labelledby={labelId}
             tabIndex={-1}
-            className="relative w-full max-w-[480px] rounded-t-[var(--radius-sheet)] bg-surface px-5 pt-3 pb-[max(env(safe-area-inset-bottom),20px)] shadow-[0_-8px_30px_rgba(10,20,40,.12)] outline-none"
+            className="relative w-full max-w-[480px] rounded-t-[var(--radius-sheet)] lg:w-[460px] lg:max-w-none bg-surface px-5 pt-3 pb-[max(env(safe-area-inset-bottom),20px)] shadow-[0_-8px_30px_rgba(10,20,40,.12)] outline-none"
             initial={reduce ? { opacity: 0 } : { y: "100%" }}
             animate={reduce ? { opacity: 1 } : { y: 0 }}
             exit={reduce ? { opacity: 0 } : { y: "100%" }}

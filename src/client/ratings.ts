@@ -28,7 +28,9 @@ export function ratings(): Rating[] {
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     // keep only well-formed entries, one per menu (a hand-edited or old value never breaks the page)
     value = (Array.isArray(parsed) ? parsed : []).reduce<Rating[]>((acc, x) => {
-      const r = x && typeof x === "object" ? normalizeRating(String((x as Rating).menuId ?? ""), Number((x as Rating).stars), String((x as Rating).text ?? ""), Number((x as Rating).at) || 0) : null;
+      const o = x as Partial<Rating> | null;
+      const ok = !!o && typeof o === "object" && typeof o.menuId === "string" && Number.isInteger(o.stars) && (o.text === undefined || typeof o.text === "string");
+      const r = ok ? normalizeRating(o.menuId!, o.stars!, o.text ?? "", Number(o.at) || 0) : null;
       return r && !acc.some((y) => y.menuId === r.menuId) ? [...acc, r] : acc;
     }, []);
   } catch {

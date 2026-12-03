@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { deleteRating, rateMenu, useRatings } from "@/client/ratings";
 import { getBrand, type Menu } from "@/core/catalog";
 import { avgText, MAX_REVIEW, recentReviews, summarize } from "@/core/ratings";
@@ -30,11 +30,19 @@ export function RatingInline({ menuId }: { menuId: string }) {
 
 /** Five big stars to tap (44px targets); arrow keys move like any radio group. */
 function StarPicker({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (to: number) => {
+    onChange(to);
+    refs.current[to - 1]?.focus();
+  };
   return (
     <div className="flex gap-1" role="radiogroup" aria-label="별점">
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
+          ref={(el) => {
+            refs.current[n - 1] = el;
+          }}
           type="button"
           role="radio"
           aria-checked={value === n}
@@ -42,8 +50,15 @@ function StarPicker({ value, onChange }: { value: number; onChange: (n: number) 
           tabIndex={value === n || (value === 0 && n === 1) ? 0 : -1}
           onClick={() => onChange(n)}
           onKeyDown={(e) => {
-            if (e.key === "ArrowRight" || e.key === "ArrowUp") onChange(Math.min(5, (value || 0) + 1));
-            if (e.key === "ArrowLeft" || e.key === "ArrowDown") onChange(Math.max(1, (value || 2) - 1));
+            // like any radio group: arrows move from the focused star and focus follows the choice
+            if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+              e.preventDefault();
+              move(Math.min(5, n + 1));
+            }
+            if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+              e.preventDefault();
+              move(Math.max(1, n - 1));
+            }
           }}
           className="grid size-11 place-items-center rounded-full active:scale-95"
         >
@@ -153,7 +168,12 @@ export function MenuSheet({ menu, prep, open, onClose, startWriting = false }: {
             <input
               id={textId}
               value={text}
-              onChange={(e) => setText(Array.from(e.target.value).slice(0, MAX_REVIEW).join(""))}
+              onChange={(e) => {
+                const next = Array.from(e.target.value);
+                // a full line takes no more typing (a paste is cut to the limit instead)
+                if (next.length > MAX_REVIEW && Array.from(text).length >= MAX_REVIEW) return;
+                setText(next.slice(0, MAX_REVIEW).join(""));
+              }}
               placeholder="한 줄 후기 (선택)"
               autoComplete="off"
               className="t-body mt-2 h-12 w-full rounded-[var(--radius-tile)] bg-floor px-3.5 outline-none focus:ring-2 focus:ring-blue"

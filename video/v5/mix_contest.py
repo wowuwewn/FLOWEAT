@@ -39,9 +39,9 @@ VO = [   # film time (contest cut). Opening clips from assets/vo, the rest from 
     (f'{open_dir}/{voice}_o4.wav', 14.00, '가기 전에, 보면 되잖아?'),
     (f'{full_dir}/{voice}_D03b.wav', 15.44, 'FLOWEAT!'),
     (f'{full_dir}/{voice}_S07.wav', 17.50, '어디 보자.'),
-    (f'{full_dir}/{voice}_S08.wav', 19.35, '늘 가던 정문 쪽은, 11명.'),
-    (f'{full_dir}/{voice}_S09.wav', 21.30, '왼쪽 가운데는… 4명?'),
-    (f'{full_dir}/{voice}_S10.wav', 23.15, '그럼, 가운데로 가자.'),
+    (f'{full_dir}/{voice}_S08r.wav', 19.35, '늘 가던 오른쪽 정문 쪽은, 11명.'),
+    (f'{full_dir}/{voice}_S09.wav', 21.62, '왼쪽 가운데는… 4명?'),
+    (f'{full_dir}/{voice}_S10.wav', 23.40, '그럼, 가운데로 가자.'),
     (f'{full_dir}/{voice}_S11c.wav', 25.10, '4인 테이블, 13개가 비어 보이네.'),
     (f'{full_dir}/{voice}_S12.wav', 27.40, '둘이면 충분하지.'),
     (f'{full_dir}/{voice}_S13.wav', 28.95, '좋아, 가자.'),
@@ -192,7 +192,7 @@ for i in range(3): placef(X.swipe(0.16), 48.12 + i * BEAT)
 placef(X.hit(0.45), 49.44)                                                                                                       # 애매하면 안 센다
 placef(X.whoosh(0.8, True, 0.24, 500, 8000), 50.22); placef(X.click(2400, 0.16), 51.02); placef(X.tok(760, 0.3), 51.12)         # tables → app zone
 placef(X.pop(800, 0.26), 52.04); placef(X.whoosh(0.3, True, 0.35, 300, 7000), 53.46); placef(X.thump(0.45), 53.76)              # back in line → kiosk
-placef(X.pop(900, 0.28), 63.50)                                                                                                  # 주문은 키오스크, 확인은 내 폰
+placef(X.pop(900, 0.28), 63.50); placef(X.pop(700, 0.26), 69.20)                                                                                                  # 주문은 키오스크, 확인은 내 폰
 placef(X.boing(560, 0.26), 71.28)                                                                                                # his reaction
 placef(X.whoosh(0.35, False, 0.24), 72.96)
 for i in range(5): placef(X.tok(230 + 20 * (i % 2), 0.16), 73.56 + i * BEAT / 2)                                               # carrying the tray

@@ -74,7 +74,7 @@ const HOME = `${CAP}home_top.png`, L2C = [32, 466, 157, 80], R1C = [201, 552, 15
 function nPhoneOpen(lt) {                       // T2: logo tile → app icon → his phone → POV
   const tq = Q12(lt + 200);
   let back = stairsBG(true), front = '', html = '';
-  const k = prog5(lt, 2 * BEAT, 2 * BEAT + 0.42, E5.expo);
+  const k = prog5(lt, BEAT, BEAT + 0.42, E5.expo);
   back += kid(FRIEND5, { x: 270, y: 1250, s: 2.1, turn: 0.6, gaze: [1, 0.3], mouth: 'smile', blink: blinkAt(tq, 11) });
   back += kid(HERO5, { x: 640, y: 1210, s: 2.5, turn: 0.5, gaze: lt > BEAT ? [0.85, 0.6] : [0.2, -0.4], mouth: 'smile', arms: { l: [-8, 12], r: [70, 80] }, prop: 'phone', phoneGlow: lt > BEAT ? C.blue : undefined, blink: blinkAt(tq, 3) });
   const f = prog5(lt, 0, BEAT, E5.in);          // the logo tile drops into the hand
@@ -84,7 +84,7 @@ function nPhoneOpen(lt) {                       // T2: logo tile → app icon �
     const R = from.map((v, i) => lerp5(v, POV[i], k));
     const p = povPhone('pov', HOME, [0, 0, 390, 536], R, clamp5(k * 3));
     back += `<rect width="1920" height="1080" fill="${C.paper}" opacity="${r2(0.5 * k)}"/>` + p.back;
-    front += p.front + srcLabel(R[0], R[1] - 34, '실제 FLOWEAT 앱', '프로토타입 · 예시 데이터', { a: prog5(k, 0.8, 1) });
+    front += p.front + srcLabel(64, 80, '실제 FLOWEAT 앱', '프로토타입 · 예시 데이터', { a: prog5(k, 0.8, 1) });
   }
   return { back, front, html };
 }
@@ -93,12 +93,12 @@ function nPov11(lt) {                           // the line he always takes: 정
   const fy = keys(lt, [[0, 0], [0.42, 300]], E5.inOut);
   const p = povPhone('pov', HOME, [0, fy, 390, 536], POV);
   back += p.back;
-  front += p.front + srcLabel(POV[0], POV[1] - 34, '실제 FLOWEAT 앱', '프로토타입 · 예시 데이터');
+  front += p.front + srcLabel(64, 80, '실제 FLOWEAT 앱', '프로토타입 · 예시 데이터');
   const a1 = prog5(lt, BEAT, BEAT + 0.2);
   if (a1 > 0) front += hlRect(capRect(p.P, R1C), C.coral, { a: a1, dash: false });
   const la = prog5(lt, 1.5 * BEAT, 1.5 * BEAT + 0.24, E5.snap);
   front += lift('lift', HOME, R1C, [70, 330, 420, 214], C.coral, la);
-  front += stat(70, 640, '늘 가던 정문 쪽', '대기 11명', '5–9분', C.coral, prog5(lt, 2 * BEAT, 2 * BEAT + 0.3), 120);
+  front += stat(70, 640, '늘 가던 오른쪽 정문 쪽', '대기 11명', '5–9분', C.coral, prog5(lt, 2 * BEAT, 2 * BEAT + 0.3), 120);
   return { back, front, html };
 }
 function decisionScene(lt, phase) {             // SF1 composition: friend + hero waist-up, the real app in his phone
@@ -138,7 +138,7 @@ function nSeats(lt) {                           // seats in the same app: scroll
   if (lt >= 0.96) { src = `${CAP}home_seats.png`; focus = keys(lt, [[0.96, [0, 0, 390, 536]], [1.3, [0, 20, 390, 536]]], E5.inOut); }
   const p = povPhone('pov', src, focus, POV);
   back += p.back;
-  front += p.front + srcLabel(POV[0], POV[1] - 34, '실제 FLOWEAT 앱', '예시 데이터 · 좌석은 추정치');
+  front += p.front + srcLabel(64, 80, '실제 FLOWEAT 앱', '예시 데이터 · 좌석은 추정치');
   if (lt >= 1.3) {
     const a = prog5(lt, 1.44, 1.64);
     front += hlRect(capRect(p.P, [24, 128, 166, 104]), '#11845b', { a, bw: 7 });
@@ -159,7 +159,7 @@ function nWalk(lt) {                            // "알고 움직이면." — ph
   back += kid(FRIEND5, { x: fx, y: fy, s: 1.15, run: walking ? (tq * 1.4 + 0.5) % 1 : null, turn: 0.5, gaze: [1, -0.2], mouth: 'smile', blink: blinkAt(tq, 11) });
   back += kid(HERO5, { x: hx, y: hy, s: 1.2, run: walking ? (tq * 1.4) % 1 : null, turn: 0.5, gaze: lt < 0.96 ? [0.3, 0.7] : [1, -0.2], mouth: 'grin', prop: lt < 0.96 ? 'phone' : undefined, phoneGlow: lt < 0.96 ? C.blue : undefined, blink: blinkAt(tq, 3) });
   const sk = E5.snap(clamp5(lt / 0.2));
-  front += `<g transform="translate(960,${r2(300 + (1 - sk) * 40)})" opacity="${r2(sk)}">${T5(0, 0, '알고 움직이면.', 150, { anchor: 'middle', w: 900, fill: C.blue })}</g>`;
+  front += `<g transform="translate(1880,${r2(980 + (1 - sk) * 40)})" opacity="${r2(sk)}">${T5(0, 0, '알고 움직이면.', 118, { anchor: 'end', w: 900, fill: C.blue })}</g>`;   // lower right: clear of the climb
   return { back, front, html };
 }
 // ------------------------------------------------------------------ act 2 · the same hall, a different reaction (32.64–40.32)
@@ -223,7 +223,7 @@ function nHow(lt, t) {                          // "근데… 이건 어떻게 �
 const VR = [86, 196, 1000, 561];
 function nConcept(lt) {                          // T4: video · AI · app icons → the video icon becomes the viewfinder
   let back = box(0, 0, 1920, 1080, 0, C.paper), front = '', html = '';
-  front += T5(960, 230, 'AI 영상 분석', 84, { anchor: 'middle', w: 900, op: prog5(lt, 0, 0.2) });
+  front += T5(960, 230, 'AI 영상 분석', 84, { anchor: 'middle', w: 900, op: prog5(lt, 0, 0.2) * (1 - prog5(lt, 3 * BEAT - 0.12, 3 * BEAT + 0.1)) });
   const ICON = [[560, 440, 220, 150], [850, 440, 220, 150], [1140, 440, 220, 150]];
   const k = prog5(lt, 3 * BEAT, 3 * BEAT + 0.4, E5.inOut);
   ICON.forEach(([x, y, w, h], i) => {
@@ -249,7 +249,7 @@ function nConcept(lt) {                          // T4: video · AI · app icons
   return { back, front, html };
 }
 function vidFrame(dir, fi, a = 1) {
-  return panel('vid', { ...VID, src: `${CAP}${dir}/v${String(Math.max(0, Math.min(120, fi))).padStart(3, '0')}.png`, focus: dir === 'ops_queue' ? [180, 60, 520, 292] : [40, 40, 700, 393], rect: VR, clip: true, clipR: 18, alpha: a, z: 2 });
+  return panel('vid', { ...VID, src: `${CAP}${dir}/v${String(Math.max(0, Math.min(120, fi))).padStart(3, '0')}.png`, focus: dir === 'ops_queue' ? [180, 60, 520, 292] : [40, 0, 640, 360], rect: VR, clip: true, clipR: 18, alpha: a, z: 2 });
 }
 function nTestQueue(lt) {                        // the synthetic queue test video: only people standing in line are counted
   let back = box(0, 0, 1920, 1080, 0, '#eef1f7'), front = '', html = '';
@@ -271,7 +271,7 @@ function nToApp(lt) {                            // T5: the count leaves the vid
   front += srcLabel(VR[0] - 24, VR[1] - 52, '테스트 영상 AI 분석', '합성 영상 · 학교 CCTV 아님');
   const AR = [1240, 330, 600, 345];
   const A = panel('app', { ...PHONE, src: `${CAP}vis_L3.png`, focus: [20, 368, 181, 104], rect: AR, clip: true, clipR: 26, z: 3 });
-  front += srcLabel(AR[0], AR[1] - 22, '앱 화면', '테스트 영상 결과 연결 시');
+  front += srcLabel(AR[0], AR[1] + AR[3] + 44, '앱 화면', '테스트 영상 결과 연결 시');
   const [px, py] = toScreen(P, 560, 146), [ex, ey] = toScreen(A, 110, 420);
   const ring = prog5(lt, 0, 0.18, E5.snap);
   front += `<rect x="${r2(px - 86)}" y="${r2(py - 30)}" width="172" height="60" rx="30" fill="none" stroke="${C.blue}" stroke-width="6" opacity="${r2(ring)}"/>`;
@@ -284,7 +284,7 @@ function nToApp(lt) {                            // T5: the count leaves the vid
   }
   const land = prog5(lt, 2.5 * BEAT, 2.5 * BEAT + 0.2, E5.snap);
   if (land > 0) front += hlRect(capRect(A, [32, 380, 157, 80]), C.blue, { bw: 7, a: land });
-  front += `<g opacity="${r2(prog5(lt, 2.6 * BEAT, 2.6 * BEAT + 0.24))}">${T5(86, 900, '대기 3명', 84, { w: 900 })}${T5(470, 900, '→ 1–4분', 84, { w: 900, fill: C.blue })}</g>`;
+  front += `<g opacity="${r2(prog5(lt, 0.3, 0.54))}">${T5(86, 880, '테스트 영상의 안쪽(L3) 줄', 34, { w: 700, fill: C.ink2 })}${T5(86, 970, '대기 3명', 84, { w: 900 })}${T5(470, 970, '→ 1–4분', 84, { w: 900, fill: C.blue })}</g>`;
   return { back, front, html };
 }
 function nTestTables(lt) {                       // a different public test video: tables judged
@@ -322,11 +322,15 @@ function nZones(lt) {                             // the app's seat zone: 4 tabl
   const P = panel('app', { ...PHONE, src: `${CAP}vis_zones.png`, focus: [-2, 330, 394, 236], rect: R, clip: true, clipR: 30, z: 2, alpha: prog5(lt, 0, 0.2) });
   front += srcLabel(P.tx + (-2) * P.k, P.ty + 330 * P.k - 22, '앱 화면', '영상 기반 테이블 4개 · 나머지는 예시 데이터');
   const u = E5.inOut(prog5(lt, 0.3, 1.1, E5.lin));
-  const [ex, ey] = toScreen(P, 333, 410);
+  const [ex, ey] = toScreen(P, 333, 404);
   if (u > 0 && u < 1) front += pill(lerp5(1700, ex, u), lerp5(900, ey, u) - Math.sin(Math.PI * u) * 160, 30, '테이블 4개 판정', C.amber, 1.2);
   const land = prog5(lt, 1.1, 1.3, E5.snap);
-  if (land > 0) front += hlRect(capRect(P, [290, 398, 86, 25]), C.blue, { bw: 6, a: land, r: 10 });
-  front += `<g opacity="${r2(prog5(lt, 1.2, 1.44))}">${T5(1290, 520, '테이블 4개', 72, { w: 900 })}${T5(1290, 610, '→ 앱 반영', 72, { w: 900, fill: C.blue })}</g>`;
+  if (land > 0) {
+    front += hlRect(capRect(P, [290, 398, 86, 25]), C.blue, { bw: 6, a: land, r: 10 });
+    const g = capRect(P, [20, 430, 170, 38], 8);
+    front += hlRect(g, '#8a919c', { bw: 5, a: land, dash: true, r: 12 }) + srcLabel(1290, 730, '점선 안 초록 4칸', '영상 밖 예시 데이터(시뮬레이션)', { a: land, dot: '#8a919c' });
+  }
+  front += `<g opacity="${r2(prog5(lt, 1.2, 1.44))}">${T5(1290, 470, '영상 속 테이블 4개', 56, { w: 900 })}${T5(1290, 550, '사용 중 3 · 판단 어려움 1', 40, { w: 800, fill: C.ink2 })}${T5(1290, 640, '→ 앱에 반영', 64, { w: 900, fill: C.blue })}</g>`;
   return { back, front, html };
 }
 function nBackInLine(lt, t) {                    // back to him: "그 결과가, 앱으로 들어와." — the line moves, it's his turn
@@ -380,11 +384,13 @@ function nEndCard(lt) {                           // brand + one honest card (fa
   front += `<g transform="translate(960,300)"><rect x="-90" y="-90" width="180" height="180" rx="46" fill="#fff"/><image href="floweat.svg" x="-66" y="-66" width="132" height="132"/></g>`;
   front += T5(960, 500, 'FLOWEAT', 120, { anchor: 'middle', fill: '#fff', w: 900, ls: -2 });
   front += T5(960, 590, '가기 전에, 알 수 있도록.', 54, { anchor: 'middle', fill: '#fff', w: 800 });
+  const ga = E5.back(clamp5((lt - 0.2) / 0.3));
+  if (ga > 0) front += `<g transform="translate(960,690) scale(${r2(ga)})">${box(-560, -48, 1120, 80, 40, '#fff')}${T5(0, 8, '생성형 AI(Claude) × 바이브코딩으로 만든 실제 작동 웹앱', 36, { anchor: 'middle', fill: C.blue, w: 900 })}</g>`;
   const L = ['FLOWEAT 프로토타입 · 앱의 대기·좌석 수치는 점심 피크 시뮬레이션(예시) 데이터, 자리는 추정치',
     'AI 분석은 별도 테스트 영상(합성 영상 · Intel IoT DevKit 공개 영상, CC BY 4.0)의 실제 추론 · 학교 CCTV·POS 연동 전 단계',
-    '생성형 AI(Claude)와 바이브코딩으로 개발한 실제 작동 웹앱 · 주문 연결은 시연용 QR · 호출은 앱을 열어 둔 화면에 표시',
+    '단국대 죽전캠퍼스 혜당관 1층 1947 COMMONS 대상 학생 팀 시제품 · 주문 연결은 시연용 QR · 호출은 앱을 열어 둔 화면에 표시',
     '음악 “Disco Ain’t Old School” Michael Ramir C. (Mixkit) · 내레이션 AI 합성 음성(Supertonic 3, Supertone)'];
-  L.forEach((s, i) => { front += T5(960, 760 + i * 52, s, 26, { anchor: 'middle', fill: i === 2 ? '#ffffff' : '#dfe6ff', w: i === 2 ? 700 : 600, op: prog5(lt, 0.1 + i * 0.12, 0.3 + i * 0.12) }); });
+  L.forEach((s, i) => { front += T5(960, 800 + i * 50, s, 26, { anchor: 'middle', fill: i === 2 ? '#ffffff' : '#dfe6ff', w: i === 2 ? 700 : 600, op: prog5(lt, 0.1 + i * 0.12, 0.3 + i * 0.12) }); });
   const ring = 0.5 + 0.5 * Math.sin(lt * Math.PI * 0.5);
   back += `<circle cx="960" cy="300" r="${r2(150 + 20 * ring)}" fill="none" stroke="#fff" stroke-opacity="${r2(0.12 + 0.06 * ring)}" stroke-width="4"/>`;
   return { back, front, html: '' };
@@ -410,15 +416,17 @@ function srcRender(t) {
 }
 // labels for reused v5 scenes (their own chips are dropped; wording from SCRIPT_CONTEST §3 / PRODUCT_CLAIMS)
 const LABELS = [[34.56, 36.48, '일러스트', '앱 수치는 예시', true], [53.76, 61.44, '모의 키오스크', '모의 결제 · 시연용 QR', false],
-  [61.44, 65.28, '실제 FLOWEAT 앱', '시연용 QR로 주문 연결', false], [65.28, 67.20, '호출 모니터(모의)', '데모 화면 · 다른 매장 번호', true],
+  [61.44, 65.28, '실제 FLOWEAT 앱', '시연용 QR로 주문 연결', false], [65.28, 67.20, '호출 모니터(모의)', '데모 화면', true],
   [69.12, 72.96, '실제 FLOWEAT 앱', '앱을 열어 둔 동안 화면에 표시 · 푸시 알림 아님', true]];
 // big words over reused scenes
 function overlay(tf) {
   let g = '';
+  if (tf >= 3.84 && tf < 5.76) { const a = prog5(tf, 3.9, 4.1) * (1 - prog5(tf, 5.56, 5.76)); g += `<g opacity="${r2(a)}">${box(48, 980, 760, 64, 32, '#fff', 'opacity=".94"')}<circle cx="80" cy="1012" r="8" fill="${C.blue}"/>${T5(100, 1022, '단국대 죽전캠퍼스 · 혜당관 1층 1947 COMMONS', 28, { w: 800 })}</g>`; }
+  if (tf >= 69.12 && tf < 70.08) { const k = E5.back(clamp5((tf - 69.2) / 0.2)); if (k > 0) g += `<g transform="translate(960,200) scale(${r2(k)})">${box(-420, -70, 840, 110, 55, C.ink)}${T5(0, 8, '매장이 154번을 부르면', 56, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`; }
   if (tf >= 9.60 && tf < 13.44) g += T5(960, 330, '모르고 가면,', 46, { anchor: 'middle', fill: '#c9cfdc', w: 800, op: prog5(tf, 9.6, 9.8) });
   if (tf >= 63.36 && tf < 65.28) { const k = E5.back(clamp5((tf - 63.5) / 0.24)); if (k > 0) g += `<g transform="translate(60,1000) scale(${r2(k)})">${box(-10, -66, 980, 92, 46, C.ink)}${T5(30, 0, '주문은 키오스크,', 46, { fill: '#fff', w: 900 })}${T5(450, 0, '확인은 내 폰', 46, { fill: C.amber, w: 900 })}</g>`; }
   if (tf >= 71.04 && tf < 72.96) { const k = E5.back(clamp5((tf - 71.28) / 0.24)); if (k > 0) g += `<g transform="translate(1660,1080) scale(${r2(k)})">${kid(HERO5, { x: 0, y: 40 - 16 * pulse(tf, 71.04), s: 1.1, turn: -0.4, gaze: [-0.5, -0.5], mouth: 'grin', happy: true, arms: { r: [160, 20] } })}</g>`; }
-  for (const [a, b, k, d, plate] of LABELS) if (tf >= a && tf < b) g += srcLabel(64, 80, k, d, { plate, a: prog5(tf, a + 0.06, a + 0.26) });
+  for (const [a, b, k, d, plate, lx] of LABELS) if (tf >= a && tf < b) g += srcLabel(lx ?? 64, 80, k, d, { plate, a: prog5(tf, a + 0.06, a + 0.26) });
   return g;
 }
 

@@ -49,12 +49,13 @@ VO = [   # film time (contest cut). Opening clips from assets/vo, the rest from 
     (f'{full_dir}/{voice}_S15.wav', 34.70, '우린, 이쪽.'),
     (f'{full_dir}/{voice}_S16.wav', 36.60, '앞에 4명.'),
     (f'{full_dir}/{voice}_S18.wav', 38.55, '근데… 이건 어떻게 알지?'),
-    (f'{full_dir}/{voice}_S19.wav', 40.45, 'AI가 영상을 보고,'),
-    (f'{full_dir}/{voice}_S20b.wav', 42.40, '줄 서 있는 사람만 세서,'),
-    (f'{full_dir}/{voice}_S21.wav', 44.30, '대기 시간으로 바꾸고,'),
-    (f'{full_dir}/{voice}_S22c.wav', 46.20, '테이블은, 비었는지, 애매한지도.'),
-    (f'{full_dir}/{voice}_S23.wav', 48.30, '애매하면, 빈자리로 안 세.'),
-    (f'{full_dir}/{voice}_S24.wav', 52.00, '그 결과가, 앱으로 들어와.'),
+    (f'{full_dir}/{voice}_C01.wav', 40.45, '카메라가 줄을 보고,'),
+    (f'{full_dir}/{voice}_C02.wav', 41.70, '주문 중인 사람은 빼고,'),
+    (f'{full_dir}/{voice}_C03.wav', 44.20, '대기 4명!'),
+    (f'{full_dir}/{voice}_S22c.wav', 46.10, '테이블은, 비었는지, 애매한지도.'),
+    (f'{full_dir}/{voice}_S23.wav', 48.00, '애매하면, 빈자리로 안 세.'),
+    (f'{full_dir}/{voice}_S24.wav', 50.05, '그 결과가, 앱으로 들어와.'),
+    (f'{full_dir}/{voice}_C04.wav', 51.95, '그래서, 가기 전에 알 수 있다.'),
     (f'{full_dir}/{voice}_K01.wav', 53.90, '주문은 평소처럼, 키오스크에서.'),
     (f'{full_dir}/{voice}_K02.wav', 58.70, '번호표는 154번.'),
     (f'{full_dir}/{voice}_S27b.wav', 60.05, '번호표 QR 찍으면,'),
@@ -182,16 +183,24 @@ placef(X.click(2600, 0.16), 34.08); placef(X.pop(560, 0.3), 34.10)              
 placef(X.click(1500, 0.16), 36.72)
 for i in range(1, 5): placef(X.tok(600 + 120 * i, 0.36), 36.72 + i * BEAT / 2)                                                  # 1 2 3 4
 placef(X.whoosh(0.5, False, 0.25), 38.88); placef(X.pop(700, 0.3), 39.12)                                                       # 어떻게 알았을까?
-for i in range(3): placef(X.pop(700 + 160 * i, 0.3), 40.32 + i * BEAT)                                                          # video · AI · app
-placef(X.whoosh(0.4, True, 0.3, 300, 8000), 41.76); placef(X.thump(0.5), 42.24)                                                # viewfinder → test video
-placef(X.click(2400, 0.14), 42.72); placef(X.tok(760, 0.3), 43.20)
-placef(X.click(2600, 0.14), 44.16); placef(X.whoosh(0.7, True, 0.28, 500, 9000), 44.64); placef(X.pop(980, 0.3), 45.36); placef(X.tok(880, 0.3), 45.40)  # count → app
-placef(X.thump(0.5), 46.08)
-for i in range(3): placef(X.tok(560 + 120 * i, 0.34), 46.32 + i * BEAT)                                                         # judged states
-for i in range(3): placef(X.swipe(0.16), 48.12 + i * BEAT)
-placef(X.hit(0.45), 49.44)                                                                                                       # 애매하면 안 센다
-placef(X.whoosh(0.8, True, 0.24, 500, 8000), 50.22); placef(X.click(2400, 0.16), 51.02); placef(X.tok(760, 0.3), 51.12)         # tables → app zone
-placef(X.pop(800, 0.26), 52.04); placef(X.whoosh(0.3, True, 0.35, 300, 7000), 53.46); placef(X.thump(0.45), 53.76)              # back in line → kiosk
+# camera AI v2 (40.32–53.76)
+placef(X.whoosh(0.36, False, 0.3, 300, 5000), 40.20); placef(X.thump(0.45), 40.50)                                   # ceiling camera drops in
+placef(X.shimmer(0.16), 40.80); placef(X.whoosh(0.45, True, 0.25, 600, 9000), 40.82)                                 # its view opens onto the line
+placef(X.whoosh(0.4, True, 0.3, 300, 8000), 41.20); placef(X.click(2600, 0.16), 41.44); placef(X.blip(1760, 0.12), 41.44)   # zoom + focus
+placef(X.tok(300, 0.4), 41.76); placef(X.click(1500, 0.16), 41.78)                                                    # ordering: excluded
+for i in range(4): placef(X.tok(640 + 140 * i, 0.46), 42.24 + i * BEAT); placef(X.blip(1320 + 180 * i, 0.12), 42.26 + i * BEAT)   # 1 2 3 4
+placef(X.impact(0.6), 44.16); placef(X.shimmer(0.2), 44.22)                                                           # 대기 4명
+placef(X.whoosh(0.5, True, 0.42, 200, 9000), 45.02)                                                                   # whip to the seats
+for j in range(10): placef(X.pop(520 + 30 * j, 0.1), 45.14 + (j % 5) * 0.06 + (j // 5) * 0.03 + 0.3)                    # tables land top-down
+placef(X.whir(1.4, 0.16), 45.96)
+for c in range(5):
+    for r in range(2): placef(X.tok(520 + 90 * c + 50 * r, 0.32), 45.60 + 0.48 + c * 0.288 + r * 0.07 + 0.15)          # each table flips
+placef(X.whoosh(0.35, True, 0.28), 47.60); placef(X.boing(340, 0.3), 47.94); placef(X.click(1200, 0.2), 47.95)         # '비어 보임?' bounces off
+placef(X.hit(0.42), 48.06)                                                                                              # 빈자리로 안 셈
+placef(X.whoosh(0.4, False, 0.25), 48.48); placef(X.pop(900, 0.28), 48.60)                                              # result
+placef(X.swipe(0.3), 49.92); placef(X.whoosh(0.6, True, 0.28), 50.22); placef(X.whoosh(0.6, True, 0.24), 50.34)      # phone rises, results travel
+placef(X.pop(980, 0.3), 50.84); placef(X.pop(820, 0.28), 50.96); placef(X.click(2400, 0.14), 51.00)                   # they land on the real screen
+placef(X.pop(700, 0.3), 51.86); placef(X.thump(0.45), 53.76)                                                            # 그래서, 가기 전에 알 수 있다 → kiosk
 placef(X.pop(900, 0.28), 63.50); placef(X.pop(700, 0.26), 69.20)                                                                                                  # 주문은 키오스크, 확인은 내 폰
 placef(X.boing(560, 0.26), 71.28)                                                                                                # his reaction
 placef(X.whoosh(0.35, False, 0.24), 72.96)

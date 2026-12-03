@@ -7,7 +7,7 @@
    slam, panel, panels, pending, toScreen, keys, seq, pulse, drift, PHONE, KIOSK, VID, SIGQ, SIGT, CAP, T, T5, stat,
    secApp, secQueueExplain, analysisPanels, secTableExplain, sepCard, secArrive, secKiosk, secQR, tableScene, secCall,
    secReady, secEnd, secWaitCalc, secTableRules, secMonitor, opRender, fgSvg, ui */
-const CSEGS = [[0, 0, 5.76, 1], [5.76, 5.76, 7.68, 0.5], [9.6, 7.68, 9.6, 0.5], [13.44, 9.6, 13.44, 1], [17.28, 200, 201.92, 1], [19.2, 202, 203.92, 1], [21.12, 204, 205.92, 1], [23.04, 206, 207.92, 1], [24.96, 208, 211.84, 1], [28.8, 212, 215.84, 1], [32.64, 216, 217.92, 1], [34.56, 51.84, 53.76, 1], [36.48, 218, 219.92, 1], [38.4, 220, 221.92, 1], [40.32, 222, 223.92, 1], [42.24, 224, 225.92, 1], [44.16, 226, 227.92, 1], [46.08, 228, 229.92, 1], [48.0, 230, 231.92, 1], [49.92, 232, 233.92, 1], [51.84, 234, 235.92, 1], [53.76, 53.76, 57.6, 0.5], [61.44, 57.6, 61.44, 1], [65.28, 130, 133.84, 1], [69.12, 64.32, 65.28, 0.5], [71.04, 65.28, 67.2, 1], [72.96, 236, 237.92, 1], [74.88, 238, 239.92, 1], [76.8, 240, 241.92, 1], [78.72, 71.04, 74.88, 1], [82.56, 242, 245.84, 1]];   // = timing_contest.json segments
+const CSEGS = [[0, 0, 5.76, 1], [5.76, 5.76, 7.68, 0.5], [9.6, 7.68, 9.6, 0.5], [13.44, 9.6, 13.44, 1], [17.28, 200, 201.92, 1], [19.2, 202, 203.92, 1], [21.12, 204, 205.92, 1], [23.04, 206, 207.92, 1], [24.96, 208, 211.84, 1], [28.8, 212, 215.84, 1], [32.64, 216, 217.92, 1], [34.56, 51.84, 53.76, 1], [36.48, 218, 219.92, 1], [38.4, 220, 221.92, 1], [40.32, 250, 259.6, 1], [49.92, 260, 263.84, 1], [53.76, 53.76, 57.6, 0.5], [61.44, 57.6, 61.44, 1], [65.28, 130, 133.84, 1], [69.12, 64.32, 65.28, 0.5], [71.04, 65.28, 67.2, 1], [72.96, 236, 237.92, 1], [74.88, 238, 239.92, 1], [76.8, 240, 241.92, 1], [78.72, 71.04, 74.88, 1], [82.56, 242, 245.84, 1]];   // = timing_contest.json segments
 window.SLOW_RANGES = CSEGS.filter((r) => r[3] < 1).map((r) => [r[1], r[2]]);
 window.END_SLOGAN = '가기 전에, 알 수 있도록.';
 window.NO_END_CREDITS = true;
@@ -396,10 +396,211 @@ function nEndCard(lt) {                           // brand + one honest card (fa
   return { back, front, html: '' };
 }
 
+
+// ------------------------------------------------------------------ camera AI sequence v2 (40.32–53.76): how the camera reads the line and the
+// tables, as an in-world motion graphic (restores and upgrades v5 secQueueExplain / secTableExplain). Example numbers only —
+// one quiet '작동 원리 예시 · 시뮬레이션' label; no test-video footage, no model names. Source time 250–259.6 (A+B), 260–263.84 (C).
+const CAM_ZONE = [384, 448, 690, 760];               // the left-middle line in hall coordinates (as in secQueueExplain)
+function camPeople(map) {                             // screen boxes for QL (0 = ordering)
+  return QL.map((p) => { const [x0, y0] = map(p.x - 36 * p.s, p.y - 304 * p.s), [x1, y1] = map(p.x + 36 * p.s, p.y + 8); return [x0, y0, x1 - x0, y1 - y0]; });
+}
+function cornerBox(r, k, col, sw = 6) {                // recognition box: corners draw in, then the frame fills
+  const [x, y, w, h] = r, L = Math.min(w, h) * 0.32 * clamp5(k * 1.4) + 2;
+  const d = `M${r2(x)} ${r2(y + L)}V${r2(y)}H${r2(x + L)} M${r2(x + w - L)} ${r2(y)}H${r2(x + w)}V${r2(y + L)} M${r2(x + w)} ${r2(y + h - L)}V${r2(y + h)}H${r2(x + w - L)} M${r2(x + L)} ${r2(y + h)}H${r2(x)}V${r2(y + h - L)}`;
+  return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>` + (k > 0.7 ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="10" fill="${col}" opacity="${r2(0.14 * clamp5((k - 0.7) / 0.3))}" stroke="${col}" stroke-width="2" stroke-opacity=".5"/>` : '');
+}
+function odometer(x, y, n, size, col, id) {           // spring-rolling digit (n may be fractional while rolling)
+  let d = '';
+  for (let i = 0; i <= 4; i++) d += T5(0, (i - n) * size * 1.6, String(i), size, { anchor: 'middle', w: 900, fill: col });
+  return `<defs><clipPath id="${id}"><rect x="${x - size * 0.5}" y="${y - size * 0.92}" width="${size}" height="${size * 1.12}"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x},${y})">${d}</g></g>`;
+}
+const spring = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-7 * u) * Math.cos(9 * u));   // overshoot then settle
+const TS2 = ['busy', 'busy', 'free', 'busy', 'unsure', 'busy', 'bag', 'free', 'busy', 'busy'];   // example: 사용 중 7 (가방 1) · 비어 보임 2 · 판단 어려움 1
+const STY = { busy: { col: C.coral, fill: '#ffe6df', label: '사용 중' }, bag: { col: C.coral, fill: '#ffe6df', label: '사용 중' }, free: { col: '#11845b', fill: '#d6f3ea', label: '비어 보임' }, unsure: { col: '#6b7384', fill: '#ffffff', label: '판단 어려움' } };
+function stateIcon(st) {
+  if (st === 'busy') return `<circle cx="0" cy="-16" r="20" fill="${C.coral}"/><path d="M-34 30 Q0 -6 34 30Z" fill="${C.coral}"/>`;
+  if (st === 'bag') return `<rect x="-26" y="-20" width="52" height="44" rx="12" fill="${C.coral}"/><path d="M-12 -20 q12 -20 24 0" stroke="${C.coral}" stroke-width="7" fill="none"/>`;
+  if (st === 'free') return `<path d="M-30 2 L-8 24 L32 -20" stroke="#11845b" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<circle r="34" fill="none" stroke="#6b7384" stroke-width="7" stroke-dasharray="10 8"/>${T5(0, 16, '?', 48, { anchor: 'middle', w: 900, fill: '#6b7384' })}`;
+}
+function tileFace(tb, j, st, showState) {           // a top-down table: real face (people / dishes / bag) or its state face
+  let g = '';
+  if (!showState) {
+    g += `<rect x="-150" y="-128" width="300" height="256" rx="34" fill="#fff" opacity=".9"/>` + tableArt({ w: tb.w, h: tb.h }, 1, '#d8b48c');
+    if (st === 'busy') tb.seats.forEach((s_, si) => { if ((si + j) % 4 !== 3) g += token(pal(200 + j * 4 + si), s_[0] - tb.x, s_[1] - tb.y, si < 2, 1, 1); });
+    if (st === 'bag') g += token(null, tb.seats[0][0] - tb.x, tb.seats[0][1] - tb.y, true, 1.3, 1, true);
+    if (st === 'unsure') g += `<circle cx="-40" cy="-6" r="17" fill="#fff"/><circle cx="-40" cy="-6" r="8" fill="#eef0f3"/><circle cx="22" cy="12" r="14" fill="#fff"/><circle cx="62" cy="-14" r="10" fill="#cfe3f5"/>`;
+    return g;
+  }
+  const S = STY[st];
+  g += `<rect x="-150" y="-128" width="300" height="256" rx="34" fill="${S.fill}" stroke="${S.col}" stroke-width="7" ${st === 'unsure' ? 'stroke-dasharray="18 12"' : ''}/>`;
+  g += `<g opacity=".35">${tableArt({ w: tb.w, h: tb.h }, 1, '#d8b48c')}</g>`;
+  if (st === 'unsure') g += `<circle cx="-40" cy="-6" r="17" fill="#fff"/><circle cx="22" cy="12" r="14" fill="#fff"/><circle cx="62" cy="-14" r="10" fill="#cfe3f5"/>`;
+  g += `<g transform="translate(0,-6)">${stateIcon(st)}</g>`;
+  g += `<g transform="translate(0,100)">${box(-100, -26, 200, 50, 25, S.col === '#6b7384' ? '#6b7384' : S.col)}${T5(0, 10, S.label, 28, { anchor: 'middle', fill: '#fff', w: 800 })}</g>`;
+  return g;
+}
+function nCamAB(lt, t) {
+  const tq = Q12(t);
+  let back = '', front = '';
+  const A_END = 4.80, B0 = 5.28;
+  if (lt < B0) {
+    // ---------- A · the line: camera drops in, its view opens onto the left-middle line, people are counted
+    const zk = prog5(lt, 0.96, 1.44, E5.inOut);
+    const z = lerp5(1.0, 2.05, zk), cx = lerp5(960, 540, zk), cy = lerp5(560, 600, zk);
+    const whip = prog5(lt, A_END, B0, E5.in);
+    const map = (x, y) => [(x - cx) * z + 960 - whip * 2200, (y - cy) * z + 540];
+    back += `<g transform="translate(${r2(960 - whip * 2200)},540) scale(${r2(z)}) translate(${r2(-cx)},${r2(-cy)})">${cafeteria(tq, false, { l: 0.5 * prog5(lt, 0.6, 1.0) })}</g>`;
+    back += `<rect width="1920" height="1080" fill="${C.paper}" opacity="${r2(0.62 * (1 - prog5(lt, 0, 0.3)) + 0.5 * prog5(lt, 1.2, 1.5) * (1 - whip))}"/>`;
+    const zr = (() => { const [a, b] = map(CAM_ZONE[0], CAM_ZONE[1]), [c, d] = map(CAM_ZONE[2], CAM_ZONE[3]); return [a - 24, b - 24, c - a + 48, d - b + 48]; })();
+    // the zoomed line is shown at full strength inside the viewfinder (paper veil outside)
+    if (zk > 0) back += `<g clip-path="url(#vfClip)"><g transform="translate(${r2(960 - whip * 2200)},540) scale(${r2(z)}) translate(${r2(-cx)},${r2(-cy)})">${cafeteria(tq, false, { l: 0.5 })}</g></g><defs><clipPath id="vfClip"><rect x="${r2(zr[0])}" y="${r2(zr[1])}" width="${r2(zr[2])}" height="${r2(zr[3])}" rx="14"/></clipPath></defs>`;
+    // ceiling camera: drops on beat 1, swings toward the line, then rides to the top-right
+    const drop = E5.back(clamp5(lt / 0.36));
+    const camX = lerp5(700, 1250, zk) - whip * 600, camY = lerp5(-160, 150, drop), camR = lerp5(-34, -18, zk);
+    const lens = [camX - 62 * 1.1 * Math.cos(camR * Math.PI / 180), camY - 62 * 1.1 * Math.sin(camR * Math.PI / 180)];
+    const cone = prog5(lt, 0.48, 0.96, E5.out) * (1 - prog5(lt, 1.2, 1.5));
+    if (cone > 0) {
+      const [a, b] = [zr[0], zr[1] + zr[3]], [c, d] = [zr[0] + zr[2], zr[1] + zr[3]];
+      const ax = lerp5(lens[0], a, cone), ay = lerp5(lens[1], b, cone), bx = lerp5(lens[0], c, cone), by = lerp5(lens[1], d, cone);
+      front += `<path d="M${r2(lens[0])} ${r2(lens[1])} L${r2(ax)} ${r2(ay)} L${r2(bx)} ${r2(by)}Z" fill="${C.blue}" opacity=".13"/><path d="M${r2(lens[0])} ${r2(lens[1])} L${r2(ax)} ${r2(ay)} M${r2(lens[0])} ${r2(lens[1])} L${r2(bx)} ${r2(by)}" stroke="${C.blue}" stroke-width="4" stroke-dasharray="10 10" opacity=".7"/>`;
+    }
+    front += `<line x1="${r2(camX + 10)}" y1="0" x2="${r2(camX + 10)}" y2="${r2(camY - 80)}" stroke="#c4cad3" stroke-width="10"/>`;
+    front += camGlyph(camX, camY, 1.1, camR, 1, 0.5 + 0.5 * Math.sin(t * 12));
+    if (zk > 0) {
+      front += brackets(zr, zk, C.blue);
+      const sc = prog5(lt, 1.0, 1.44);
+      if (sc > 0 && sc < 1) front += `<rect x="${r2(zr[0])}" y="${r2(zr[1] + zr[3] * sc - 3)}" width="${r2(zr[2])}" height="6" fill="${C.blue}" opacity=".8"/><rect x="${r2(zr[0])}" y="${r2(zr[1])}" width="${r2(zr[2])}" height="${r2(zr[3] * sc)}" fill="${C.blue}" opacity=".06"/>`;
+      // recognition: the person ordering is excluded, then one box per beat
+      const B = camPeople(map);
+      const ko = E5.snap(clamp5((lt - 1.44) / 0.18));
+      if (ko > 0) {
+        const r = B[0];
+        front += `<rect x="${r2(r[0])}" y="${r2(r[1])}" width="${r2(r[2])}" height="${r2(r[3])}" rx="10" fill="#8a919c" opacity="${r2(0.28 * ko)}" stroke="#8a919c" stroke-width="5" stroke-dasharray="12 8"/>`;
+        front += `<g transform="translate(${r2(r[0] + r[2] / 2)},${r2(r[1] - 34)}) scale(${r2(ko)})">${box(-118, -26, 236, 50, 25, '#8a919c')}<circle cx="-92" cy="-1" r="12" fill="#fff"/><rect x="-99" y="-3" width="14" height="4" fill="#8a919c"/>${T5(10, 9, '주문 중 · 제외', 24, { anchor: 'middle', fill: '#fff', w: 800 })}</g>`;
+      }
+      let count = 0;
+      for (let i = 1; i <= 4; i++) {
+        const tb = 1.92 + (i - 1) * BEAT, k = clamp5((lt - tb) / 0.2);
+        if (k <= 0) continue;
+        count = i - 1 + spring(clamp5((lt - tb) / 0.42));
+        front += cornerBox(B[i], E5.out(k), C.blue);
+        const bk = E5.back(clamp5((lt - tb - 0.04) / 0.2));
+        front += `<g transform="translate(${r2(B[i][0] + B[i][2] / 2)},${r2(B[i][1] - 26)}) scale(${r2(bk)})"><circle r="27" fill="${C.blue}"/>${T5(0, 10, String(i), 30, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`;
+      }
+      const res = prog5(lt, 3.84, 4.04, E5.snap);
+      if (res > 0) B.slice(1).forEach((r) => { front += `<rect x="${r2(r[0] - 6)}" y="${r2(r[1] - 6)}" width="${r2(r[2] + 12)}" height="${r2(r[3] + 12)}" rx="14" fill="none" stroke="${C.blue}" stroke-width="${r2(10 * (1 - res) + 3)}" opacity="${r2(1 - res * 0.6)}"/>`; });
+      // counter: a card that springs per count, then becomes the result
+      const ca = prog5(lt, 1.6, 1.84, E5.snap) * (1 - whip);
+      if (ca > 0) {
+        const pulseK = lt > 1.92 && lt < 3.84 ? 1 + 0.06 * Math.exp(-((lt - 1.92) % BEAT) * 10) : 1;
+        const cxC = 1590 - whip * 600, cyC = 470;
+        front += `<g transform="translate(${r2(cxC)},${r2(cyC)}) scale(${r2(ca * pulseK * (1 + 0.12 * res))})" opacity="${r2(ca)}"><rect x="-230" y="-190" width="460" height="380" rx="44" fill="#fff" filter="url(#sh)"/><rect x="-230" y="-190" width="460" height="14" rx="7" fill="${C.blue}"/>${T5(0, -118, '줄 선 사람', 34, { anchor: 'middle', w: 800, fill: C.ink2 })}${odometer(-36, 96, count, 230, res > 0 ? C.blue : C.ink, 'odoC')}${T5(118, 92, '명', 76, { anchor: 'middle', w: 900, fill: res > 0 ? C.blue : C.ink })}</g>`;
+      }
+      if (res > 0) {
+        const rk = E5.back(clamp5((lt - 3.84) / 0.26)) * (1 - whip);
+        front += `<g transform="translate(${r2(1590 - whip * 600)},850) scale(${r2(rk)})">${T5(0, 0, '대기 4명', 132, { anchor: 'middle', w: 900, fill: C.blue })}${T5(0, 62, '주문 중인 1명은 빼고', 32, { anchor: 'middle', w: 700, fill: C.ink2 })}</g>`;
+      }
+    }
+    if (whip > 0) front = `<g opacity="${r2(1 - prog5(lt, A_END, A_END + 0.16))}">${front}</g>`;   // the overlays leave with the whip
+    if (whip > 0) for (let i = 0; i < 9; i++) front += `<rect x="${r2(-200 + ((i * 397) % 1900) - whip * 400)}" y="${120 + i * 104}" width="${r2(600 * whip)}" height="6" rx="3" fill="${C.blue}" opacity="${r2(0.25 * Math.sin(Math.PI * whip))}"/>`;
+  }
+  if (lt >= A_END) {
+    // ---------- B · the seats: tables lift out of the hall into a top-down plan, a scan flips each into its state
+    const lb = lt - B0;                                   // 0 at 45.60
+    const enter = prog5(lt, A_END, B0 + 0.48, E5.inOut);  // morph from perspective (squashed, far right) to top-down
+    back += box(0, 0, 1920, 1080, 0, C.paper);
+    if (lt < B0) back = `<g opacity="${r2(prog5(lt, A_END, B0))}">${back}</g>`;
+    const res = prog5(lb, 2.88, 3.24, E5.inOut);          // 48.48: the plan slides left, the result takes the right
+    const PS = lerp5(0.86, 0.6, res), PX = lerp5(960, 610, res), PY = lerp5(620, 600, res);
+    const counts = { busy: 0, free: 0, unsure: 0 };
+    const focusU = prog5(lb, 1.92, 2.1) * (1 - prog5(lb, 2.7, 2.88));      // 47.52–48.48: spotlight on the unsure table
+    let tiles = '';
+    TB.forEach((tb, j) => {
+      const st = TS2[j], c = j % 5, r = Math.floor(j / 5);
+      const ein = E5.out(clamp5((lt - A_END - (c * 0.06 + r * 0.03)) / 0.46));
+      const tf = 0.48 + c * 0.288 + r * 0.07, q = clamp5((lb - tf) / 0.3);
+      const shown = q >= 0.5;
+      if (shown) counts[st === 'bag' ? 'busy' : st]++;
+      const sx = q > 0 && q < 1 ? Math.max(0.03, Math.abs(Math.cos(Math.PI * q))) : 1;
+      const sk = q > 0 && q < 1 ? Math.sin(Math.PI * q) * (q < 0.5 ? 9 : -9) : 0;
+      const lift = q > 0 && q < 1 ? Math.sin(Math.PI * q) * 26 : 0;
+      const gx = (tb.x - 960) * PS + PX, gy = (tb.y + 40 - 620) * PS + PY;
+      const sx0 = lerp5(1700 + c * 60, gx, ein), sy0 = lerp5(380 + r * 70, gy, ein), ssy = lerp5(0.35, 1, ein), ss = lerp5(0.5, 1, ein);
+      const dim = st === 'unsure' ? 1 + 0.12 * focusU : 1 - 0.65 * focusU;
+      tiles += `<g opacity="${r2(clamp5(ein * 2) * (st === 'unsure' ? 1 : dim))}" transform="translate(${r2(sx0)},${r2(sy0 - lift)}) scale(${r2(PS * ss * (st === 'unsure' ? dim : 1))},${r2(PS * ss * ssy)})">`;
+      if (lift > 0) tiles += `<rect x="-150" y="-110" width="300" height="256" rx="34" fill="#141b2d" opacity="${r2(0.08 + lift / 400)}" transform="translate(0,${r2(lift * 1.2)}) scale(${r2(sx)},1)"/>`;
+      tiles += `<g transform="skewY(${r2(sk)}) scale(${r2(sx)},1)">${tileFace(tb, j, st, shown)}</g></g>`;
+    });
+    back += tiles;
+    // the scan bar
+    const scanU = prog5(lb, 0.36, 1.92, E5.lin);
+    if (scanU > 0 && scanU < 1) { const x = lerp5(100, 1820, scanU); front += `<rect x="${r2(x - 160)}" y="250" width="160" height="760" fill="${C.blue}" opacity=".10"/><rect x="${r2(x - 4)}" y="250" width="8" height="760" rx="4" fill="${C.blue}"/>`; }
+    // camera rides along the top
+    const cX = lerp5(1250, 1780, enter), cY = 150;
+    front += `<line x1="${r2(cX + 10)}" y1="0" x2="${r2(cX + 10)}" y2="${cY - 80}" stroke="#c4cad3" stroke-width="10"/>` + camGlyph(cX, cY, 1.0, lerp5(-18, -8, enter), 1, 0.5 + 0.5 * Math.sin(t * 12));
+    // live legend
+    const la = prog5(lb, 0.3, 0.5) * (1 - res);
+    if (la > 0) {
+      let x = 100;
+      for (const [nm, n, col] of [['사용 중', counts.busy, C.coral], ['비어 보임', counts.free, '#11845b'], ['판단 어려움', counts.unsure, '#6b7384']]) {
+        const s = `${nm} ${n}`, w = s.length * 30 + 66;
+        front += `<g opacity="${r2(la)}">${box(x, 150, w, 72, 36, '#fff', 'filter="url(#shS)"')}<circle cx="${x + 32}" cy="186" r="11" fill="${col}"/>${T5(x + 54, 198, s, 34, { fill: col, w: 900 })}</g>`;
+        x += w + 18;
+      }
+    }
+    // the unsure table: '비어 보임' tries to stick to it and bounces off — not counted as free
+    const U = TB[4], ux = (U.x - 960) * PS + PX, uy = (U.y + 40 - 620) * PS + PY;
+    const fly = prog5(lb, 2.0, 2.34, E5.in), bounce = prog5(lb, 2.34, 2.7, E5.out);
+    if (fly > 0 && bounce < 1) {
+      const x = bounce > 0 ? lerp5(ux, ux - 260, bounce) : lerp5(ux - 520, ux, fly), y = bounce > 0 ? uy - 150 * Math.sin(Math.PI * bounce) - 40 * bounce : lerp5(uy - 260, uy, fly);
+      front += `<g transform="translate(${r2(x)},${r2(y)}) rotate(${r2(-28 * bounce)})" opacity="${r2(1 - bounce * 0.8)}">${box(-110, -30, 220, 60, 30, '#11845b')}${T5(0, 11, '비어 보임?', 30, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`;
+    }
+    const xk = prog5(lb, 2.34, 2.46, E5.snap) * (1 - prog5(lb, 2.82, 2.94));
+    if (xk > 0) front += `<g transform="translate(${r2(ux)},${r2(uy - 10)}) scale(${r2(xk * PS * 1.4)})"><path d="M-46 -46 L46 46 M46 -46 L-46 46" stroke="${C.coral}" stroke-width="18" stroke-linecap="round"/></g>`;
+    const stamp = E5.back(clamp5((lb - 2.46) / 0.22));
+    if (stamp > 0 && res < 1) front += `<g transform="translate(${r2(ux)},${r2(uy - 175 * PS)}) scale(${r2(stamp * (1 - res))})">${box(-170, -36, 340, 66, 33, C.ink)}${T5(0, 10, '빈자리로 안 셈', 32, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`;
+    // result
+    if (res > 0) {
+      const rows = [['사용 중', counts.busy, C.coral], ['비어 보임', counts.free, '#11845b'], ['판단 어려움', counts.unsure, '#6b7384']];
+      front += `<g opacity="${r2(res)}" transform="translate(${r2(1180 + (1 - res) * 80)},0)">${T5(0, 330, '빈자리', 60, { w: 800, fill: C.ink2 })}${T5(0, 470, `${counts.free}곳`, 150, { w: 900, fill: '#11845b' })}${T5(0, 540, '애매한 자리는 빼고 셌어요', 34, { w: 700, fill: C.ink2 })}`;
+      rows.forEach(([nm, n, col], i) => { front += `<circle cx="14" cy="${640 + i * 64}" r="12" fill="${col}"/>${T5(40, 652 + i * 64, `${nm} ${n}`, 36, { w: 800, fill: col })}`; });
+      front += '</g>';
+    }
+  }
+  front += srcLabel(64, 80, '작동 원리 예시', '시뮬레이션', { plate: true });
+  return { back, front, html: '' };
+}
+function nCamApp(lt, t) {                         // C · the results travel into the real app; he sees both before going
+  const tq = Q12(t);
+  let back = box(0, 0, 1920, 1080, 0, C.paper) + box(960, 0, 960, 1080, 0, C.blueSoft), front = '';
+  const rise = prog5(lt, 0, 0.42, E5.snap);
+  const DEV = [1180, lerp5(1180, 90, rise) + drift(t, 6), 560, 1000];
+  back += `<g filter="url(#sh)"><rect x="${DEV[0]}" y="${r2(DEV[1])}" width="${DEV[2]}" height="${DEV[3]}" rx="64" fill="${C.ink}"/></g>`;
+  const P = panel('app', { ...PHONE, src: HOME, focus: [0, 199, 390, 645], rect: [DEV[0] + 14, DEV[1] + 14, DEV[2] - 28, DEV[3] - 28], clip: true, clipR: 52, z: 2 });
+  front += srcLabel(DEV[0], DEV[1] - 22, '실제 FLOWEAT 앱', '예시 데이터', { a: rise });
+  // the two results arc into the phone and land on the matching parts of the real screen
+  const items = [['대기 4명', C.blue, L2C, 0.30], ['자리 상태', '#11845b', [8, 712, 374, 54], 0.42]];
+  items.forEach(([s, col, cell, t0]) => {
+    const u = E5.inOut(prog5(lt, t0, t0 + 0.6, E5.lin));
+    const [ex, ey] = toScreen(P, cell[0] + cell[2] / 2, cell[1] + cell[3] / 2);
+    const sx = 420, sy = s === '대기 4명' ? 380 : 560;
+    if (u < 1) front += pill(lerp5(sx, ex, u), lerp5(sy, ey, u) - Math.sin(Math.PI * u) * 220, 34, s, col, lerp5(1.25, 0.7, u), 1);
+    const land = prog5(lt, t0 + 0.6, t0 + 0.78, E5.snap);
+    if (land > 0) front += hlRect(capRect(P, cell), col, { bw: 7, a: land });
+  });
+  // him, checking it — then the line of the film
+  const hk = prog5(lt, 0.96, 1.3, E5.out);
+  if (hk > 0) back += kid(HERO5, { x: 560, y: lerp5(1560, 1330, hk) - 8 * Math.abs(Math.sin(t * Math.PI / BEAT / 2)) * (lt > 1.92 ? 1 : 0), s: 2.3, turn: 0.5, gaze: [0.9, 0.3], mouth: lt > 1.92 ? 'grin' : 'smile', happy: lt > 2.4, arms: { l: [-8, 12], r: [70, 80] }, prop: 'phone', phoneGlow: C.blue, blink: blinkAt(tq, 3) });
+  const mk = E5.back(clamp5((lt - 1.92) / 0.26));
+  if (mk > 0) front += `<g transform="translate(90,170) scale(${r2(mk * (1 + 0.01 * (lt - 1.92)))})">${T5(0, 0, '그래서,', 72, { w: 900, fill: C.ink2 })}${T5(0, 120, '가기 전에', 112, { w: 900 })}${T5(0, 240, '알 수 있다.', 112, { w: 900, fill: C.blue })}</g>`;
+  return { back, front, html: '' };
+}
+
 // ------------------------------------------------------------------ source-time router (v5 scenes + contest scenes ≥ 200)
 const NEW = [[200, nPhoneOpen], [202, (lt) => nPov11(lt)], [204, (lt) => decisionScene(lt, 'select')], [206, (lt) => decisionScene(lt, 'decide')],
   [208, nSeats], [212, nWalk], [216, nQueueDots], [218, nInLine], [220, nHow], [222, nConcept], [224, nTestQueue], [226, nToApp],
-  [228, nTestTables], [230, nRules], [232, nZones], [234, nBackInLine], [236, nTray], [238, nEat], [240, nRecap], [242, nEndCard]];
+  [228, nTestTables], [230, nRules], [232, nZones], [234, nBackInLine], [236, nTray], [238, nEat], [240, nRecap], [242, nEndCard], [250, nCamAB], [260, nCamApp]];   // 222–235: earlier AI scenes, kept for the previous candidate
 function srcRender(t) {
   if (t >= 200) { let e = NEW[0]; for (const n of NEW) if (t >= n[0] - 1e-6) e = n; return e[1](t - e[0], t); }
   if (t >= 130) return secMonitor(t);

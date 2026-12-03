@@ -1,5 +1,5 @@
 {
- "note": "V5 contest cut (86.40 s): film time ← source time. Rows [film_start, src_start, src_end, speed]. Source < 200 = v5 scenes (op.js / film5.js), ≥ 200 = contest scenes in contest.js.",
+ "note": "V5 contest cut (86.40 s): film time ← source time. Rows [film_start, src_start, src_end, speed]. Source < 200 = v5 scenes (op.js / film5.js), ≥ 200 = contest scenes in contest.js. Camera AI v2 (40.32–53.76): in-world motion graphic (250, 260); the previous candidate timing is timing_contest_candidate1.json.",
  "duration": 86.4,
  "segments": [
   [
@@ -88,44 +88,14 @@
   ],
   [
    40.32,
-   222,
-   223.92,
-   1
-  ],
-  [
-   42.24,
-   224,
-   225.92,
-   1
-  ],
-  [
-   44.16,
-   226,
-   227.92,
-   1
-  ],
-  [
-   46.08,
-   228,
-   229.92,
-   1
-  ],
-  [
-   48.0,
-   230,
-   231.92,
+   250,
+   259.6,
    1
   ],
   [
    49.92,
-   232,
-   233.92,
-   1
-  ],
-  [
-   51.84,
-   234,
-   235.92,
+   260,
+   263.84,
    1
   ],
   [
@@ -204,13 +174,8 @@
   "walk to the middle line",
   "in line: 앞에 4명",
   "어떻게 알지?",
-  "AI concept → viewfinder",
-  "test video: queue",
-  "count → app L3 cell",
-  "test video: tables",
-  "rules: 애매하면 안 센다",
-  "app zone: 4 tables",
-  "back in line → kiosk",
+  "camera AI: line count → table states (motion graphic)",
+  "results → real app → 그래서, 가기 전에 알 수 있다",
   "kiosk → ticket 154 (×0.5)",
   "QR → order status",
   "monitor vs sitting",
@@ -239,12 +204,12 @@
   36.48,
   38.4,
   40.32,
-  42.24,
-  44.16,
-  46.08,
-  48.0,
+  41.28,
+  41.4,
+  45.12,
+  45.36,
+  45.6,
   49.92,
-  51.84,
   53.76,
   61.44,
   65.28,

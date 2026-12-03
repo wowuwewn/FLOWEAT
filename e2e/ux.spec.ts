@@ -3,32 +3,46 @@ import { devices, expect, test } from "@playwright/test";
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 13"];
 test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
-test("home leads from wait and seats to menu, map detail and order tracking", async ({ page }) => {
+test("home answers wait and seats on one screen, then leads to the map, menu and details", async ({ page }) => {
   await page.goto("/app?t=12:20");
-  const map = page.getByTestId("commons-map").first();
-  await expect(map).toBeVisible();
-  // swipes starting on the map scroll the page while the map is not zoomed
-  await expect(map).toHaveCSS("touch-action", "pan-y");
+  // the core answer fits above the tab bar: wait, the six kiosks and the seat row
+  const seats = page.getByTestId("home-seats");
+  await expect(page.getByTestId("home-wait")).toBeVisible();
+  await expect(seats).toContainText("4인 테이블");
+  await expect(seats).toContainText("1인석");
+  const nav = page.getByRole("navigation", { name: "주요 화면" });
+  expect((await seats.boundingBox())!.y + (await seats.boundingBox())!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
 
-  // seats: one tap, both 4-seat and single-seat units are reported
-  await page.getByRole("tab", { name: "좌석" }).click();
-  await expect(page.getByText("4인 테이블이 비어 보여요")).toBeVisible();
-  await expect(page.getByText("1인석이 비어 보여요")).toBeVisible();
+  // a kiosk tells its own pace; where it stands is its place in the drawing (and its label)
+  await page.getByRole("button", { name: /^오른쪽 가운데 키오스크,/ }).click();
+  await expect(page.getByText(/한 건에 평균/)).toBeVisible();
+
+  // seats: one tap opens the map on the seat zones
+  await seats.click();
+  const view = page.getByRole("dialog", { name: "지도로 보기" });
+  await expect(view).toBeVisible();
+  await expect(view.getByRole("tab", { name: "좌석" })).toHaveAttribute("aria-selected", "true");
+  const map = view.getByTestId("commons-map");
+  await expect(map).toBeVisible();
+  // swipes starting on the map scroll the view while the map is not zoomed
+  await expect(map).toHaveCSS("touch-action", "pan-y");
+  // zoom controls exist for people who cannot pinch (the map lays itself out once its size arrives)
+  await expect(async () => {
+    await view.getByRole("button", { name: "지도 확대" }).click();
+    await expect(view.getByRole("button", { name: "처음 보기로" })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  await view.getByRole("button", { name: "지도 닫기" }).click();
+  await expect(view).toBeHidden();
+
+  // busyness by time sits one tap away
+  await page.getByRole("button", { name: /^시간대별 혼잡/ }).click();
+  await expect(page.getByRole("dialog", { name: "시간대별 혼잡" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // menu: one tap to a searchable list with prep times
   await page.getByRole("navigation", { name: "주요 화면" }).getByRole("link", { name: "메뉴" }).click();
   await page.getByRole("searchbox").fill("찌개");
   await expect(page.getByRole("link", { name: /순두부찌개/ }).first()).toBeVisible();
-
-  // kiosk list is reachable and in sync with the map selection
-  await page.getByRole("link", { name: "지금" }).click();
-  await page.getByRole("tab", { name: "대기열" }).click();
-  await page.getByRole("button", { name: /^오른쪽 가운데,/ }).click();
-  await expect(page.getByText(/한 건에 평균/)).toBeVisible();
-
-  // zoom controls exist for people who cannot pinch
-  await page.getByRole("button", { name: "지도 확대" }).click();
-  await expect(page.getByRole("button", { name: "처음 보기로" })).toBeVisible();
 });
 
 test("360° look-around opens over the whole app, moves between spots and closes", async ({ page }) => {

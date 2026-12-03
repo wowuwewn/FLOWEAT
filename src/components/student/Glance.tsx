@@ -20,23 +20,21 @@ export function StatusPill({ dot, bg, label, sub }: { dot: string; bg: string; t
 }
 
 /**
- * One kiosk line. With `onClick` it is a toggle button (student home); without it, a plain tile whose
- * reading is given to screen readers as text (entry page glance).
+ * One kiosk line: wait range, people waiting, the line as dots. Where it stands is shown by its place
+ * in <KioskHall>, so the cell carries no position words; screen readers get them in the label.
+ * With `onClick` it is a toggle button (student home); without it, a plain tile (entry page glance).
  */
 export function KioskCell({ k, strong, on, onClick }: { k: KioskView; strong: boolean; on: boolean; onClick?: () => void }) {
   const spec = kioskById(k.id)!;
   const text = minuteRange(k.p20, k.p80);
   const g = lineGlyph(k.people, k.inService, LIST_MAX_DOTS);
   const tone = on ? "bg-ink text-white" : strong ? "bg-ice text-blue-ink" : "bg-floor text-ink";
-  const label = `${spec.label}, ${text}, ${lineLabel(g)}${strong ? ", 빠른 편" : ""}`;
-  const cls = `flex min-h-[68px] w-full flex-col justify-center rounded-[var(--radius-tile)] px-3 py-2.5 text-left transition-colors ${tone}`;
+  const label = `${spec.label} 키오스크, ${lineLabel(g)}, ${text}${strong ? ", 빠른 편" : ""}`;
+  const cls = `flex min-h-[64px] w-full flex-col justify-center rounded-[var(--radius-tile)] px-3 py-2 text-left transition-colors short:min-h-0 short:py-1.5 ${tone}`;
   const body = (
     <>
-      <span className="flex items-baseline justify-between gap-1">
-        <span className="num text-[17px] leading-6 font-bold tracking-[-0.02em]">{text}</span>
-        <span className={`t-micro num shrink-0 ${on ? "text-white/75" : strong ? "text-blue-ink" : "text-ink-3"}`}>{spec.shortLabel}</span>
-      </span>
-      <span className={`t-micro num mt-0.5 block ${on ? "text-white/80" : "text-ink-2"}`} data-testid="kiosk-count">
+      <span className="num block text-[17px] leading-6 font-bold tracking-[-0.02em]">{text}</span>
+      <span className={`t-micro num block ${on ? "text-white/80" : "text-ink-2"}`} data-testid="kiosk-count">
         대기 {g.waiting}명
       </span>
       <QueueDots g={g} on={on} strong={strong} />
@@ -59,12 +57,56 @@ export function KioskCell({ k, strong, on, onClick }: { k: KioskView; strong: bo
   );
 }
 
+/**
+ * The six kiosks as they stand in the hall, drawn as a quiet floor plan: left bank | aisle | right bank,
+ * the main door at the bottom with an arrow where you walk in. Rows nearer the door sit lower, so
+ * "near / far" reads from position instead of words.
+ */
+export function KioskHall({ kiosks, strong, selected, onSelect }: { kiosks: KioskView[]; strong: (k: KioskView) => boolean; selected?: string | null; onSelect?: (id: string) => void }) {
+  const byId = Object.fromEntries(kiosks.map((k) => [k.id, k]));
+  return (
+    <div>
+      <div className="grid grid-cols-[1fr_14px_1fr] gap-y-1.5 rounded-t-[var(--radius-tile)] border-x border-t border-line-2 px-2 pt-2 pb-2" role="list" aria-label="키오스크 6대, 정문 기준 배치 (아래가 정문)">
+        <span className="col-start-2 row-span-3 row-start-1 mx-auto w-0 border-l border-dashed border-line-2" aria-hidden />
+        {([3, 2, 1] as const).map((d, row) =>
+          (["L", "R"] as const).map((side, i) => {
+            const k = byId[`${side}${d}`];
+            if (!k) return null;
+            return (
+              <div key={k.id} role="listitem" style={{ gridColumn: i === 0 ? 1 : 3, gridRow: row + 1 }}>
+                <KioskCell k={k} strong={strong(k)} on={selected === k.id} onClick={onSelect ? () => onSelect(k.id) : undefined} />
+              </div>
+            );
+          }),
+        )}
+      </div>
+      {/* the bottom wall with the door opening in the middle; the arrow is where you walk in */}
+      <div className="flex items-start" aria-hidden>
+        <span className="h-px flex-1 bg-line-2" />
+        <span className="flex w-24 shrink-0 flex-col items-center">
+          <span className="flex w-full justify-between">
+            <span className="h-2 w-[1.5px] rounded-full bg-ink-4" />
+            <span className="h-2 w-[1.5px] rounded-full bg-ink-4" />
+          </span>
+          <span className="-mt-1.5 flex items-center gap-1 text-ink-3">
+            <svg viewBox="0 0 10 12" className="h-3 w-2.5">
+              <path d="M5 11V2M1.8 5 5 1.6 8.2 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="t-micro font-semibold">정문</span>
+          </span>
+        </span>
+        <span className="h-px flex-1 bg-line-2" />
+      </div>
+    </div>
+  );
+}
+
 /** The line itself: a ring for the person ordering, one dot per person waiting (up to 8), then "+N". */
 export function QueueDots({ g, on, strong }: { g: ReturnType<typeof lineGlyph>; on: boolean; strong: boolean }) {
   const c = on ? "bg-white" : strong ? "bg-blue" : "bg-ink-3";
   const ring = on ? "ring-white" : strong ? "ring-blue" : "ring-ink-2";
   return (
-    <span className="mt-1.5 flex h-3 items-center gap-[3px]" aria-hidden data-testid="kiosk-dots" data-drawn={g.drawn} data-overflow={g.overflow}>
+    <span className="mt-1.5 flex h-3 items-center gap-[3px] short:mt-1" aria-hidden data-testid="kiosk-dots" data-drawn={g.drawn} data-overflow={g.overflow}>
       {g.ordering && <span className={`mr-0.5 size-[7px] rounded-full ring-[1.5px] ${ring}`} />}
       {Array.from({ length: g.drawn }, (_, i) => (
         <span key={i} className={`size-[6px] rounded-full ${c}`} />

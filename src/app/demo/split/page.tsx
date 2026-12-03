@@ -46,7 +46,7 @@ function modeFor(w: number, h: number): Mode {
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const STEPS: Record<Step, { title: string; hint: string; go: Surface }> = {
-  1: { title: "가기 전 확인", hint: "점심시간이에요. 어느 줄이 덜 붐비고, 앉을 자리가 있는지 확인해 보세요. 좌석은 학생 앱을 아래로 내리면 보여요.", go: "student" },
+  1: { title: "가기 전 확인", hint: "점심시간이에요. 어느 줄이 덜 붐비고, 앉을 자리가 있는지 확인해 보세요.", go: "student" },
   2: { title: "키오스크 주문", hint: "‘주문하기’에서 메뉴를 담고 ‘결제하기’ → ‘모의 결제 완료’까지 눌러 보세요. 한 매장만 주문해도 충분해요.", go: "kiosk" },
   3: { title: "내 주문 연결", hint: "번호표를 연결하면 내 음식의 준비 상태를 확인할 수 있어요. 번호표 아래 ‘학생 앱에 연결’을 누르세요.", go: "kiosk" },
   4: { title: "매장 호출", hint: "매장 직원이 되어 내 번호를 호출해 보세요. 호출기에서 번호를 누르고 ‘호출’.", go: "staff" },

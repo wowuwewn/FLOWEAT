@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { IconSearch } from "@/components/icons";
 import { PageHeader } from "@/components/student/Chrome";
+import { RatingInline } from "@/components/student/Rating";
 import { useStudent } from "@/components/student/StudentProvider";
 import { catalog, getBrand, menusOf, searchMenus } from "@/core/catalog";
 import { prepForMenu } from "@/core/world";
@@ -76,8 +77,11 @@ export default function MenuPage() {
                     <Link href={`/app/menu/${m.brandId}#${m.id}`} className="flex items-center gap-3 px-5 py-3 active:bg-floor">
                       <span className="min-w-0 flex-1">
                         <span className="t-row block truncate">{m.name}</span>
-                        <span className="t-sub num block text-ink-3">
-                          {b.name} · {krw(m.listedPriceKrw)}
+                        <span className="flex flex-wrap items-center gap-x-2">
+                          <span className="t-sub num text-ink-3">
+                            {b.name} · {krw(m.listedPriceKrw)}
+                          </span>
+                          <RatingInline menuId={m.id} />
                         </span>
                       </span>
                       {e && !m.isSide && <span className="num shrink-0 text-[15px] font-semibold">{prepText(e.p50, e.p80)}</span>}

@@ -158,7 +158,7 @@ test("order card location opens the pickup tab on that store — in-app, back/fo
 
   // in-app link (no reload) → 수령 tab with that store picked; unknown location keeps its wording
   await expect(card("비비고고").getByRole("link", { name: /위치 미확인/ })).toBeVisible();
-  await card("비비고고").getByRole("link").tap();
+  await card("비비고고").getByRole("link", { name: /위치 미확인/ }).tap();
   await expect(phone).toHaveURL(new RegExp(`/app\\?.*s=${session}.*layer=pickup.*brand=bibigogo|/app\\?.*layer=pickup.*brand=bibigogo.*s=${session}`));
   await expect(pickupTab).toHaveAttribute("aria-selected", "true");
   await expect(row("비비고고")).toHaveAttribute("aria-pressed", "true");

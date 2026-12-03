@@ -46,7 +46,7 @@ function modeFor(w: number, h: number): Mode {
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const STEPS: Record<Step, { title: string; hint: string; go: Surface }> = {
-  1: { title: "가기 전 확인", hint: "점심시간이에요. 어느 줄이 덜 붐비고, 앉을 자리가 있는지 확인해 보세요.", go: "student" },
+  1: { title: "가기 전 확인", hint: "점심시간이에요. 어느 줄이 덜 붐비고, 앉을 자리가 있는지 확인해 보세요. 메뉴 탭에선 가격·준비시간·별점도 볼 수 있어요.", go: "student" },
   2: { title: "키오스크 주문", hint: "‘주문하기’에서 메뉴를 담고 ‘결제하기’ → ‘모의 결제 완료’까지 눌러 보세요. 한 매장만 주문해도 충분해요.", go: "kiosk" },
   3: { title: "내 주문 연결", hint: "번호표를 연결하면 내 음식의 준비 상태를 확인할 수 있어요. 번호표 아래 ‘학생 앱에 연결’을 누르세요.", go: "kiosk" },
   4: { title: "매장 호출", hint: "매장 직원이 되어 내 번호를 호출해 보세요. 호출기에서 번호를 누르고 ‘호출’.", go: "staff" },
@@ -584,6 +584,17 @@ export default function SplitDemo() {
           restart();
         }}
         q={q!}
+        onRate={(o) => {
+          const menuId = o.items[0]?.menuId;
+          if (!menuId) return;
+          setFinish(false);
+          try {
+            frames.current.student?.contentWindow?.location.assign(`/app/menu/${encodeURIComponent(o.brandId)}?${q}&rate=${encodeURIComponent(menuId)}`);
+          } catch {
+            /* same origin */
+          }
+          focus("student");
+        }}
       />
 
       <p className="sr-only" aria-live="polite">
@@ -595,7 +606,7 @@ export default function SplitDemo() {
 }
 
 /** The end of the guided loop: what just happened, and where to go next. */
-function Finish({ open, sheet, order, onClose, onRestart, q }: { open: boolean; sheet: boolean; order: StaffOrder | null; onClose: () => void; onRestart: () => void; q: string }) {
+function Finish({ open, sheet, order, onClose, onRestart, onRate, q }: { open: boolean; sheet: boolean; order: StaffOrder | null; onClose: () => void; onRestart: () => void; onRate: (o: StaffOrder) => void; q: string }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const labelId = useId();
@@ -672,6 +683,11 @@ function Finish({ open, sheet, order, onClose, onRestart, q }: { open: boolean; 
                 처음부터 다시
               </button>
             </div>
+            {order && order.items.length > 0 && (
+              <button onClick={() => onRate(order)} className="t-sub mt-3 flex h-11 w-full items-center justify-center gap-1 font-semibold text-blue-ink hover:underline">
+                먹은 메뉴 평가해 보기 <span className="font-normal text-ink-3">(선택)</span>
+              </button>
+            )}
           </motion.div>
         </div>
       )}

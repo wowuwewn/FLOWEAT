@@ -70,12 +70,23 @@ export default function KioskPage() {
   }, [step]);
   useEffect(() => {
     const limit = step === "tickets" ? 90 : 120;
+    // inside the guided demo the tickets stay up: the next step (linking) needs them
+    if (inFrame && step === "tickets") return;
     if (step !== "attract" && idle >= limit) {
       reset();
       setIdle(0);
     }
-  }, [idle, step, reset]);
+  }, [idle, step, reset, inFrame]);
   const touch = () => setIdle(0);
+  // inside the guided demo, tell the page which screen is up (it offers to reopen tickets only when they are gone)
+  useEffect(() => {
+    if (!inFrame) return;
+    try {
+      window.parent.postMessage({ type: "floweat:kiosk-step", step }, location.origin);
+    } catch {
+      /* parent on another origin */
+    }
+  }, [inFrame, step]);
 
   const preparing = useMemo(() => demoPreparing(clock.dateKey), [clock.dateKey]);
   const prepLine = (menuId: string) => {
@@ -115,6 +126,17 @@ export default function KioskPage() {
       setResult(r);
       setStep("tickets");
       setIdle(0);
+      // the guided demo keeps the printed tickets, so a reload never strands the "link" step
+      if (window.top !== window.self) {
+        try {
+          window.parent.postMessage(
+            { type: "floweat:tickets", session: demo.session, tickets: r.tickets.map((t) => ({ orderId: t.order.id, brandId: t.order.brandId, number: t.order.displayNumber, token: t.token })) },
+            location.origin,
+          );
+        } catch {
+          /* parent on another origin: nothing to tell */
+        }
+      }
     } catch (e) {
       setError(e instanceof BackendError ? e.message : "주문을 처리하지 못했어요. 다시 시도하세요.");
     } finally {
@@ -404,9 +426,9 @@ export default function KioskPage() {
                             rel="noreferrer"
                             data-testid="ticket-link"
                             title={url}
-                            className={`mt-2.5 flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-[14px] font-bold ${info?.kind === "device" ? "bg-[#2448db] text-white" : "bg-white text-[12.5px] font-medium text-ink-3"}`}
+                            className={`mt-2.5 flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-[14px] font-bold ${info?.kind === "device" || inFrame ? "bg-[#2448db] text-white" : "bg-white text-[12.5px] font-medium text-ink-3"}`}
                           >
-                            {info?.kind === "device" ? "학생 앱에 연결 (이 기기에서 열기)" : <span className="truncate">{url.replace(/^https?:\/\//, "")}</span>}
+                            {inFrame ? "학생 앱에 연결" : info?.kind === "device" ? "학생 앱에 연결 (이 기기에서 열기)" : <span className="truncate">{url.replace(/^https?:\/\//, "")}</span>}
                           </a>
                         </div>
                         <p className="mx-4 mt-2.5 font-sans text-[12px] text-ink-3">수령 시 영수증 지참</p>

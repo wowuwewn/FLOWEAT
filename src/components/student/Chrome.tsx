@@ -74,7 +74,7 @@ export function OrderIsland() {
             className="pointer-events-auto mb-2 flex items-center overflow-hidden rounded-[18px] bg-free text-white shadow-[0_8px_24px_rgba(11,132,87,.30)]"
           >
             <Link href="/app/orders" onClick={dismissAlert} className="min-w-0 flex-1 px-4 py-3">
-              <p className="text-[12.5px] font-medium text-white/85">준비 완료{alertCount > 1 ? ` · 외 ${alertCount - 1}건` : ""}</p>
+              <p className="text-[12.5px] font-medium text-white">준비 완료{alertCount > 1 ? ` · 외 ${alertCount - 1}건` : ""}</p>
               <p className="mt-0.5 text-[18px] leading-6 font-bold tracking-[-0.015em]">
                 {alert.brandName} <span className="num">{alert.displayNumber}</span>번
               </p>

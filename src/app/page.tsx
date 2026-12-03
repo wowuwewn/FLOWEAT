@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { SCENARIOS, type ScenarioId } from "@/core/sim/simulator";
-import { kioskById } from "@/core/layout";
 import { formatClock, type World } from "@/core/world";
 import { formatHms } from "@/core/film";
 import { ServerBackend } from "@/client/backend";
@@ -14,8 +13,7 @@ import { loadReplay, setVisionLinked, useVisionLinked, visionOverrides, type Rep
 import { filmTime } from "@/core/film";
 import { useFilm } from "@/client/film";
 import { Wordmark } from "@/components/brand/Logo";
-import { recommendedKiosk } from "@/components/map/CommonsMap";
-import { KioskHall, SeatCount } from "@/components/student/Glance";
+import { FastRow, fastestFirst, RouteMapView } from "@/components/student/RouteGlance";
 import { Qr } from "@/components/Qr";
 import { homeSummary } from "@/lib/home";
 
@@ -400,17 +398,14 @@ function GlancePanel({ world, q }: { world: World | null; q: string }) {
             식당 상황을 불러오는 중이에요
           </p>
           <div className="mt-3 h-[26px] w-4/5 animate-pulse rounded bg-floor" aria-hidden />
-          <div className="mt-3 h-[36px] w-1/2 animate-pulse rounded bg-floor" aria-hidden />
-          <div className="mt-3 grid grid-cols-[1fr_12px_1fr] gap-y-1.5" aria-hidden>
-            {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="h-[68px] animate-pulse rounded-[var(--radius-tile)] bg-floor" style={{ gridColumn: i % 2 ? 3 : 1 }} />
+          <div className="mt-2 h-8 w-2/5 animate-pulse rounded bg-floor" aria-hidden />
+          <div className="-mx-4 mt-3 h-[230px] animate-pulse bg-floor lg:-mx-5 lg:h-[250px]" aria-hidden />
+          <div className="mt-3 space-y-1.5" aria-hidden>
+            {Array.from({ length: 3 }, (_, i) => (
+              <div key={i} className="h-[52px] animate-pulse rounded-[var(--radius-tile)] bg-floor" />
             ))}
-            <div className="col-span-3 h-4" />
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-2" aria-hidden>
-            <div className="h-[100px] animate-pulse rounded-[var(--radius-tile)] bg-floor" />
-            <div className="h-[100px] animate-pulse rounded-[var(--radius-tile)] bg-floor" />
-          </div>
+          <div className="mt-3 h-6" aria-hidden />
           <div className="mt-2 h-11" aria-hidden />
         </div>
       ) : (
@@ -421,42 +416,35 @@ function GlancePanel({ world, q }: { world: World | null; q: string }) {
 }
 
 function GlanceBody({ world, s, q }: { world: World; s: NonNullable<ReturnType<typeof homeSummary>>; q: string }) {
-  const clear = s.faster?.kind === "one" || s.faster?.kind === "some";
-  const rec = recommendedKiosk(world.kiosks);
+  const ordered = fastestFirst(world.kiosks);
+  const best = ordered[0];
   return (
     <>
       <p className="t-head mt-3">{s.sentence ?? "지금 상황 정보가 부족해요"}</p>
-      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <p className="min-w-0">
-          <span className="t-sub text-ink-3">주문까지 </span>
-          <Tick value={s.wait ?? "정보 부족"} className={`num ${s.wait ? "t-display" : "text-[20px] font-bold text-ink-3"}`} />
-          {s.wait && <span className="t-sub ml-1.5 text-ink-3">가장 빠른 줄</span>}
-        </p>
-        <p className="t-sub text-right font-semibold text-blue-ink">
-          {s.faster?.kind === "all" ? (
-            <span className="text-ink-2">어느 줄이든 비슷해요</span>
-          ) : s.faster?.kind === "one" && rec ? (
-            <>{kioskById(rec.id)?.label} 줄이 빠른 편</>
-          ) : s.faster?.kind === "some" ? (
-            <>
-              파란 줄 <span className="num">{s.faster.count}</span>곳이 빠른 편
-            </>
-          ) : null}
-        </p>
+      <p className="mt-1">
+        <Tick value={s.wait ?? "정보 부족"} className={`num ${s.wait ? "text-[26px] leading-8 font-bold tracking-[-0.02em] text-blue-ink" : "text-[20px] font-bold text-ink-3"}`} />
+        <span className="t-sub ml-1.5 font-semibold text-ink-2">{s.faster?.kind === "all" ? "어느 줄이든 비슷해요" : "가장 빠른 줄 · 주문까지"}</span>
+      </p>
+      <div className="-mx-4 mt-3 overflow-hidden lg:-mx-5">
+        <RouteMapView kiosks={world.kiosks} zones={world.zones} targetId={best.id} interactive={false} className="h-[230px] lg:h-[250px]" />
       </div>
-      <div className="mt-3">
-        <KioskHall kiosks={world.kiosks} strong={(k) => k.similar && clear} />
-      </div>
-      {s.seats ? (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <SeatCount label="여럿이라면" caption="4인 테이블이 비어 보여요" n={s.seats.quad} unit="개" glyph="table" value={<Tick value={s.seats.quad} />} />
-          <SeatCount label="혼자라면" caption="1인석이 비어 보여요" n={s.seats.solo} unit="석" glyph="seat" value={<Tick value={s.seats.solo} />} />
-        </div>
-      ) : (
-        <p className="t-sub mt-3 text-ink-3">관측한 자리 정보가 없어 빈자리를 셀 수 없어요.</p>
-      )}
-      <Link href={`/app?${q}`} className="t-sub mt-2 flex min-h-11 items-center justify-end font-semibold text-blue-ink">
-        학생 앱에서 자세히 →
+      <ol className="mt-3 space-y-1.5" aria-label="빠른 줄 상위 3곳">
+        {ordered.slice(0, 3).map((k, i) => (
+          <FastRow key={k.id} k={k} rank={i + 1} first={i === 0} on={i === 0} />
+        ))}
+      </ol>
+      <p className="t-sub mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius-tile)] px-1">
+        <span className="font-semibold text-ink-2">빈자리 <span className="t-micro font-normal text-ink-3">추정</span></span>
+        {s.seats ? (
+          <span className="num text-ink-2">
+            4인 테이블 <b className="text-[17px] text-free"><Tick value={s.seats.quad} /></b>개 · 1인석 <b className="text-[17px] text-free"><Tick value={s.seats.solo} /></b>석
+          </span>
+        ) : (
+          <span className="text-ink-3">관측한 자리 정보가 없어요</span>
+        )}
+      </p>
+      <Link href={`/app?${q}`} className="t-sub mt-1 flex min-h-11 items-center justify-end font-semibold text-blue-ink">
+        학생 앱에서 6곳 모두 보기 →
       </Link>
     </>
   );

@@ -64,6 +64,8 @@ VIDEO_DIR=... npm run vision:eval        # 공개 영상(카운터·테이블) �
 
 [docs/README.md](docs/README.md)에서 제품 요구사항, 현장 근거, 설계 결정, AI 모델 카드, 시연·촬영 가이드를 볼 수 있습니다.
 
+공모전 소개 영상(88초)의 제작 소스와 정리 문서는 [video/README.md](video/README.md)에 있습니다.
+
 ## 라이선스와 출처
 
 - Pretendard — SIL OFL 1.1

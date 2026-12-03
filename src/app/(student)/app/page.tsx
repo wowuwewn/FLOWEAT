@@ -3,7 +3,7 @@
  * Student home — "should I go up now, and to which line?" answered on one phone screen:
  *   0. my orders (only while tracking) — on top, ready first
  *   1. place + current state + data time / simulation label
- *   2. before you go: wait until ordering (the six kiosks drawn where they stand), seats in one row
+ *   2. before you go: the map with a live route to the fastest line, every line fastest first, seats in one row
  *   3. more: busyness by time (sheet), the map with lines / seat zones / pickup (full view on phones;
  *      on the desktop the map stays on the left and its details sit below), the 360° look-around
  * Per-store prep times live in the 메뉴 tab. Every number comes from the world model
@@ -15,9 +15,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { getBrand } from "@/core/catalog";
 import { kioskById, pickupShort, ZONES } from "@/core/layout";
 import { SCENES } from "@/core/vision/scenes";
-import { HISTORY_DAYS, popularTimes, type ZoneView } from "@/core/world";
+import { HISTORY_DAYS, popularTimes, type KioskView, type ZoneView } from "@/core/world";
 import { trendWord } from "@/core/insight";
-import { CommonsMap, recommendedKiosk, type MapLayer } from "@/components/map/CommonsMap";
+import { CommonsMap, fastestKiosk, type MapLayer } from "@/components/map/CommonsMap";
 import { VRButton } from "@/components/map/VRButton";
 import { Wordmark } from "@/components/brand/Logo";
 import { PopularLegend, PopularTimes } from "@/components/PopularTimes";
@@ -25,7 +25,7 @@ import { Sheet } from "@/components/Sheet";
 import { ClockChip } from "@/components/student/DataNote";
 import { useStudent } from "@/components/student/StudentProvider";
 import { LIST_MAX_DOTS, lineGlyph, lineLabel } from "@/lib/crowd";
-import { KioskHall, StatusPill, UnitMark, type Cell } from "@/components/student/Glance";
+import { QueueDots, StatusPill, UnitMark, type Cell } from "@/components/student/Glance";
 import { minuteRange, prepText, TABLE_LEVEL } from "@/lib/format";
 import { homeSummary, LINE_LEVEL } from "@/lib/home";
 
@@ -82,7 +82,7 @@ export default function HomePage() {
       ) : (
         <>
           <Summary onHow={setHow} />
-          <BeforeYouGo onHow={setHow} onSeats={() => openMap("seats")} />
+          <FastHome onHow={setHow} onSeats={() => openMap("seats")} desktop={desktop} />
           <MoreList onTrends={() => setView("trends")} onMap={() => openMap()} />
           {desktop && <MapSection sectionRef={mapRef} />}
         </>
@@ -257,91 +257,130 @@ function VideoNote() {
 }
 
 // ------------------------------------------------------------------ 2. before you go
-function BeforeYouGo({ onHow, onSeats }: { onHow: (t: HowTopic) => void; onSeats: () => void }) {
+/** Before you go: the route to the fastest line on the map, then every line fastest first, then seats. */
+function FastHome({ onHow, onSeats, desktop }: { onHow: (t: HowTopic) => void; onSeats: () => void; desktop: boolean }) {
   const { world, selected, setSelected } = useStudent();
   const s = homeSummary(world);
   if (!world || !s) return null;
-  const clear = s.faster?.kind === "one" || s.faster?.kind === "some";
-  const rec = recommendedKiosk(world.kiosks);
-  const sel = selected ? world.kiosks.find((k) => k.id === selected) ?? null : null;
-
+  const rows = [...world.kiosks].sort((a, b) => a.p50 - b.p50 || a.id.localeCompare(b.id));
+  const best = fastestKiosk(world.kiosks) ?? rows[0];
+  const ordered = [best, ...rows.filter((k) => k.id !== best.id)];
+  const target = (selected && world.kiosks.find((k) => k.id === selected)) || best;
+  const same = s.faster?.kind === "all";
   return (
-    <section className="px-5 pt-5 short:pt-3" aria-labelledby="h-before">
+    <section className="pt-3 short:pt-2" aria-labelledby="h-before">
       <h2 id="h-before" className="sr-only">
         가기 전에
       </h2>
-
-      {/* wait until ordering */}
-      <div className="rounded-[var(--radius-card)] ring-1 ring-line">
-        <div className="px-4 pt-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="t-sub font-semibold text-ink-2">주문까지 예상 대기</p>
-              <p className="t-micro text-ink-3 short:hidden">줄에 선 뒤 키오스크 앞에 서기까지</p>
-            </div>
-            <HowLink topic="wait" onHow={onHow} />
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 short:mt-0">
-            <p>
-              <span className={`num ${s.wait ? "t-display" : "text-[20px] font-bold text-ink-3"}`} data-testid="home-wait">
-                {s.wait ?? "정보 부족"}
-              </span>
-              {s.wait && <span className="t-sub ml-1.5 text-ink-3">가장 빠른 줄</span>}
-            </p>
-            <p className="t-sub text-right font-semibold text-blue-ink">
-              {s.faster?.kind === "all" ? (
-                <span className="text-ink-2">어느 줄이든 비슷해요</span>
-              ) : s.faster?.kind === "one" && rec ? (
-                <>{kioskById(rec.id)?.label} 줄이 빠른 편</>
-              ) : s.faster?.kind === "some" ? (
-                <>
-                  파란 줄 <span className="num">{s.faster.count}</span>곳이 빠른 편
-                </>
-              ) : null}
-            </p>
-          </div>
-        </div>
-
-        {/* the six kiosks as they stand in the hall, door at the bottom */}
-        <div className="mt-2.5 px-3 short:mt-1.5">
-          <KioskHall kiosks={world.kiosks} strong={(k) => k.similar && clear} selected={selected} onSelect={(id) => setSelected(selected === id ? null : id)} />
-        </div>
-
-        <p className="t-sub flex min-h-10 items-center px-4 text-ink-3 short:min-h-8" aria-live="polite">
-          {sel ? (
-            <span>
-              <span className="font-semibold text-ink-2">{kioskById(sel.id)?.label}</span> · 한 건에 평균 <span className="num">{Math.round(sel.meanServiceSec)}</span>초
-              {sel.source !== "simulated" && <span className="ml-1 font-semibold text-blue-ink">· 사전 분석 영상</span>}
+      {!desktop && <RouteMap target={target} />}
+      <div className="px-5 pt-3">
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0">
+            <span className={`num ${s.wait ? "text-[26px] leading-8 font-bold tracking-[-0.02em] text-blue-ink" : "text-[20px] font-bold text-ink-3"}`} data-testid="home-wait">
+              {s.wait ?? "정보 부족"}
             </span>
-          ) : (
-            <QueueKey />
-          )}
-        </p>
+            <span className="t-sub ml-1.5 font-semibold text-ink-2">{same ? "어느 줄이든 비슷해요" : "가장 빠른 줄 · 주문까지"}</span>
+          </p>
+          <HowLink topic="wait" onHow={onHow} />
+        </div>
+        <ol className="mt-2 space-y-1.5" aria-label="키오스크 6대, 빠른 순서">
+          {ordered.map((k, i) => (
+            <FastRow key={k.id} k={k} rank={i + 1} first={i === 0} on={target.id === k.id} onClick={() => setSelected(selected === k.id ? null : k.id)} />
+          ))}
+        </ol>
+        <SeatRow onOpen={onSeats} />
       </div>
-
-      {/* seats, in one row */}
-      <SeatRow onOpen={onSeats} />
     </section>
   );
 }
 
-/** Legend for the dots in the kiosk cells. */
-function QueueKey() {
+/** Phones: the hall with a live route from the door to the chosen (by default the fastest) line. */
+function RouteMap({ target }: { target: KioskView }) {
+  const { world, setSelected, active } = useStudent();
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <span className="t-micro flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="flex items-center gap-1">
-        <span className="size-[7px] rounded-full ring-[1.5px] ring-ink-2" aria-hidden />
-        주문 중
-      </span>
-      <span className="flex items-center gap-1">
-        <span className="size-[6px] rounded-full bg-ink-3" aria-hidden />
-        대기 1명
-      </span>
-    </span>
+    <div ref={box} className="relative h-[min(34svh,270px)] min-h-[210px] overflow-hidden bg-canvas short:h-[200px] short:min-h-0" data-testid="route-map">
+      {world && size && size.h > 120 && (
+        <CommonsMap
+          kiosks={world.kiosks}
+          selected={target.id}
+          onSelect={(id) => setSelected(id)}
+          layer="queue"
+          width={size.w}
+          height={size.h}
+          fitHalf={10.4}
+          noticeTop={40}
+          padBottom={10}
+          highlightBrands={active.map((r) => r.order!.brandId)}
+          highlightLabels={Object.fromEntries(active.map((r) => [r.order!.brandId, String(r.order!.displayNumber)]))}
+          zones={world.zones}
+          animateRoute
+        />
+      )}
+      <p className="pointer-events-none absolute top-2.5 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[12.5px] font-semibold text-ink shadow-[0_1px_3px_rgba(16,24,40,.12)]" aria-live="polite">
+        <span className="relative flex size-2">
+          <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue opacity-60 motion-reduce:hidden" />
+          <span className="relative inline-flex size-2 rounded-full bg-blue" />
+        </span>
+        정문 → {kioskById(target.id)?.label} 줄
+      </p>
+    </div>
   );
 }
 
-/** Seats in one row: empty-looking 4-seat tables and single seats; opens the seat map by zone. */
+/** One line in the fastest-first list: rank, where it stands (small plan), wait, people. */
+function FastRow({ k, rank, first, on, onClick }: { k: KioskView; rank: number; first: boolean; on: boolean; onClick: () => void }) {
+  const spec = kioskById(k.id)!;
+  const g = lineGlyph(k.people, k.inService, LIST_MAX_DOTS);
+  const text = minuteRange(k.p20, k.p80);
+  return (
+    <li>
+      <button
+        data-kiosk={k.id}
+        onClick={onClick}
+        aria-pressed={on}
+        aria-label={`${rank}번째로 빠른 줄, ${spec.label} 키오스크, ${lineLabel(g)}, ${text}`}
+        className={`flex min-h-[52px] w-full items-center gap-3 rounded-[var(--radius-tile)] px-3 py-1.5 text-left transition-colors short:min-h-[44px] ${on ? "bg-ice ring-2 ring-blue" : "bg-floor"}`}
+      >
+        <span className={`num grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${first ? "bg-blue text-white" : "bg-white text-ink-3"}`}>{rank}</span>
+        <SpotGlyph id={k.id} on={on} />
+        <span className="min-w-0 flex-1">
+          <span className={`num block text-[17px] leading-6 font-bold tracking-[-0.02em] ${first ? "text-blue-ink" : "text-ink"}`}>{text}</span>
+          <span className="flex items-center gap-2">
+            <span className="t-micro num text-ink-2" data-testid="kiosk-count">
+              대기 {g.waiting}명
+            </span>
+            <QueueDots g={g} on={false} strong={first} />
+          </span>
+        </span>
+        <span className="t-micro shrink-0 text-ink-3">{spec.label}</span>
+      </button>
+    </li>
+  );
+}
+
+/** Where a kiosk stands, drawn: the hall with six slots and the door gap at the bottom. */
+function SpotGlyph({ id, on }: { id: string; on: boolean }) {
+  const col = id.startsWith("L") ? 0 : 1;
+  const row = 3 - Number(id.slice(1));
+  return (
+    <svg width="26" height="30" viewBox="0 0 26 30" className="shrink-0" aria-hidden>
+      <path d="M9.5 28.5H1.5v-27h23v27h-8" fill="none" stroke={on ? "#1e62e6" : "#c3cad6"} strokeWidth="1.5" strokeLinejoin="round" />
+      {[0, 1, 2].map((r) =>
+        [0, 1].map((c) => <rect key={`${r}${c}`} x={c ? 14.5 : 4.5} y={4.5 + r * 7.5} width="7" height="5" rx="1.5" fill={r === row && c === col ? "#1e62e6" : "#dde2ea"} />),
+      )}
+    </svg>
+  );
+}
+
 function SeatRow({ onOpen }: { onOpen: () => void }) {
   const { world } = useStudent();
   const s = homeSummary(world)?.seats ?? null;

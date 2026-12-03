@@ -39,6 +39,12 @@ export function recommendedKiosk(kiosks: KioskView[]): KioskView | null {
   return [...fast].sort((a, b) => a.p50 - b.p50 || depth(a.id) - depth(b.id))[0];
 }
 
+/** The fastest line right now (ties go to the kiosk nearer the door): where the home screen routes to. */
+export function fastestKiosk(kiosks: KioskView[]): KioskView | null {
+  if (!kiosks.length) return null;
+  return [...kiosks].sort((a, b) => a.p50 - b.p50 || kioskPos(a.id).y - kioskPos(b.id).y)[0];
+}
+
 interface Cam {
   x: number;
   y: number;
@@ -47,6 +53,8 @@ interface Cam {
 
 interface Props {
   kiosks: KioskView[];
+  /** the route on the floor marches toward its end (the live "go here" line) */
+  animateRoute?: boolean;
   selected?: string | null;
   onSelect?: (id: string | null) => void;
   layer?: MapLayer;
@@ -130,6 +138,7 @@ export function CommonsMap({
   focusBrand = null,
   zones = [],
   extra,
+  animateRoute = false,
 }: Props) {
   const W = width;
   const H = height;
@@ -391,7 +400,7 @@ export function CommonsMap({
         <rect x={fadeA} y={0} width={Math.max(0, W - fadeA)} height={H} fill="url(#cutFade)" />
 
         {/* the flow line on the floor: entrance → back of the chosen line, or → your pickup counter */}
-        {route && <FlowLine pts={route.map((q) => P(q))} k={cam.k} />}
+        {route && <FlowLine pts={route.map((q) => P(q))} k={cam.k} animate={animateRoute} />}
 
         {/* dining area: concept layout, far rows first */}
         <g pointerEvents="none">
@@ -604,7 +613,7 @@ function Table({ u, state, box }: { u: SeatUnit; state: CellState | null; box: B
 }
 
 /** Route on the floor: blue line, white chevrons pointing the way, a pin at the end. */
-function FlowLine({ pts, k }: { pts: { x: number; y: number }[]; k: number }) {
+function FlowLine({ pts, k, animate = false }: { pts: { x: number; y: number }[]; k: number; animate?: boolean }) {
   const d = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join("");
   const chevrons: { x: number; y: number; a: number }[] = [];
   const step = Math.max(26, k * 2.2);
@@ -626,7 +635,8 @@ function FlowLine({ pts, k }: { pts: { x: number; y: number }[]; k: number }) {
     <g pointerEvents="none">
       <path d={d} fill="none" stroke="#ffffff" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
       <path d={d} fill="none" stroke="#1e62e6" strokeWidth={5.5} strokeLinecap="round" strokeLinejoin="round" />
-      {chevrons.map((c, i) => (
+      {animate && <path d={d} fill="none" stroke="#ffffff" strokeWidth={2.4} strokeLinecap="round" className="flow-march" />}
+      {!animate && chevrons.map((c, i) => (
         <path key={i} d="M-2,-2.6L1.2,0L-2,2.6" transform={`translate(${c.x},${c.y}) rotate(${c.a})`} fill="none" stroke="#ffffff" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       <g transform={`translate(${end.x},${end.y})`}>

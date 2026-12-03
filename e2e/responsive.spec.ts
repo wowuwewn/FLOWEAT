@@ -85,7 +85,7 @@ test.describe("phone map controls", () => {
   test("zoom buttons are not covered by the tab bar or other layers", async ({ page }) => {
     await page.goto("/app?t=12:20");
     await page.getByRole("button", { name: /^지도로 보기/ }).click();
-    const btn = page.getByRole("button", { name: "지도 확대" });
+    const btn = page.getByRole("dialog", { name: "지도로 보기" }).getByRole("button", { name: "지도 확대" });
     await expect(btn).toBeVisible();
     const b = (await btn.boundingBox())!;
     const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"), [b.x + b.width / 2, b.y + b.height / 2]);

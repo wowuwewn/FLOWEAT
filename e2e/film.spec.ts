@@ -51,7 +51,7 @@ test.describe("film mode", () => {
 
   test("person counts: exact numbers, dots + '+N' add up, map and 3D agree", async ({ page }) => {
     await page.goto(`/app?${FILM}`);
-    const r1 = page.locator('[data-kiosk="R1"]').first();
+    const r1 = page.locator('button[data-kiosk="R1"]');
     await expect(r1.getByTestId("kiosk-count")).toHaveText("대기 11명");
     await expect(r1).toHaveAttribute("aria-label", /대기 11명 · 주문 중 1명/);
     const dots = r1.getByTestId("kiosk-dots");
@@ -66,7 +66,7 @@ test.describe("film mode", () => {
     }
     // the map shows the same "+3" at the end of that line
     await page.getByRole("button", { name: /^지도로 보기/ }).click();
-    await expect(page.locator('[data-testid="queue-overflow"][data-kiosk="R1"]')).toHaveText("+3");
+    await expect(page.getByRole("dialog", { name: "지도로 보기" }).locator('[data-testid="queue-overflow"][data-kiosk="R1"]')).toHaveText("+3");
     await page.getByRole("button", { name: "지도 닫기" }).click();
     // the 3D look-around: numbers and the "+N" marker come from the same snapshot as the figures
     await page.getByRole("button", { name: /^식당 둘러보기/ }).click();

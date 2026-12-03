@@ -3,19 +3,27 @@ import { devices, expect, test } from "@playwright/test";
 const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices["iPhone 13"];
 test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
 
-test("home answers wait and seats on one screen, then leads to the map, menu and details", async ({ page }) => {
+test("home routes to the fastest line, lists lines fastest first, then leads to the map, menu and details", async ({ page }) => {
   await page.goto("/app?t=12:20");
-  // the core answer fits above the tab bar: wait, the six kiosks and the seat row
-  const seats = page.getByTestId("home-seats");
+  // the first screen: the map with the route from the door, then the fastest line on top of the list
+  const nav = page.getByRole("navigation", { name: "주요 화면" });
+  await expect(page.getByTestId("route-map")).toBeVisible();
   await expect(page.getByTestId("home-wait")).toBeVisible();
+  const rows = page.getByRole("list", { name: "키오스크 6대, 빠른 순서" }).getByRole("button");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(rows.first()).toHaveAccessibleName(/^1번째로 빠른 줄,/);
+  expect((await rows.first().boundingBox())!.y + (await rows.first().boundingBox())!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+
+  // picking another line moves the route there
+  await rows.nth(3).click();
+  await expect(rows.nth(3)).toHaveAttribute("aria-pressed", "true");
+  const label = (await rows.nth(3).getAttribute("aria-label"))!.match(/, (.+) 키오스크,/)![1];
+  await expect(page.getByTestId("route-map")).toContainText(`정문 → ${label} 줄`);
+
+  const seats = page.getByTestId("home-seats");
   await expect(seats).toContainText("4인 테이블");
   await expect(seats).toContainText("1인석");
-  const nav = page.getByRole("navigation", { name: "주요 화면" });
-  expect((await seats.boundingBox())!.y + (await seats.boundingBox())!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
-
-  // a kiosk tells its own pace; where it stands is its place in the drawing (and its label)
-  await page.getByRole("button", { name: /^오른쪽 가운데 키오스크,/ }).click();
-  await expect(page.getByText(/한 건에 평균/)).toBeVisible();
 
   // seats: one tap opens the map on the seat zones
   await seats.click();

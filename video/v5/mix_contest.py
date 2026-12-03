@@ -1,4 +1,4 @@
-"""Mix the V5 contest cut (v4 88.32 s, timing_contest.json; VO/effect times are written for v2 and remapped v2 → v3 → v4): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
+"""Mix the V5 contest cut (v5 88.32 s, timing_contest.json; VO/effect times are written for v2 and remapped v2 → v3 → v4 → v5): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
 Writes the mix, separate stems, and the subtitle file (SRT, muxed as a soft track).
 usage: python3 -I mix_full.py BED.wav OPEN_VO_DIR FULL_VO_DIR VOICE OUT_DIR"""
 import sys, os, json
@@ -92,10 +92,21 @@ def v3_to_v4(t):
     if t < 69.12 - 1e-6: return t + 7.68                  # tray, lunch
     if t < 71.04 - 1e-6: return 76.80 + 2 * (t - 69.12)   # recap ×0.5
     return t + 9.60                                       # ring, logo, end card
-remap = lambda t: v3_to_v4(v2_to_v3(t))
+def v4_to_v5(t):
+    """candidate v4 film time → v5 (real-time beat after 대기 4명, proof bar, tray removed, walk back to ×1)"""
+    if t is None: return None
+    if t < 21.90 - 1e-6: return t                         # camera A up to the 대기 4명 hold
+    if t < 26.88 - 1e-6: return t + 1.92                  # whip + tables (after the real-time bar)
+    if t < 44.16 - 1e-6: return t + 3.84                  # app link, app use, line → dots (after the proof bar)
+    if t < 48.00 - 1e-6: return 48.00 + (t - 44.16) / 2   # walk to the line, back to ×1
+    if t < 72.96 - 1e-6: return t + 1.92                  # in line → ready
+    if t < 74.88 - 1e-6: return None                      # tray (removed)
+    return t
+remap = lambda t: v4_to_v5(v3_to_v4(v2_to_v3(t)))
 VO = [(p_.replace('_S16.wav', '_S16b.wav'), remap(t_), '앱에서 본 대로, 앞에 4명.' if p_.endswith('_S16.wav') else s_) for p_, t_, s_ in VO if t_ < 15.5 or remap(t_) is not None]
 VO = [v for v in VO if not v[0].endswith('_S35.wav')]       # replaced by the recap lines
-VO += [(f'{full_dir}/{voice}_A01.wav', 76.88, '줄도 보고,'), (f'{full_dir}/{voice}_A02.wav', 77.84, '자리도 보고.'),
+VO += [(f'{full_dir}/{voice}_RT01.wav', 22.40, '줄이 바뀌면, 앱도 바로 바뀌어요.'), (f'{full_dir}/{voice}_PF01.wav', 28.95, '실제로, 이렇게 돌아가요.'),
+       (f'{full_dir}/{voice}_A01.wav', 76.88, '줄도 보고,'), (f'{full_dir}/{voice}_A02.wav', 77.84, '자리도 보고.'),
        (f'{full_dir}/{voice}_R02.wav', 78.80, '내 음식 상태까지.'), (f'{full_dir}/{voice}_E01.wav', 80.02, '오늘 점심은, 여유 있게.')]   # the slogan is on the logo card; no room for S35 before FLOWEAT!
 VO = sorted(VO, key=lambda v: v[1])
 vo = track(); spans = []
@@ -198,7 +209,7 @@ place(fx, X.whoosh(0.4, False, 0.35, 300, 8000), 130 + BAR - 0.18); place(fx, X.
 
 # contest scenes — film time (placed with placef, not mapped)
 def placef(s, t, g=1.0):
-    t = v3_to_v4(v2_to_v3(t))
+    t = v4_to_v5(v3_to_v4(v2_to_v3(t)))
     if t is None: return
     i = int(t * SR); m = min(len(s), n - i)
     if m > 0: fx[i:i + m] += s[:m] * g
@@ -239,6 +250,17 @@ for i in range(5): placef(X.tok(230 + 20 * (i % 2), 0.16), 73.56 + i * BEAT / 2)
 placef(X.pop(760, 0.24), 75.06); placef(X.click(3200, 0.1), 75.70); placef(X.click(2700, 0.08), 75.76)                         # lunch
 for i in range(4): placef(X.hit(0.42), 76.80 + i * BEAT)                                                                        # 줄 보고 / 자리 알고 / 앉아서 / 맛있게.
 placef(X.shimmer(0.16), 82.56)
+
+# v5 additions, film time (not remapped)
+def placev5(s_, t, g=1.0):
+    i = int(t * SR); m = min(len(s_), n - i)
+    if m > 0: fx[i:i + m] += s_[:m] * g
+placev5(X.whoosh(0.45, False, 0.24), 22.10)                                                     # one more person walks in
+placev5(X.click(2200, 0.16), 22.56); placev5(X.tok(1300, 0.44), 22.56); placev5(X.blip(2100, 0.14), 22.58)   # box 5 + count
+placev5(X.pop(980, 0.3), 23.04); placev5(X.blip(1568, 0.14), 23.06); placev5(X.blip(2093, 0.12), 23.14)     # the app card updates
+placev5(X.hit(0.38), 23.20)                                                                       # 줄이 바뀌면, 앱도 바로.
+placev5(X.whoosh(0.4, True, 0.3, 300, 8000), 28.70); placev5(X.thump(0.42), 28.80); placev5(X.shimmer(0.16), 28.92)   # proof bar
+placev5(X.swipe(0.2), 30.60)
 
 # ---------------------------------------------------------------- duck music under narration (gentle, ×0.7), recover after
 duck = np.ones(n); tt = np.arange(n) / SR

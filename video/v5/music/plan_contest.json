@@ -1,5 +1,5 @@
 {
- "note": "Contest cut v4 (88.32 s): hook \u2192 rewind \u2192 reveal \u2192 camera AI groove \u2192 app thin build \u2192 hall groove (6 bars) \u2192 kiosk breakdown \u2192 QR drop \u2192 2-beat stop as the phone buzzes \u2192 G C D F cadence twice under ready/lunch/recap/logo \u2192 hard stop under the end card + 3-bell logo.",
+ "note": "Contest cut v5 (88.32 s): hook \u2192 rewind \u2192 reveal \u2192 camera AI + proof + app link on the groove (9 bars) \u2192 app thin build \u2192 hall groove \u2192 kiosk breakdown \u2192 QR drop \u2192 2-beat stop as the phone buzzes \u2192 cadence \u2192 hard stop under the end card + 3-bell logo.",
  "DUR": 88.32,
  "PLAN": [
   [
@@ -37,12 +37,14 @@
     30,
     31,
     32,
-    33
+    33,
+    26,
+    27
    ]
   ],
   [
    "app",
-   16,
+   18,
    [
     5,
     6,
@@ -53,19 +55,18 @@
   ],
   [
    "hall",
-   21,
+   23,
    [
     18,
     19,
     20,
     21,
-    22,
-    23
+    22
    ]
   ],
   [
    "kiosk",
-   27,
+   28,
    [
     38,
     39,
@@ -75,7 +76,7 @@
   ],
   [
    "drop",
-   31,
+   32,
    [
     42,
     43,
@@ -85,14 +86,14 @@
   ],
   [
    "buzz",
-   35,
+   36,
    [
     41
    ]
   ],
   [
    "ready_end",
-   36,
+   37,
    [
     46,
     47,
@@ -101,14 +102,13 @@
     46,
     47,
     48,
-    49,
     50
    ]
   ]
  ],
  "REWIND_VB": 7,
  "REWIND_TB": 17,
- "CALL_STOP": 67.2,
+ "CALL_STOP": 69.12,
  "CALL_BEATS": 2,
  "LOGO_T": 85.14
 }

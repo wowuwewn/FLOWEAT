@@ -7,7 +7,7 @@
    slam, panel, panels, pending, toScreen, keys, seq, pulse, drift, PHONE, KIOSK, VID, SIGQ, SIGT, CAP, T, T5, stat,
    secApp, secQueueExplain, analysisPanels, secTableExplain, sepCard, secArrive, secKiosk, secQR, tableScene, secCall,
    secReady, secEnd, secWaitCalc, secTableRules, secMonitor, opRender, fgSvg, ui */
-const CSEGS = [[0.0, 0, 5.76, 1], [5.76, 5.76, 7.68, 0.5], [9.6, 7.68, 9.6, 0.5], [13.44, 9.6, 13.44, 1], [17.28, 250, 259.6, 1], [26.88, 260, 263.84, 1], [30.72, 202, 203.92, 1], [32.64, 204, 205.92, 1], [34.56, 206, 207.92, 1], [36.48, 208, 211.84, 1], [40.32, 216, 217.92, 0.5], [44.16, 51.84, 53.76, 0.5], [48.0, 218, 219.92, 0.5], [51.84, 53.76, 57.6, 0.5], [59.52, 57.6, 61.44, 1], [63.36, 130, 133.84, 1], [67.2, 64.32, 65.28, 0.5], [69.12, 65.28, 69.12, 1], [72.96, 236, 237.92, 1], [74.88, 238, 239.92, 1], [76.8, 240, 241.92, 0.5], [80.64, 71.04, 74.88, 1], [84.48, 242, 245.84, 1]];   // = timing_contest.json segments
+const CSEGS = [[0.0, 0, 5.76, 1], [5.76, 5.76, 7.68, 0.5], [9.6, 7.68, 9.6, 0.5], [13.44, 9.6, 13.44, 1], [17.28, 250, 261.52, 1], [28.8, 264, 265.92, 1], [30.72, 270, 273.84, 1], [34.56, 202, 203.92, 1], [36.48, 204, 205.92, 1], [38.4, 206, 207.92, 1], [40.32, 208, 211.84, 1], [44.16, 216, 217.92, 0.5], [48.0, 51.84, 53.76, 1], [49.92, 218, 219.92, 0.5], [53.76, 53.76, 57.6, 0.5], [61.44, 57.6, 61.44, 1], [65.28, 130, 133.84, 1], [69.12, 64.32, 65.28, 0.5], [71.04, 65.28, 69.12, 1], [74.88, 238, 239.92, 1], [76.8, 240, 241.92, 0.5], [80.64, 71.04, 74.88, 1], [84.48, 242, 245.84, 1]];   // = timing_contest.json segments
 window.SLOW_RANGES = CSEGS.filter((r) => r[3] < 1).map((r) => [r[1], r[2]]);
 window.END_SLOGAN = '가기 전에, 알 수 있도록.';
 window.NO_END_CREDITS = true;
@@ -386,11 +386,10 @@ function nEndCard(lt) {                           // brand + one honest card (fa
   front += T5(960, 590, '가기 전에, 알 수 있도록.', 54, { anchor: 'middle', fill: '#fff', w: 800 });
   const ga = E5.back(clamp5((lt - 0.2) / 0.3));
   if (ga > 0) front += `<g transform="translate(960,690) scale(${r2(ga)})">${box(-560, -48, 1120, 80, 40, '#fff')}${T5(0, 8, '생성형 AI(Claude) × 바이브코딩으로 만든 실제 작동 웹앱', 36, { anchor: 'middle', fill: C.blue, w: 900 })}</g>`;
-  const L = ['FLOWEAT 프로토타입 · 앱의 대기·좌석 수치는 점심 피크 시뮬레이션(예시) 데이터, 자리는 추정치',
-    'AI 분석은 별도 테스트 영상(합성 영상 · Intel IoT DevKit 공개 영상, CC BY 4.0)의 실제 추론 · 학교 CCTV·POS 연동 전 단계',
-    '단국대 죽전캠퍼스 혜당관 1층 1947 COMMONS 대상 학생 팀 시제품 · 주문 연결은 시연용 QR · 호출은 앱을 열어 둔 화면에 표시',
-    '음악 “Disco Ain’t Old School” Michael Ramir C. (Mixkit) · 내레이션 AI 합성 음성(Supertonic 3, Supertone)'];
-  L.forEach((s, i) => { front += T5(960, 800 + i * 50, s, 26, { anchor: 'middle', fill: i === 2 ? '#ffffff' : '#dfe6ff', w: i === 2 ? 700 : 600, op: prog5(lt, 0.1 + i * 0.12, 0.3 + i * 0.12) }); });
+  const L = ['FLOWEAT 프로토타입 · 앱의 대기·좌석 수치는 점심 피크 시뮬레이션(예시), 자리는 추정치',
+    'AI 분석: 별도 테스트 영상(Intel IoT DevKit 공개 영상, CC BY 4.0) · 학교 CCTV·POS 미연동',
+    '음악 “Disco Ain’t Old School” Michael Ramir C. (Mixkit) · 내레이션 AI 합성 음성(Supertonic 3)'];
+  L.forEach((s, i) => { front += T5(960, 812 + i * 56, s, 30, { anchor: 'middle', fill: '#dfe6ff', w: 600, op: prog5(lt, 0.1 + i * 0.12, 0.3 + i * 0.12) }); });
   const ring = 0.5 + 0.5 * Math.sin(lt * Math.PI * 0.5);
   back += `<circle cx="960" cy="300" r="${r2(150 + 20 * ring)}" fill="none" stroke="#fff" stroke-opacity="${r2(0.12 + 0.06 * ring)}" stroke-width="4"/>`;
   return { back, front, html: '' };
@@ -411,7 +410,7 @@ function cornerBox(r, k, col, sw = 6) {                // recognition box: corne
 }
 function odometer(x, y, n, size, col, id) {           // spring-rolling digit (n may be fractional while rolling)
   let d = '';
-  for (let i = 0; i <= 4; i++) d += T5(0, (i - n) * size * 1.6, String(i), size, { anchor: 'middle', w: 900, fill: col });
+  for (let i = 0; i <= 5; i++) d += T5(0, (i - n) * size * 1.6, String(i), size, { anchor: 'middle', w: 900, fill: col });
   return `<defs><clipPath id="${id}"><rect x="${x - size * 0.5}" y="${y - size * 0.92}" width="${size}" height="${size * 1.12}"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x},${y})">${d}</g></g>`;
 }
 const spring = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-7 * u) * Math.cos(9 * u));   // overshoot then settle
@@ -443,7 +442,9 @@ function tileFace(tb, j, st, showState) {           // a top-down table: real fa
 function nCamAB(lt, t) {
   const tq = Q12(t);
   let back = '', front = '';
-  const A_END = 4.80, B0 = 5.28;
+  const A_END = 4.80, B0 = 5.28, RTD = 1.92;            // v5: a 1-bar 'real-time' beat after 대기 4명
+  let rl = -1;
+  if (lt >= A_END && lt < A_END + RTD) { rl = lt - A_END; lt = A_END - 1e-3; } else if (lt >= A_END + RTD) lt -= RTD;
   if (lt < B0) {
     // ---------- A · the line: camera drops in, its view opens onto the left-middle line, people are counted
     const zk = prog5(lt, 0.96, 1.44, E5.inOut);
@@ -488,6 +489,30 @@ function nCamAB(lt, t) {
         const bk = E5.back(clamp5((lt - tb - 0.04) / 0.2));
         front += `<g transform="translate(${r2(B[i][0] + B[i][2] / 2)},${r2(B[i][1] - 26)}) scale(${r2(bk)})"><circle r="27" fill="${C.blue}"/>${T5(0, 10, String(i), 30, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`;
       }
+      // real-time beat: one more person joins the line → the count and the app card update at once (example)
+      let n5 = 0;
+      if (rl >= 0) {
+        const last = QL[QL.length - 1], wk = E5.out(clamp5(rl / 0.44));
+        const px = lerp5(last.x - 300, last.x - 46, wk), py = lerp5(last.y + 170, last.y + 66, wk);
+        const [sx, sy] = map(px, py);
+        front += kid(pal(77), { x: sx, y: sy, s: 0.66 * z, flip: true, run: wk < 1 ? (tq * 2.2) % 1 : null, turn: -0.4, gaze: [-1, 0], mouth: 'smile' });
+        const bk = clamp5((rl - BEAT) / 0.2);
+        if (bk > 0) {
+          const r = [sx - 36 * 0.66 * z, sy - 304 * 0.66 * z, 72 * 0.66 * z, 312 * 0.66 * z];
+          front += cornerBox(r, E5.out(bk), C.coral) + `<g transform="translate(${r2(r[0] + r[2] / 2)},${r2(r[1] - 26)}) scale(${r2(E5.back(bk))})"><circle r="27" fill="${C.coral}"/>${T5(0, 10, '5', 30, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`;
+          count = 4 + spring(clamp5((rl - BEAT) / 0.42));
+          n5 = 1;
+        }
+        // the app card (illustrated, example) updates on the next beat
+        const ak = E5.back(clamp5((rl - 0.12) / 0.26)), up = clamp5((rl - 2 * BEAT) / 0.18);
+        if (ak > 0) {
+          let dots = '';
+          for (let i = 0; i < 5; i++) dots += `<circle cx="${40 + i * 34}" cy="226" r="11" fill="${i < 4 || up > 0.5 ? C.blue : '#d5d9e2'}" ${i === 4 && up > 0 ? `transform="translate(${40 + i * 34},226) scale(${r2(1 + 0.6 * (1 - up))}) translate(${-(40 + i * 34)},-226)"` : ''}/>`;
+          front += `<g transform="translate(90,250) scale(${r2(ak)})"><rect width="460" height="290" rx="34" fill="#fff" filter="url(#sh)"/>${box(0, 0, 460, 64, 0, 'none')}<rect x="28" y="28" width="22" height="22" rx="6" fill="${C.blue}"/>${T5(62, 47, 'FLOWEAT', 24, { w: 900, fill: C.blue })}<circle cx="370" cy="40" r="${r2(8 + 4 * (1 - up))}" fill="${C.mint}" opacity="${r2(up > 0 ? 1 : 0.4)}"/>${T5(388, 48, up > 0 ? '방금 갱신' : '', 20, { w: 700, fill: '#11845b' })}${T5(28, 120, '왼쪽 가운데', 30, { w: 700, fill: C.ink2 })}${T5(28, 192, up > 0.5 ? '대기 5명' : '대기 4명', 62, { w: 900, fill: up > 0.5 ? C.coral : C.ink })}${dots}</g>`;
+        }
+        const hk = E5.snap(clamp5((rl - 2 * BEAT - 0.1) / 0.2));
+        if (hk > 0) front += `<g opacity="${r2(hk)}" transform="translate(90,${r2(720 + (1 - hk) * 30)})">${T5(0, 0, '줄이 바뀌면,', 72, { w: 900 })}${T5(0, 96, '앱도 바로.', 72, { w: 900, fill: C.blue })}</g>`;
+      }
       const res = prog5(lt, 3.84, 4.04, E5.snap);
       if (res > 0) B.slice(1).forEach((r) => { front += `<rect x="${r2(r[0] - 6)}" y="${r2(r[1] - 6)}" width="${r2(r[2] + 12)}" height="${r2(r[3] + 12)}" rx="14" fill="none" stroke="${C.blue}" stroke-width="${r2(10 * (1 - res) + 3)}" opacity="${r2(1 - res * 0.6)}"/>`; });
       // counter: a card that springs per count, then becomes the result
@@ -499,7 +524,7 @@ function nCamAB(lt, t) {
       }
       if (res > 0) {
         const rk = E5.back(clamp5((lt - 3.84) / 0.26)) * (1 - whip);
-        front += `<g transform="translate(${r2(1590 - whip * 600)},850) scale(${r2(rk)})">${T5(0, 0, '대기 4명', 132, { anchor: 'middle', w: 900, fill: C.blue })}${T5(0, 62, '주문 중인 1명은 빼고', 32, { anchor: 'middle', w: 700, fill: C.ink2 })}</g>`;
+        front += `<g transform="translate(${r2(1590 - whip * 600)},850) scale(${r2(rk)})">${T5(0, 0, count >= 4.5 ? '대기 5명' : '대기 4명', 132, { anchor: 'middle', w: 900, fill: count >= 4.5 ? C.coral : C.blue })}${T5(0, 62, '주문 중인 1명은 빼고', 32, { anchor: 'middle', w: 700, fill: C.ink2 })}</g>`;
       }
     }
     if (whip > 0) front = `<g opacity="${r2(1 - prog5(lt, A_END, A_END + 0.16))}">${front}</g>`;   // the overlays leave with the whip
@@ -571,6 +596,21 @@ function nCamAB(lt, t) {
   front += srcLabel(64, 80, '작동 원리 예시', '시뮬레이션', { plate: true });
   return { back, front, html: '' };
 }
+
+function nProof(lt) {                              // one bar of the real thing: the AI running on the separate test videos
+  let back = box(0, 0, 1920, 1080, 0, '#eef1f7'), front = '';
+  const k = E5.snap(clamp5(lt / 0.3));
+  const fi = Math.round(30 + lt * 30), pad = (n) => String(Math.max(0, Math.min(120, n))).padStart(3, '0');
+  const L = [80, 300 + (1 - k) * 60, 860, 484], R = [980, 300 + (1 - k) * 60, 860, 484];
+  panel('vid', { ...VID, src: `${CAP}ops_queue/v${pad(fi)}.png`, focus: [180, 60, 520, 292], rect: L, clip: true, clipR: 18, alpha: k, z: 2 });
+  panel('vid2', { ...VID, src: `${CAP}ops_tables/v${pad(fi)}.png`, focus: [40, 0, 640, 360], rect: R, clip: true, clipR: 18, alpha: k, z: 2 });
+  front += viewfinder([L[0] - 18, L[1] - 18, L[2] + 36, L[3] + 36], k, C.blue) + viewfinder([R[0] - 18, R[1] - 18, R[2] + 36, R[3] + 36], k, C.amber);
+  front += srcLabel(L[0] - 18, L[1] - 40, '줄', '사람 인식', { a: k }) + srcLabel(R[0] - 18, R[1] - 40, '테이블', '상태 판정', { a: k, dot: C.amber });
+  const tk = E5.back(clamp5((lt - 0.12) / 0.26));
+  front += `<g transform="translate(960,190) scale(${r2(tk)})">${T5(0, 0, '실제로 돌아가는 AI', 84, { anchor: 'middle', w: 900 })}</g>`;
+  front += srcLabel(80, 1010, '테스트 영상 분석', '학교 CCTV 아님 · 별도 테스트 영상', { a: k });
+  return { back, front, html: '' };
+}
 function nCamApp(lt, t) {                         // C · the results travel into the real app; he sees both before going
   const tq = Q12(t);
   let back = box(0, 0, 1920, 1080, 0, C.paper) + box(960, 0, 960, 1080, 0, C.blueSoft), front = '';
@@ -600,7 +640,7 @@ function nCamApp(lt, t) {                         // C · the results travel int
 // ------------------------------------------------------------------ source-time router (v5 scenes + contest scenes ≥ 200)
 const NEW = [[200, nPhoneOpen], [202, (lt) => nPov11(lt)], [204, (lt) => decisionScene(lt, 'select')], [206, (lt) => decisionScene(lt, 'decide')],
   [208, nSeats], [212, nWalk], [216, nQueueDots], [218, nInLine], [220, nHow], [222, nConcept], [224, nTestQueue], [226, nToApp],
-  [228, nTestTables], [230, nRules], [232, nZones], [234, nBackInLine], [236, nTray], [238, nEat], [240, nRecap], [242, nEndCard], [250, nCamAB], [260, nCamApp]];   // 222–235: earlier AI scenes, kept for the previous candidate
+  [228, nTestTables], [230, nRules], [232, nZones], [234, nBackInLine], [236, nTray], [238, nEat], [240, nRecap], [242, nEndCard], [250, nCamAB], [264, nProof], [270, nCamApp]];   // 222–235: earlier AI scenes, kept for the previous candidate
 function srcRender(t) {
   if (t >= 200) { let e = NEW[0]; for (const n of NEW) if (t >= n[0] - 1e-6) e = n; return e[1](t - e[0], t); }
   if (t >= 130) return secMonitor(t);
@@ -616,17 +656,17 @@ function srcRender(t) {
   return secEnd(t);
 }
 // labels for reused v5 scenes (their own chips are dropped; wording from SCRIPT_CONTEST §3 / PRODUCT_CLAIMS)
-const LABELS = [[44.16, 48.00, '일러스트', '앱 수치는 예시', true], [51.84, 59.52, '모의 키오스크', '모의 결제 · 시연용 QR', false],
-  [59.52, 63.36, '실제 FLOWEAT 앱', '시연용 QR로 주문 연결', false], [63.36, 65.28, '호출 모니터(모의)', '데모 화면', true],
-  [67.20, 72.96, '실제 FLOWEAT 앱', '앱을 열어 둔 동안 화면에 표시 · 푸시 알림 아님', true]];
+const LABELS = [[48.00, 49.92, '일러스트', '앱 수치는 예시', true], [53.76, 61.44, '모의 키오스크', '모의 결제 · 시연용 QR', false],
+  [61.44, 65.28, '실제 FLOWEAT 앱', '시연용 QR로 주문 연결', false], [65.28, 67.20, '호출 모니터(모의)', '데모 화면', true],
+  [69.12, 74.88, '실제 FLOWEAT 앱', '앱을 열어 둔 동안 화면에 표시 · 푸시 알림 아님', true]];
 // big words over reused scenes
 function overlay(tf) {
   let g = '';
   if (tf >= 3.84 && tf < 5.76) { const a = prog5(tf, 3.9, 4.1) * (1 - prog5(tf, 5.56, 5.76)); g += `<g opacity="${r2(a)}">${box(48, 980, 760, 64, 32, '#fff', 'opacity=".94"')}<circle cx="80" cy="1012" r="8" fill="${C.blue}"/>${T5(100, 1022, '단국대 죽전캠퍼스 · 혜당관 1층 1947 COMMONS', 28, { w: 800 })}</g>`; }
-  if (tf >= 67.20 && tf < 68.16) { const k = E5.back(clamp5((tf - 67.28) / 0.2)); if (k > 0) g += `<g transform="translate(960,200) scale(${r2(k)})">${box(-420, -70, 840, 110, 55, C.ink)}${T5(0, 8, '매장이 154번을 부르면', 56, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`; }
+  if (tf >= 69.12 && tf < 70.08) { const k = E5.back(clamp5((tf - 69.20) / 0.2)); if (k > 0) g += `<g transform="translate(960,200) scale(${r2(k)})">${box(-420, -70, 840, 110, 55, C.ink)}${T5(0, 8, '매장이 154번을 부르면', 56, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`; }
   if (tf >= 9.60 && tf < 13.44) g += T5(960, 330, '모르고 가면,', 46, { anchor: 'middle', fill: '#c9cfdc', w: 800, op: prog5(tf, 9.6, 9.8) });
-  if (tf >= 61.44 && tf < 63.36) { const k = E5.back(clamp5((tf - 61.58) / 0.24)); if (k > 0) g += `<g transform="translate(60,1000) scale(${r2(k)})">${box(-10, -66, 980, 92, 46, C.ink)}${T5(30, 0, '주문은 키오스크,', 46, { fill: '#fff', w: 900 })}${T5(450, 0, '확인은 내 폰', 46, { fill: C.amber, w: 900 })}</g>`; }
-  if (tf >= 69.12 && tf < 72.96) { const k = E5.back(clamp5((tf - 69.36) / 0.24)); if (k > 0) g += `<g transform="translate(1660,1080) scale(${r2(k)})">${kid(HERO5, { x: 0, y: 40 - 16 * pulse(tf, 69.12), s: 1.1, turn: -0.4, gaze: [-0.5, -0.5], mouth: 'grin', happy: true, arms: { r: [160, 20] } })}</g>`; }
+  if (tf >= 63.36 && tf < 65.28) { const k = E5.back(clamp5((tf - 63.50) / 0.24)); if (k > 0) g += `<g transform="translate(60,1000) scale(${r2(k)})">${box(-10, -66, 980, 92, 46, C.ink)}${T5(30, 0, '주문은 키오스크,', 46, { fill: '#fff', w: 900 })}${T5(450, 0, '확인은 내 폰', 46, { fill: C.amber, w: 900 })}</g>`; }
+  if (tf >= 71.04 && tf < 74.88) { const k = E5.back(clamp5((tf - 71.28) / 0.24)); if (k > 0) g += `<g transform="translate(1660,1080) scale(${r2(k)})">${kid(HERO5, { x: 0, y: 40 - 16 * pulse(tf, 71.04), s: 1.1, turn: -0.4, gaze: [-0.5, -0.5], mouth: 'grin', happy: true, arms: { r: [160, 20] } })}</g>`; }
   for (const [a, b, k, d, plate, lx] of LABELS) if (tf >= a && tf < b) g += srcLabel(lx ?? 64, 80, k, d, { plate, a: prog5(tf, a + 0.06, a + 0.26) });
   return g;
 }
@@ -645,7 +685,7 @@ window.renderAt = async (tFilm) => {
   const t = filmToSourceC(tFilm);
   for (const id in panels) panels[id].used = false;
   const tw = Math.floor(tFilm / 1.92);                 // trays only once the food is collected
-  window.NO_TRAYS = tFilm >= 63.36 && tFilm < 72.96;
+  window.NO_TRAYS = tFilm >= 65.28 && tFilm < 74.88;
   const r = srcRender(t);
   const s = document.getElementById('s');
   if (r) s.innerHTML = SH + r.back;

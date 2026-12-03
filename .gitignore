@@ -1,0 +1,32 @@
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+*.log
+.env
+.env.*
+!.env.example
+.vercel
+/public/ort/
+/data/cache/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+/data/videos/
+
+# field reference photos stay private (rights unconfirmed, may contain people/receipts)
+**/reference_private/
+*.HEIC
+*.MOV
+
+# rendered film output
+/FLOWEAT_Animated_Final_75s.mp4
+# 레퍼런스 원본·발췌는 타사 저작물이므로 저장소에 올리지 않음(로컬 전용). 색인 문서만 커밋.
+/video/references/
+
+# V5 render outputs (local only)
+/video/ad/out/
+/video/ad/**/__pycache__/
+__pycache__/

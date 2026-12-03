@@ -7,7 +7,7 @@
    slam, panel, panels, pending, toScreen, keys, seq, pulse, drift, PHONE, KIOSK, VID, SIGQ, SIGT, CAP, T, T5, stat,
    secApp, secQueueExplain, analysisPanels, secTableExplain, sepCard, secArrive, secKiosk, secQR, tableScene, secCall,
    secReady, secEnd, secWaitCalc, secTableRules, secMonitor, opRender, fgSvg, ui */
-const CSEGS = [[0.0, 0, 5.76, 1], [5.76, 5.76, 7.68, 0.5], [9.6, 7.68, 9.6, 0.5], [13.44, 9.6, 13.44, 1], [17.28, 250, 259.6, 1], [26.88, 260, 263.84, 1], [30.72, 202, 203.92, 1], [32.64, 204, 205.92, 1], [34.56, 206, 207.92, 1], [36.48, 208, 211.84, 1], [40.32, 216, 217.92, 1], [42.24, 51.84, 53.76, 1], [44.16, 218, 219.92, 1], [46.08, 53.76, 57.6, 0.5], [53.76, 57.6, 61.44, 1], [57.6, 130, 133.84, 1], [61.44, 64.32, 65.28, 0.5], [63.36, 65.28, 67.2, 1], [65.28, 236, 237.92, 1], [67.2, 238, 239.92, 1], [69.12, 240, 241.92, 1], [71.04, 71.04, 74.88, 1], [74.88, 242, 245.84, 1]];   // = timing_contest.json segments
+const CSEGS = [[0.0, 0, 5.76, 1], [5.76, 5.76, 7.68, 0.5], [9.6, 7.68, 9.6, 0.5], [13.44, 9.6, 13.44, 1], [17.28, 250, 259.6, 1], [26.88, 260, 263.84, 1], [30.72, 202, 203.92, 1], [32.64, 204, 205.92, 1], [34.56, 206, 207.92, 1], [36.48, 208, 211.84, 1], [40.32, 216, 217.92, 0.5], [44.16, 51.84, 53.76, 0.5], [48.0, 218, 219.92, 0.5], [51.84, 53.76, 57.6, 0.5], [59.52, 57.6, 61.44, 1], [63.36, 130, 133.84, 1], [67.2, 64.32, 65.28, 0.5], [69.12, 65.28, 69.12, 1], [72.96, 236, 237.92, 1], [74.88, 238, 239.92, 1], [76.8, 240, 241.92, 0.5], [80.64, 71.04, 74.88, 1], [84.48, 242, 245.84, 1]];   // = timing_contest.json segments
 window.SLOW_RANGES = CSEGS.filter((r) => r[3] < 1).map((r) => [r[1], r[2]]);
 window.END_SLOGAN = '가기 전에, 알 수 있도록.';
 window.NO_END_CREDITS = true;
@@ -369,14 +369,14 @@ function nEat(lt, t) {                            // SF3: the opening's hall, th
 }
 function nRecap(lt, t) {                          // the opening's beat words, answered: 줄 보고 / 자리 알고 / 앉아서 / 맛있게.
   const tq = Q12(t);
-  const W = [['줄 보고', C.paper, C.blue], ['자리 알고', C.blueSoft, C.ink], ['앉아서', '#d6f3ea', '#11845b'], ['맛있게.', '#fff1cc', C.ink]];
+  const W = [['줄, 미리 보고', C.paper, C.blue], ['자리, 미리 알고', C.blueSoft, C.ink], ['주문 상태는 폰으로', '#d6f3ea', '#11845b'], ['점심은 여유 있게.', '#fff1cc', C.ink]];
   const i = clamp5(Math.floor(lt / BEAT), 0, 3), lb = lt - i * BEAT;
   const [w, bg, col] = W[i];
   let back = box(0, 0, 1920, 1080, 0, bg), front = '';
   const pose = [{ prop: 'phone', phoneGlow: C.blue, gaze: [0.6, 0.6], mouth: 'smile' }, { gaze: [0.6, -0.4], mouth: 'grin', happy: true }, { gaze: [0, 0], mouth: 'smile', arms: { l: [20, 30], r: [20, 30] } }, { gaze: [0, -0.2], mouth: 'open', happy: true, prop: 'tray' }][i];
   back += kid(HERO5, { x: 1500, y: 1130 - 14 * pulse(lt, 0), s: 1.6, turn: -0.3, ...pose, blink: blinkAt(tq, 3) });
   const k = E5.snap(clamp5(lb / 0.12));
-  front += `<g transform="translate(160,${r2(600 + (1 - k) * 40)})" opacity="${r2(k)}">${T5(0, 0, w, 200, { w: 900, fill: col })}</g>`;
+  front += `<g transform="translate(120,${r2(600 + (1 - k) * 40)})" opacity="${r2(k)}">${T5(0, 0, w, 140, { w: 900, fill: col })}</g>`;
   return { back, front, html: '' };
 }
 function nEndCard(lt) {                           // brand + one honest card (facts that the ad does not narrate)
@@ -616,17 +616,17 @@ function srcRender(t) {
   return secEnd(t);
 }
 // labels for reused v5 scenes (their own chips are dropped; wording from SCRIPT_CONTEST §3 / PRODUCT_CLAIMS)
-const LABELS = [[42.24, 44.16, '일러스트', '앱 수치는 예시', true], [46.08, 53.76, '모의 키오스크', '모의 결제 · 시연용 QR', false],
-  [53.76, 57.60, '실제 FLOWEAT 앱', '시연용 QR로 주문 연결', false], [57.60, 59.52, '호출 모니터(모의)', '데모 화면', true],
-  [61.44, 65.28, '실제 FLOWEAT 앱', '앱을 열어 둔 동안 화면에 표시 · 푸시 알림 아님', true]];
+const LABELS = [[44.16, 48.00, '일러스트', '앱 수치는 예시', true], [51.84, 59.52, '모의 키오스크', '모의 결제 · 시연용 QR', false],
+  [59.52, 63.36, '실제 FLOWEAT 앱', '시연용 QR로 주문 연결', false], [63.36, 65.28, '호출 모니터(모의)', '데모 화면', true],
+  [67.20, 72.96, '실제 FLOWEAT 앱', '앱을 열어 둔 동안 화면에 표시 · 푸시 알림 아님', true]];
 // big words over reused scenes
 function overlay(tf) {
   let g = '';
   if (tf >= 3.84 && tf < 5.76) { const a = prog5(tf, 3.9, 4.1) * (1 - prog5(tf, 5.56, 5.76)); g += `<g opacity="${r2(a)}">${box(48, 980, 760, 64, 32, '#fff', 'opacity=".94"')}<circle cx="80" cy="1012" r="8" fill="${C.blue}"/>${T5(100, 1022, '단국대 죽전캠퍼스 · 혜당관 1층 1947 COMMONS', 28, { w: 800 })}</g>`; }
-  if (tf >= 61.44 && tf < 62.40) { const k = E5.back(clamp5((tf - 61.52) / 0.2)); if (k > 0) g += `<g transform="translate(960,200) scale(${r2(k)})">${box(-420, -70, 840, 110, 55, C.ink)}${T5(0, 8, '매장이 154번을 부르면', 56, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`; }
+  if (tf >= 67.20 && tf < 68.16) { const k = E5.back(clamp5((tf - 67.28) / 0.2)); if (k > 0) g += `<g transform="translate(960,200) scale(${r2(k)})">${box(-420, -70, 840, 110, 55, C.ink)}${T5(0, 8, '매장이 154번을 부르면', 56, { anchor: 'middle', fill: '#fff', w: 900 })}</g>`; }
   if (tf >= 9.60 && tf < 13.44) g += T5(960, 330, '모르고 가면,', 46, { anchor: 'middle', fill: '#c9cfdc', w: 800, op: prog5(tf, 9.6, 9.8) });
-  if (tf >= 55.68 && tf < 57.60) { const k = E5.back(clamp5((tf - 55.82) / 0.24)); if (k > 0) g += `<g transform="translate(60,1000) scale(${r2(k)})">${box(-10, -66, 980, 92, 46, C.ink)}${T5(30, 0, '주문은 키오스크,', 46, { fill: '#fff', w: 900 })}${T5(450, 0, '확인은 내 폰', 46, { fill: C.amber, w: 900 })}</g>`; }
-  if (tf >= 63.36 && tf < 65.28) { const k = E5.back(clamp5((tf - 63.60) / 0.24)); if (k > 0) g += `<g transform="translate(1660,1080) scale(${r2(k)})">${kid(HERO5, { x: 0, y: 40 - 16 * pulse(tf, 63.36), s: 1.1, turn: -0.4, gaze: [-0.5, -0.5], mouth: 'grin', happy: true, arms: { r: [160, 20] } })}</g>`; }
+  if (tf >= 61.44 && tf < 63.36) { const k = E5.back(clamp5((tf - 61.58) / 0.24)); if (k > 0) g += `<g transform="translate(60,1000) scale(${r2(k)})">${box(-10, -66, 980, 92, 46, C.ink)}${T5(30, 0, '주문은 키오스크,', 46, { fill: '#fff', w: 900 })}${T5(450, 0, '확인은 내 폰', 46, { fill: C.amber, w: 900 })}</g>`; }
+  if (tf >= 69.12 && tf < 72.96) { const k = E5.back(clamp5((tf - 69.36) / 0.24)); if (k > 0) g += `<g transform="translate(1660,1080) scale(${r2(k)})">${kid(HERO5, { x: 0, y: 40 - 16 * pulse(tf, 69.12), s: 1.1, turn: -0.4, gaze: [-0.5, -0.5], mouth: 'grin', happy: true, arms: { r: [160, 20] } })}</g>`; }
   for (const [a, b, k, d, plate, lx] of LABELS) if (tf >= a && tf < b) g += srcLabel(lx ?? 64, 80, k, d, { plate, a: prog5(tf, a + 0.06, a + 0.26) });
   return g;
 }
@@ -645,11 +645,11 @@ window.renderAt = async (tFilm) => {
   const t = filmToSourceC(tFilm);
   for (const id in panels) panels[id].used = false;
   const tw = Math.floor(tFilm / 1.92);                 // trays only once the food is collected
-  window.NO_TRAYS = tFilm >= 57.60 && tFilm < 65.28;
+  window.NO_TRAYS = tFilm >= 63.36 && tFilm < 72.96;
   const r = srcRender(t);
   const s = document.getElementById('s');
   if (r) s.innerHTML = SH + r.back;
-  const push = tFilm >= 72.96 ? 1 + 0.012 * (tFilm - 72.96) : 1;   // logo + end card: slow push-in, never a frozen frame
+  const push = tFilm >= 82.56 ? 1 + 0.012 * (tFilm - 82.56) : 1;   // logo + end card: slow push-in, never a frozen frame
   fgSvg.innerHTML = SH + `<g transform="translate(960,540) scale(${r2(push)}) translate(-960,-540)">${r ? r.front : ''}</g>` + overlay(tFilm);
   ui.innerHTML = '';
   for (const id in panels) if (!panels[id].used) panels[id].el.style.display = 'none';

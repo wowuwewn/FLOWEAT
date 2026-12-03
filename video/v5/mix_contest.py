@@ -1,4 +1,4 @@
-"""Mix the V5 contest cut (v3 78.72 s, timing_contest.json; VO/effect times are written for v2 and remapped by v2_to_v3): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
+"""Mix the V5 contest cut (v4 88.32 s, timing_contest.json; VO/effect times are written for v2 and remapped v2 → v3 → v4): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
 Writes the mix, separate stems, and the subtitle file (SRT, muxed as a soft track).
 usage: python3 -I mix_full.py BED.wav OPEN_VO_DIR FULL_VO_DIR VOICE OUT_DIR"""
 import sys, os, json
@@ -80,7 +80,24 @@ def v2_to_v3(t):
     if t < 40.20 - 1e-6: return None              # 어떻게 알지?
     if t < 53.70 - 1e-6: return t - 23.04          # camera AI
     return t - 7.68                                # kiosk onward
-VO = sorted([(p_, v2_to_v3(t_), s_) for p_, t_, s_ in VO if t_ < 15.5 or v2_to_v3(t_) is not None], key=lambda v: v[1])
+
+def v3_to_v4(t):
+    """candidate v3 film time → v4 (hall scenes, ready and recap shown longer)"""
+    if t is None: return None
+    if t < 40.32 - 1e-6: return t
+    if t < 42.24 - 1e-6: return 40.32 + 2 * (t - 40.32)   # line → dots ×0.5
+    if t < 44.16 - 1e-6: return 44.16 + 2 * (t - 42.24)   # walk to the line ×0.5
+    if t < 46.08 - 1e-6: return 48.00 + 2 * (t - 44.16)   # in line ×0.5
+    if t < 65.28 - 1e-6: return t + 5.76                  # kiosk → ready
+    if t < 69.12 - 1e-6: return t + 7.68                  # tray, lunch
+    if t < 71.04 - 1e-6: return 76.80 + 2 * (t - 69.12)   # recap ×0.5
+    return t + 9.60                                       # ring, logo, end card
+remap = lambda t: v3_to_v4(v2_to_v3(t))
+VO = [(p_.replace('_S16.wav', '_S16b.wav'), remap(t_), '앱에서 본 대로, 앞에 4명.' if p_.endswith('_S16.wav') else s_) for p_, t_, s_ in VO if t_ < 15.5 or remap(t_) is not None]
+VO = [v for v in VO if not v[0].endswith('_S35.wav')]       # replaced by the recap lines
+VO += [(f'{full_dir}/{voice}_A01.wav', 76.88, '줄도 보고,'), (f'{full_dir}/{voice}_A02.wav', 77.84, '자리도 보고.'),
+       (f'{full_dir}/{voice}_R02.wav', 78.80, '내 음식 상태까지.'), (f'{full_dir}/{voice}_E01.wav', 80.02, '오늘 점심은, 여유 있게.')]   # the slogan is on the logo card; no room for S35 before FLOWEAT!
+VO = sorted(VO, key=lambda v: v[1])
 vo = track(); spans = []
 for p, t, sub in VO:
     w, r = sf.read(p)
@@ -181,7 +198,7 @@ place(fx, X.whoosh(0.4, False, 0.35, 300, 8000), 130 + BAR - 0.18); place(fx, X.
 
 # contest scenes — film time (placed with placef, not mapped)
 def placef(s, t, g=1.0):
-    t = v2_to_v3(t)
+    t = v3_to_v4(v2_to_v3(t))
     if t is None: return
     i = int(t * SR); m = min(len(s), n - i)
     if m > 0: fx[i:i + m] += s[:m] * g

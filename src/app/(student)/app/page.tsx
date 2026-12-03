@@ -9,6 +9,7 @@
  * Per-store prep times live in the 메뉴 tab. Every number comes from the world model
  * (src/core/world.ts); missing values are "정보 부족".
  */
+import { BackHome } from "@/components/BackHome";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getBrand } from "@/core/catalog";
@@ -62,10 +63,13 @@ export default function HomePage() {
   return (
     <div className="pb-6">
       <header className="flex items-center justify-between px-5 pt-[max(env(safe-area-inset-top),12px)] short:pt-2 lg:pt-5">
-        <span className="lg:hidden">
-          <Wordmark size={17} />
+        <span className="-ml-2 flex items-center gap-0.5">
+          <BackHome iconOnly />
+          <span className="lg:hidden">
+            <Wordmark size={17} />
+          </span>
+          <span className="t-sub hidden font-medium text-ink-3 lg:inline">학생 홈</span>
         </span>
-        <span className="t-sub hidden font-medium text-ink-3 lg:inline">학생 홈</span>
         <ClockChip />
       </header>
 

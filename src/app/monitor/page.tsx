@@ -14,6 +14,7 @@
  * Red only marks a number called in the last 30 s — FLOWEAT's demo rule (the real colours' meaning
  * is unknown), said so in the footer.
  */
+import { BackHome } from "@/components/BackHome";
 import { useEffect, useMemo, useState } from "react";
 import { getBrand } from "@/core/catalog";
 import { monitorOrders } from "@/core/orders/service";
@@ -45,6 +46,7 @@ export default function MonitorPage() {
       </main>
       <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-[#1d2025] px-[max(12px,1.6vw)] py-[max(5px,0.6vw)] text-[clamp(11px,0.85vw,15px)] text-white/85">
         <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+          <BackHome tone="dark" className="-ml-2 !h-7 text-[inherit]" />
           <span>모니터 2대 같은 화면</span>
           <span className="flex items-center gap-x-2.5">
             <span className="text-white/60">번호 색</span>

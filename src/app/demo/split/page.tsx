@@ -393,7 +393,10 @@ export default function SplitDemo() {
     </button>
   );
   const home = (
-    <Link href={`/?${q}`} className="flex shrink-0 items-center" aria-label="체험 홈으로">
+    <Link href={`/?${q}`} className="-ml-1 flex shrink-0 items-center rounded-full pr-1 text-ink-2 hover:bg-floor" aria-label="체험 홈으로">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
       <Logo size={26} />
     </Link>
   );

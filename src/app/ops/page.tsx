@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { BackHome } from "@/components/BackHome";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import evalReport from "../../../docs/ai/evaluation/vision-latest.json";
@@ -76,9 +76,10 @@ export default function OpsPage() {
     <div className="min-h-dvh bg-floor text-ink">
       <header className="bg-white">
         <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-6 lg:pb-8">
-          <Link href="/" aria-label="FLOWEAT 체험 홈" className="inline-block">
+          <div className="-ml-1.5 flex items-center justify-between">
+            <BackHome />
             <Wordmark size={17} />
-          </Link>
+          </div>
           <p className="t-sub mt-6 font-semibold text-blue-ink lg:mt-8">AI 분석 체험</p>
           <h1 className="t-title mt-1 lg:text-[28px] lg:leading-[36px]">카메라 영상이 학생 앱의 숫자가 되기까지</h1>
           <p className="t-body mt-2 max-w-[40em] text-ink-2">테스트 영상에서 사람을 찾아 줄과 테이블을 세고, 학생 앱의 대기시간과 빈자리에 반영해요. 학교 CCTV 영상이 아니에요.</p>

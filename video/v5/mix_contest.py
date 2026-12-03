@@ -1,4 +1,4 @@
-"""Mix the V5 contest cut (86.40 s, timing_contest.json): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
+"""Mix the V5 contest cut (v3 78.72 s, timing_contest.json; VO/effect times are written for v2 and remapped by v2_to_v3): Mixkit 935 bed (music/edit935.py) + temporary M1 narration + action-tied synthesized effects.
 Writes the mix, separate stems, and the subtitle file (SRT, muxed as a soft track).
 usage: python3 -I mix_full.py BED.wav OPEN_VO_DIR FULL_VO_DIR VOICE OUT_DIR"""
 import sys, os, json
@@ -69,6 +69,18 @@ VO = [   # film time (contest cut). Opening clips from assets/vo, the rest from 
     (f'{full_dir}/{voice}_S35.wav', 78.90, '가기 전에, 알 수 있도록.'),
     (f'{full_dir}/{voice}_E03c.wav', 80.75, 'FLOWEAT!'),
 ]
+
+def v2_to_v3(t):
+    """candidate v2 film time → v3 film time (camera AI moved to 17.28; phone-open, walk and 'how' scenes removed)"""
+    if t < 17.28 - 1e-6: return t
+    if t < 19.20 - 1e-6: return None              # phone open
+    if t < 28.80 - 1e-6: return t + 11.52          # app decision + seats
+    if t < 32.64 - 1e-6: return None              # 알고 움직이면 walk
+    if t < 38.40 - 1e-6: return t + 7.68           # same hall, walk to the line, in line
+    if t < 40.20 - 1e-6: return None              # 어떻게 알지?
+    if t < 53.70 - 1e-6: return t - 23.04          # camera AI
+    return t - 7.68                                # kiosk onward
+VO = sorted([(p_, v2_to_v3(t_), s_) for p_, t_, s_ in VO if t_ < 15.5 or v2_to_v3(t_) is not None], key=lambda v: v[1])
 vo = track(); spans = []
 for p, t, sub in VO:
     w, r = sf.read(p)
@@ -169,6 +181,8 @@ place(fx, X.whoosh(0.4, False, 0.35, 300, 8000), 130 + BAR - 0.18); place(fx, X.
 
 # contest scenes — film time (placed with placef, not mapped)
 def placef(s, t, g=1.0):
+    t = v2_to_v3(t)
+    if t is None: return
     i = int(t * SR); m = min(len(s), n - i)
     if m > 0: fx[i:i + m] += s[:m] * g
 placef(X.whoosh(0.4, False, 0.3, 300, 6000), 17.28); placef(X.pop(900, 0.3), 17.76); placef(X.swipe(0.3), 18.24)   # logo → his phone → POV
@@ -215,7 +229,7 @@ for a, b, _ in spans:
     duck = np.minimum(duck, np.interp(tt, [a - 0.08, a, b, b + 0.2], [1, 0.7, 0.7, 1], left=1, right=1))
 mus = bed * duck[:, None]
 mix = mus + np.stack([vo, vo], 1) + np.stack([fx, fx], 1) * 0.9
-def limit(x, ceil=10 ** (-2.0 / 20), look=0.005, rel=0.06):   # −2.0 dBTP: AAC encoding adds ~0.4 dB (agent D)
+def limit(x, ceil=10 ** (-3.0 / 20), look=0.005, rel=0.06):   # −3.0 dBTP: AAC encoding can add 1–2 dB on transients (measured −0.8 dBTP at −2.0 in v3)
     for _ in range(3):
         up = np.abs(resample_poly(x, 4, 1, axis=0)).max(1).reshape(-1, 4).max(1)[:len(x)]
         need = np.minimum(1.0, ceil / np.maximum(up, 1e-9))
@@ -224,7 +238,7 @@ def limit(x, ceil=10 ** (-2.0 / 20), look=0.005, rel=0.06):   # −2.0 dBTP: AAC
         for i in range(len(g)):
             cur = g[i] if g[i] < cur else k * cur + (1 - k) * g[i]; o[i] = cur
         x = x * o[:, None]
-        if np.abs(resample_poly(x, 4, 1, axis=0)).max() <= 10 ** (-1.8 / 20): break
+        if np.abs(resample_poly(x, 4, 1, axis=0)).max() <= 10 ** (-2.8 / 20): break
     return x
 for _ in range(2):
     L = pyln.Meter(SR).integrated_loudness(mix); mix *= 10 ** ((-16.0 - L) / 20); mix = limit(mix)

@@ -46,8 +46,8 @@ function modeFor(w: number, h: number): Mode {
 
 type Step = 1 | 2 | 3 | 4 | 5;
 const STEPS: Record<Step, { title: string; hint: string; go: Surface }> = {
-  1: { title: "가기 전 확인", hint: "점심시간이에요. 어느 줄이 덜 붐비고, 앉을 자리가 있는지 확인해 보세요.", go: "student" },
-  2: { title: "키오스크 주문", hint: "‘주문하기’에서 메뉴를 담고 ‘모의 결제 완료’까지 눌러 보세요. 한 매장만 주문해도 충분해요.", go: "kiosk" },
+  1: { title: "가기 전 확인", hint: "점심시간이에요. 어느 줄이 덜 붐비고, 앉을 자리가 있는지 확인해 보세요. 좌석은 학생 앱을 아래로 내리면 보여요.", go: "student" },
+  2: { title: "키오스크 주문", hint: "‘주문하기’에서 메뉴를 담고 ‘결제하기’ → ‘모의 결제 완료’까지 눌러 보세요. 한 매장만 주문해도 충분해요.", go: "kiosk" },
   3: { title: "내 주문 연결", hint: "번호표를 연결하면 내 음식의 준비 상태를 확인할 수 있어요. 번호표 아래 ‘학생 앱에 연결’을 누르세요.", go: "kiosk" },
   4: { title: "매장 호출", hint: "매장 직원이 되어 내 번호를 호출해 보세요. 호출기에서 번호를 누르고 ‘호출’.", go: "staff" },
   5: { title: "준비 완료 확인", hint: "학생 앱에 ‘준비 완료’가 떴어요. 호출 모니터 앞에서 기다리지 않아도 돼요.", go: "student" },
@@ -91,7 +91,7 @@ export default function SplitDemo() {
   const [mode, setMode] = useState<Mode>("trio");
   const [active, setActive] = useState<Record<string, Surface>>({ a: "student", r: "kiosk", s: "student", k: "kiosk", t: "staff", m: "monitor" });
   const [badge, setBadge] = useState<Partial<Record<Surface, boolean>>>({});
-  const [toast, setToast] = useState<{ id: string; text: string } | null>(null);
+  const [toast, setToast] = useState<{ id: string; text: string; linked: boolean } | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [checked, setCheckedState] = useState(false);
   const [tickets, setTickets] = useState<StoredTicket[]>([]);
@@ -203,7 +203,8 @@ export default function SplitDemo() {
     undone.forEach((o) => k.ready.delete(o.id));
     if (undone.length) {
       const o = undone[0];
-      setToast({ id: `${o.id}-undo`, text: `${brandName(o.brandId)} ${o.displayNumber}번 호출을 취소했어요. 학생 앱 알림과 모니터 번호도 함께 내려갔어요.` });
+      const mine = linkedIds.has(o.id);
+      setToast({ id: `${o.id}-undo`, linked: mine, text: `${brandName(o.brandId)} ${o.displayNumber}번 호출을 취소했어요. ${mine ? "학생 앱 알림과 모니터 번호도" : "모니터 번호도"} 함께 내려갔어요.` });
     }
     if (added.length) {
       // placing an order also counts as having looked first
@@ -213,9 +214,16 @@ export default function SplitDemo() {
     if (turned.length) {
       const o = turned.find((x) => linkedIds.has(x.id)) ?? turned[0];
       setBadge((b) => ({ ...b, student: !isVisible("student"), monitor: !isVisible("monitor") }));
-      setToast({ id: o.id, text: `${brandName(o.brandId)} ${o.displayNumber}번을 호출했어요. 학생 앱 알림과 호출 모니터에 떴어요.` });
+      const mine = linkedIds.has(o.id);
+      setToast({
+        id: o.id,
+        linked: mine,
+        text: mine
+          ? `${brandName(o.brandId)} ${o.displayNumber}번을 호출했어요. 학생 앱 알림과 호출 모니터에 떴어요.`
+          : `${brandName(o.brandId)} ${o.displayNumber}번을 호출했어요. 호출 모니터에 떴어요. 연결한 주문이 아니라 학생 앱 알림은 없어요.`,
+      });
       // the payoff is on the phone: show the student app first
-      if (mode === "tabs" && linkedIds.has(o.id)) focus("student");
+      if (mode === "tabs" && mine) focus("student");
       // on tablet / short desktop the monitor shares space with staff: show it once the number is up
       if (mode !== "tabs" && layout.area.monitor === layout.area.staff) setTimeout(() => focus("monitor"), 1400);
     }
@@ -354,7 +362,12 @@ export default function SplitDemo() {
         : !isVisible(cur.go)
           ? { label: `${SURFACES[cur.go].short} 열기`, onClick: () => focus(cur.go) }
           : null;
-  const hint = wrongCall && toCall ? `방금 호출한 번호는 연결한 주문이 아니에요. ${brandName(toCall.brandId)} ${toCall.displayNumber}번을 호출해 보세요.` : cur.hint;
+  const hint =
+    wrongCall && toCall
+      ? `방금 호출한 번호는 연결한 주문이 아니에요. ${brandName(toCall.brandId)} ${toCall.displayNumber}번을 호출해 보세요.`
+      : reopen
+        ? "번호표 화면이 닫혔다면 ‘학생 앱에 바로 연결’을 누르세요. 번호표의 QR을 찍은 것과 같아요."
+        : cur.hint;
   const chip =
     step === 4 && toCall ? (
       <span className="inline-flex items-center gap-1.5">
@@ -366,7 +379,7 @@ export default function SplitDemo() {
     ) : null;
   const reopenBtn = reopen ? (
     <button onClick={() => openTicket(reopen)} className="h-9 shrink-0 rounded-full bg-floor px-3.5 text-[13px] font-semibold text-ink hover:bg-line">
-      번호표 다시 열기
+      학생 앱에 바로 연결
     </button>
   ) : null;
   const primaryBtn = primary ? (
@@ -418,28 +431,42 @@ export default function SplitDemo() {
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-3">
               <ol className="flex shrink-0 items-center" aria-label="체험 순서">
-                {STEP_IDS.map((i) => (
-                  <li key={i} className="flex items-center" aria-current={i === step ? "step" : undefined}>
-                    {i > 1 && <span className={`h-px w-2.5 ${i <= step ? "bg-blue" : "bg-line-2"}`} aria-hidden />}
-                    <span
-                      className={`num grid size-[22px] place-items-center rounded-full text-[11px] font-bold ${i === step ? "bg-blue text-white" : i < step ? "bg-ice text-blue-ink" : "bg-floor text-ink-4"}`}
-                      aria-hidden
-                    >
-                      {i < step ? "✓" : i}
-                    </span>
-                    <span className="sr-only">
-                      {i}단계 {STEPS[i].title}
-                      {i < step ? " 완료" : ""}
-                    </span>
-                  </li>
-                ))}
+                {STEP_IDS.map((i) => {
+                  // the last step is reached, not waited on: once there, every dot is done
+                  const done = i < step || step === 5;
+                  return (
+                    <li key={i} className="flex items-center" aria-current={i === step ? "step" : undefined}>
+                      {i > 1 && <span className={`h-px w-2.5 ${i <= step ? "bg-blue" : "bg-line-2"}`} aria-hidden />}
+                      <span
+                        className={`num grid size-[22px] place-items-center rounded-full text-[11px] font-bold ${i === step && !done ? "bg-blue text-white" : done ? (i === step ? "bg-blue text-white" : "bg-ice text-blue-ink") : "bg-floor text-ink-4"}`}
+                        aria-hidden
+                      >
+                        {done ? "✓" : i}
+                      </span>
+                      <span className="sr-only">
+                        {i}단계 {STEPS[i].title}
+                        {done ? " 완료" : ""}
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
               <p className="min-w-0 truncate text-[14px] leading-5 font-semibold" aria-live="polite">
                 {cur.title}
               </p>
               {chip}
             </div>
-            <p className="t-sub mt-1 line-clamp-2 text-ink-2">{hint}</p>
+            {toast && !finish ? (
+              <div className="mt-1 flex min-w-0 items-start gap-2" role="status">
+                <span className="mt-0.5 h-[14px] w-[3px] shrink-0 rounded-full bg-free" aria-hidden />
+                <p className="t-sub line-clamp-2 min-w-0 font-semibold text-ink">{toast.text}</p>
+                <button onClick={() => setToast(null)} className="-my-1 shrink-0 rounded-full px-2 py-1 text-[12px] font-semibold text-ink-3 hover:bg-floor" aria-label="알림 닫기">
+                  닫기
+                </button>
+              </div>
+            ) : (
+              <p className="t-sub mt-1 line-clamp-2 text-ink-2">{hint}</p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             {reopenBtn}
@@ -459,15 +486,13 @@ export default function SplitDemo() {
       )}
 
       <AnimatePresence>
-        {toast && (
+        {tabs && toast && !finish && (
           <motion.div
             key={toast.id}
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className={`overflow-hidden rounded-2xl bg-white text-ink ring-1 ring-line ${
-              tabs ? "mx-3 mb-2 shrink-0" : "fixed top-[68px] right-3 z-40 w-[min(480px,calc(100vw-24px))] shadow-[0_6px_20px_rgba(16,24,40,.08)]"
-            }`}
+            className="mx-3 mb-2 shrink-0 overflow-hidden rounded-2xl bg-white text-ink ring-1 ring-line"
             role="status"
           >
             <div className="flex">
@@ -479,10 +504,10 @@ export default function SplitDemo() {
                     닫기
                   </button>
                 </div>
-                {tabs && (["student", "monitor"] as const).some((s) => !isVisible(s)) && (
+                {(["student", "monitor"] as const).some((s) => !isVisible(s) && (s === "monitor" || toast.linked)) && (
                   <div className="mt-2 flex gap-2">
                     {(["student", "monitor"] as const)
-                      .filter((s) => !isVisible(s))
+                      .filter((s) => !isVisible(s) && (s === "monitor" || toast.linked))
                       .map((s) => (
                         <button key={s} onClick={() => focus(s)} className="h-9 flex-1 rounded-xl bg-floor text-[13.5px] font-semibold text-ink">
                           {SURFACES[s].short}에서 보기

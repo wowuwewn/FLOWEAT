@@ -125,7 +125,7 @@ export default function OpsPage() {
           <h2 id="stage-h" className="sr-only">
             테스트 영상 분석
           </h2>
-          <div role="tablist" aria-label="영상 선택" className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line">
+          <div role="tablist" aria-label="영상 선택" className="flex flex-wrap gap-x-5 border-b border-line">
             {SCENES.map((s) => (
               <button
                 key={s.id}
@@ -416,14 +416,16 @@ function Stage({ scene, replay, mode, modelId, onFrame, onStatus }: { scene: Sce
   }, [scene, replay, mode, modelId]);
 
   return (
+    <>
     <div className="relative mt-3 overflow-hidden rounded-xl bg-black">
       <video ref={video} className="block aspect-video w-full" muted loop playsInline controls preload="auto" aria-label={`${scene.title} 테스트 영상`}>
         <source src={scene.file.replace(".mp4", ".webm")} type="video/webm" />
         <source src={scene.file} type="video/mp4" />
       </video>
       <canvas ref={canvas} width={960} height={540} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
-      <p className="absolute right-2 bottom-12 max-w-[70%] truncate rounded bg-black/55 px-2 py-0.5 text-[11px] text-white/85">{scene.attribution}, {scene.license}</p>
     </div>
+    <p className="t-micro mt-1.5 text-right text-ink-3">{scene.attribution}, {scene.license}</p>
+    </>
   );
 }
 

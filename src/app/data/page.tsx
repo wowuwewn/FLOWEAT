@@ -2,7 +2,7 @@ import Link from "next/link";
 import { catalog } from "@/core/catalog";
 import { COUNTER_STATUS_LABEL, FLOOR_GUIDE, LAYOUT_META } from "@/core/layout";
 
-export const metadata = { title: "데이터 안내 · FLOWEAT" };
+export const metadata = { title: "데이터 안내" };
 
 const VERIFY = { field_verified: "현장 키오스크 탭·호출 모니터", operator_listed: "운영사 목록", field_observed: "팀원 관찰", visit_report: "방문기" } as const;
 

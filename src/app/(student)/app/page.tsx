@@ -189,7 +189,31 @@ function Summary({ onHow }: { onHow: (t: HowTopic) => void }) {
       <p className="t-micro mt-2.5 text-ink-3">
         {world.scenarioName} 시뮬레이션 · 실제 현장 데이터가 아니에요 · <HowLink topic="wait" onHow={onHow} label="데이터와 계산" />
       </p>
+      <VideoNote />
     </section>
+  );
+}
+
+/** Only while the recorded test-video values are switched on: say exactly which numbers they replace. */
+function VideoNote() {
+  const { world } = useStudent();
+  if (!world) return null;
+  const kiosks = world.kiosks.filter((k) => k.source !== "simulated");
+  const zones = world.zones.filter((z) => z.source !== "simulated");
+  if (!kiosks.length && !zones.length) return null;
+  const side = kiosks.every((k) => k.id.startsWith("L")) ? "왼쪽 " : kiosks.every((k) => k.id.startsWith("R")) ? "오른쪽 " : "";
+  const parts = [
+    kiosks.length ? `${side}키오스크 ${kiosks.length}대 줄` : null,
+    ...zones.map((z) => `${z.name} ${videoTablesOf(z.id)}개`),
+  ].filter(Boolean);
+  return (
+    <p className="t-micro mt-1.5 text-ink-2">
+      <span className="mr-1.5 inline-block size-1.5 rounded-full bg-blue align-middle" aria-hidden />
+      테스트 영상 AI 분석값 반영 중 · {parts.join(" · ")} ·{" "}
+      <Link href="/ops" className="font-semibold text-blue-ink underline decoration-blue/30 underline-offset-[3px]">
+        AI 분석 보기
+      </Link>
+    </p>
   );
 }
 

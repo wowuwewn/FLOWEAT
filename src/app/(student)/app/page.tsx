@@ -17,7 +17,8 @@ import { kioskById, pickupShort, ZONES } from "@/core/layout";
 import { SCENES } from "@/core/vision/scenes";
 import { HISTORY_DAYS, popularTimes, type KioskView, type ZoneView } from "@/core/world";
 import { trendWord } from "@/core/insight";
-import { CommonsMap, fastestKiosk, type MapLayer } from "@/components/map/CommonsMap";
+import { CommonsMap, type MapLayer } from "@/components/map/CommonsMap";
+import { FastRow, fastestFirst, RouteMapView } from "@/components/student/RouteGlance";
 import { VRButton } from "@/components/map/VRButton";
 import { Wordmark } from "@/components/brand/Logo";
 import { PopularLegend, PopularTimes } from "@/components/PopularTimes";
@@ -262,9 +263,8 @@ function FastHome({ onHow, onSeats, desktop }: { onHow: (t: HowTopic) => void; o
   const { world, selected, setSelected } = useStudent();
   const s = homeSummary(world);
   if (!world || !s) return null;
-  const rows = [...world.kiosks].sort((a, b) => a.p50 - b.p50 || a.id.localeCompare(b.id));
-  const best = fastestKiosk(world.kiosks) ?? rows[0];
-  const ordered = [best, ...rows.filter((k) => k.id !== best.id)];
+  const ordered = fastestFirst(world.kiosks);
+  const best = ordered[0];
   const target = (selected && world.kiosks.find((k) => k.id === selected)) || best;
   const same = s.faster?.kind === "all";
   return (
@@ -297,87 +297,16 @@ function FastHome({ onHow, onSeats, desktop }: { onHow: (t: HowTopic) => void; o
 /** Phones: the hall with a live route from the door to the chosen (by default the fastest) line. */
 function RouteMap({ target }: { target: KioskView }) {
   const { world, setSelected, active } = useStudent();
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  if (!world) return null;
   return (
-    <div ref={box} className="relative h-[min(34svh,270px)] min-h-[210px] overflow-hidden bg-canvas short:h-[200px] short:min-h-0" data-testid="route-map">
-      {world && size && size.h > 120 && (
-        <CommonsMap
-          kiosks={world.kiosks}
-          selected={target.id}
-          onSelect={(id) => setSelected(id)}
-          layer="queue"
-          width={size.w}
-          height={size.h}
-          fitHalf={10.4}
-          noticeTop={40}
-          padBottom={10}
-          highlightBrands={active.map((r) => r.order!.brandId)}
-          highlightLabels={Object.fromEntries(active.map((r) => [r.order!.brandId, String(r.order!.displayNumber)]))}
-          zones={world.zones}
-          animateRoute
-        />
-      )}
-      <p className="pointer-events-none absolute top-2.5 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[12.5px] font-semibold text-ink shadow-[0_1px_3px_rgba(16,24,40,.12)]" aria-live="polite">
-        <span className="relative flex size-2">
-          <span className="absolute inline-flex size-full animate-ping rounded-full bg-blue opacity-60 motion-reduce:hidden" />
-          <span className="relative inline-flex size-2 rounded-full bg-blue" />
-        </span>
-        정문 → {kioskById(target.id)?.label} 줄
-      </p>
-    </div>
-  );
-}
-
-/** One line in the fastest-first list: rank, where it stands (small plan), wait, people. */
-function FastRow({ k, rank, first, on, onClick }: { k: KioskView; rank: number; first: boolean; on: boolean; onClick: () => void }) {
-  const spec = kioskById(k.id)!;
-  const g = lineGlyph(k.people, k.inService, LIST_MAX_DOTS);
-  const text = minuteRange(k.p20, k.p80);
-  return (
-    <li>
-      <button
-        data-kiosk={k.id}
-        onClick={onClick}
-        aria-pressed={on}
-        aria-label={`${rank}번째로 빠른 줄, ${spec.label} 키오스크, ${lineLabel(g)}, ${text}`}
-        className={`flex min-h-[52px] w-full items-center gap-3 rounded-[var(--radius-tile)] px-3 py-1.5 text-left transition-colors short:min-h-[44px] ${on ? "bg-ice ring-2 ring-blue" : "bg-floor"}`}
-      >
-        <span className={`num grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${first ? "bg-blue text-white" : "bg-white text-ink-3"}`}>{rank}</span>
-        <SpotGlyph id={k.id} on={on} />
-        <span className="min-w-0 flex-1">
-          <span className={`num block text-[17px] leading-6 font-bold tracking-[-0.02em] ${first ? "text-blue-ink" : "text-ink"}`}>{text}</span>
-          <span className="flex items-center gap-2">
-            <span className="t-micro num text-ink-2" data-testid="kiosk-count">
-              대기 {g.waiting}명
-            </span>
-            <QueueDots g={g} on={false} strong={first} />
-          </span>
-        </span>
-        <span className="t-micro shrink-0 text-ink-3">{spec.label}</span>
-      </button>
-    </li>
-  );
-}
-
-/** Where a kiosk stands, drawn: the hall with six slots and the door gap at the bottom. */
-function SpotGlyph({ id, on }: { id: string; on: boolean }) {
-  const col = id.startsWith("L") ? 0 : 1;
-  const row = 3 - Number(id.slice(1));
-  return (
-    <svg width="26" height="30" viewBox="0 0 26 30" className="shrink-0" aria-hidden>
-      <path d="M9.5 28.5H1.5v-27h23v27h-8" fill="none" stroke={on ? "#1e62e6" : "#c3cad6"} strokeWidth="1.5" strokeLinejoin="round" />
-      {[0, 1, 2].map((r) =>
-        [0, 1].map((c) => <rect key={`${r}${c}`} x={c ? 14.5 : 4.5} y={4.5 + r * 7.5} width="7" height="5" rx="1.5" fill={r === row && c === col ? "#1e62e6" : "#dde2ea"} />),
-      )}
-    </svg>
+    <RouteMapView
+      kiosks={world.kiosks}
+      zones={world.zones}
+      targetId={target.id}
+      onSelect={(id) => setSelected(id)}
+      highlightBrands={active.map((r) => r.order!.brandId)}
+      highlightLabels={Object.fromEntries(active.map((r) => [r.order!.brandId, String(r.order!.displayNumber)]))}
+    />
   );
 }
 

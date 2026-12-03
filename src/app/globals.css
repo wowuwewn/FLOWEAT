@@ -56,7 +56,10 @@
 
 /* wide but short frames (e.g. a pane of the split demo): switch to two columns */
 @custom-variant short-wide (@media (min-aspect-ratio: 5/4) and (max-height: 720px));
-@custom-variant short (@media (max-height: 640px));
+/* the store caller fits its keypad to the window from laptop heights down (e.g. a split-demo pane at 1366×768) */
+@custom-variant short (@media (max-height: 720px));
+/* kiosk start screen on a laptop-height window */
+@custom-variant low (@media (max-height: 820px));
 
 /* type scale — Korean UI: tight but not cramped tracking, 1.35–1.5 leading */
 @utility t-display {

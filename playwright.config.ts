@@ -10,7 +10,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, trace: "off" },
   // Chromium plus WebKit (Safari's engine on Linux). WebKit here is NOT iOS Safari: no real touch
-  // stack, no iOS viewport chrome, no camera — see docs/qa/webkit.md for what it does and does not cover.
+  // stack, no iOS viewport chrome, no camera.
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },

@@ -25,6 +25,7 @@ import { Sheet } from "@/components/Sheet";
 import { ClockChip } from "@/components/student/DataNote";
 import { useStudent } from "@/components/student/StudentProvider";
 import { LIST_MAX_DOTS, lineGlyph, lineLabel } from "@/lib/crowd";
+import { KioskCell, SeatCount, StatusPill, UnitMark, type Cell } from "@/components/student/Glance";
 import { minuteRange, prepText, TABLE_LEVEL, won } from "@/lib/format";
 import { homeSummary, LINE_LEVEL } from "@/lib/home";
 
@@ -188,18 +189,31 @@ function Summary({ onHow }: { onHow: (t: HowTopic) => void }) {
       <p className="t-micro mt-2.5 text-ink-3">
         {world.scenarioName} 시뮬레이션 · 실제 현장 데이터가 아니에요 · <HowLink topic="wait" onHow={onHow} label="데이터와 계산" />
       </p>
+      <VideoNote />
     </section>
   );
 }
 
-/** Status = coloured dot + tinted pill + words; the words stay ink so they read on every tint (AA). */
-function StatusPill({ dot, bg, label, sub }: { dot: string; bg: string; text?: string; label: string; sub?: string }) {
+/** Only while the recorded test-video values are switched on: say exactly which numbers they replace. */
+function VideoNote() {
+  const { world } = useStudent();
+  if (!world) return null;
+  const kiosks = world.kiosks.filter((k) => k.source !== "simulated");
+  const zones = world.zones.filter((z) => z.source !== "simulated");
+  if (!kiosks.length && !zones.length) return null;
+  const side = kiosks.every((k) => k.id.startsWith("L")) ? "왼쪽 " : kiosks.every((k) => k.id.startsWith("R")) ? "오른쪽 " : "";
+  const parts = [
+    kiosks.length ? `${side}키오스크 ${kiosks.length}대 줄` : null,
+    ...zones.map((z) => `${z.name} ${videoTablesOf(z.id)}개`),
+  ].filter(Boolean);
   return (
-    <span className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold text-ink ${bg}`}>
-      <span className={`size-2 rounded-full ${dot}`} aria-hidden />
-      {label}
-      {sub && <span className="num font-medium text-ink-2">· {sub}</span>}
-    </span>
+    <p className="t-micro mt-1.5 text-ink-2">
+      <span className="mr-1.5 inline-block size-1.5 rounded-full bg-blue align-middle" aria-hidden />
+      테스트 영상 AI 분석값 반영 중 · {parts.join(" · ")} ·{" "}
+      <Link href="/ops" className="font-semibold text-blue-ink underline decoration-blue/30 underline-offset-[3px]">
+        AI 분석 보기
+      </Link>
+    </p>
   );
 }
 
@@ -317,47 +331,6 @@ function QueueKey() {
   );
 }
 
-function KioskCell({ k, strong, on, onClick }: { k: KioskView; strong: boolean; on: boolean; onClick: () => void }) {
-  const spec = kioskById(k.id)!;
-  const text = minuteRange(k.p20, k.p80);
-  const g = lineGlyph(k.people, k.inService, LIST_MAX_DOTS);
-  const tone = on ? "bg-ink text-white" : strong ? "bg-ice text-blue-ink" : "bg-floor text-ink";
-  return (
-    <button
-      onClick={onClick}
-      aria-pressed={on}
-      aria-label={`${spec.label}, ${text}, ${lineLabel(g)}${strong ? ", 빠른 편" : ""}`}
-      data-kiosk={k.id}
-      className={`flex min-h-[68px] w-full flex-col justify-center rounded-[var(--radius-tile)] px-3 py-2.5 text-left transition-colors ${tone}`}
-    >
-      <span className="flex items-baseline justify-between gap-1">
-        <span className="num text-[17px] leading-6 font-bold tracking-[-0.02em]">{text}</span>
-        <span className={`t-micro num shrink-0 ${on ? "text-white/75" : strong ? "text-blue-ink" : "text-ink-3"}`}>{spec.shortLabel}</span>
-      </span>
-      <span className={`t-micro num mt-0.5 block ${on ? "text-white/80" : "text-ink-2"}`} data-testid="kiosk-count">
-        대기 {g.waiting}명
-      </span>
-      <QueueDots g={g} on={on} strong={strong} />
-    </button>
-  );
-}
-
-/** The line itself: a ring for the person ordering, one dot per person waiting (up to 8), then "+N". */
-function QueueDots({ g, on, strong }: { g: ReturnType<typeof lineGlyph>; on: boolean; strong: boolean }) {
-  const c = on ? "bg-white" : strong ? "bg-blue" : "bg-ink-3";
-  const ring = on ? "ring-white" : strong ? "ring-blue" : "ring-ink-2";
-  return (
-    <span className="mt-1.5 flex h-3 items-center gap-[3px]" aria-hidden data-testid="kiosk-dots" data-drawn={g.drawn} data-overflow={g.overflow}>
-      {g.ordering && <span className={`mr-0.5 size-[7px] rounded-full ring-[1.5px] ${ring}`} />}
-      {Array.from({ length: g.drawn }, (_, i) => (
-        <span key={i} className={`size-[6px] rounded-full ${c}`} />
-      ))}
-      {g.overflow > 0 && <span className={`num ml-0.5 text-[11px] leading-3 font-bold ${on ? "text-white" : strong ? "text-blue-ink" : "text-ink-2"}`}>+{g.overflow}</span>}
-      {!g.ordering && g.waiting === 0 && <span className={`text-[11px] leading-3 ${on ? "text-white/75" : "text-ink-3"}`}>비어 있음</span>}
-    </span>
-  );
-}
-
 function SeatSummary({ onHow, onMore }: { onHow: (t: HowTopic) => void; onMore: () => void }) {
   const { world } = useStudent();
   const s = homeSummary(world)?.seats ?? null;
@@ -388,22 +361,6 @@ function SeatSummary({ onHow, onMore }: { onHow: (t: HowTopic) => void; onMore: 
           구역별로 보기
         </button>
       </div>
-    </div>
-  );
-}
-
-function SeatCount({ label, caption, n, unit, glyph }: { label: string; caption: string; n: number; unit: string; glyph: "seat" | "table" }) {
-  return (
-    <div className="rounded-[var(--radius-tile)] bg-floor px-3.5 py-3">
-      <p className="t-sub flex items-center gap-1.5 font-medium text-ink-2">
-        <UnitMark unit={glyph} state="free" small />
-        {label}
-      </p>
-      <p className="num mt-1">
-        <span className={`text-[28px] leading-9 font-bold tracking-[-0.02em] ${n ? "text-free" : "text-ink-3"}`}>{n}</span>
-        <span className="ml-0.5 text-[16px] font-semibold">{unit}</span>
-      </p>
-      <p className="t-micro text-ink-3">{caption}</p>
     </div>
   );
 }
@@ -651,8 +608,6 @@ function QueueDetail() {
 }
 
 // ------------------------------------------------------------------ seats detail
-type Cell = "free" | "busy" | "unsure";
-
 function SeatLayer() {
   const { world } = useStudent();
   if (!world) return null;
@@ -672,32 +627,6 @@ function SeatLayer() {
       </ul>
       <p className="t-micro mt-4 text-ink-3">칸 순서는 실제 자리 순서가 아니에요. 비어 보이는 자리부터 모아 보여 줘요.</p>
     </section>
-  );
-}
-
-/**
- * One cell per seating unit, cinema-seat-map style: free = green outline you could "pick",
- * taken = filled grey, unsure = dashed. The glyph inside says what the unit is (one seat / a 4-seat table).
- */
-function UnitMark({ unit, state, small }: { unit: "seat" | "table"; state: Cell; small?: boolean }) {
-  const tone =
-    state === "free" ? "border-2 border-free bg-free-bg text-free" : state === "busy" ? "border-2 border-transparent bg-[#d5d9df] text-[#8a919c]" : "border-2 border-dashed border-[#b9bfc8] bg-white text-[#a9afb8]";
-  const sz = small ? "size-4 rounded-[4px] !border-[1.5px]" : unit === "seat" ? "size-[30px] rounded-[8px]" : "size-[38px] rounded-[9px]";
-  return (
-    <span className={`grid shrink-0 place-items-center ${sz} ${tone}`} aria-hidden>
-      {!small && (
-        <svg viewBox="0 0 20 20" className={unit === "seat" ? "size-4" : "size-5"}>
-          {unit === "seat" ? (
-            <path d="M6 4.5h8M5 9h10v4H5zM6.5 13v3M13.5 13v3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          ) : (
-            <g fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-              <rect x="6" y="6" width="8" height="8" rx="1.5" />
-              <path d="M8.5 3h3M8.5 17h3M3 8.5v3M17 8.5v3" />
-            </g>
-          )}
-        </svg>
-      )}
-    </span>
   );
 }
 

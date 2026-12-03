@@ -2,7 +2,7 @@ import Link from "next/link";
 import { catalog } from "@/core/catalog";
 import { COUNTER_STATUS_LABEL, FLOOR_GUIDE, LAYOUT_META } from "@/core/layout";
 
-export const metadata = { title: "데이터 안내 · FLOWEAT" };
+export const metadata = { title: "데이터 안내" };
 
 const VERIFY = { field_verified: "현장 키오스크 탭·호출 모니터", operator_listed: "운영사 목록", field_observed: "팀원 관찰", visit_report: "방문기" } as const;
 
@@ -61,7 +61,6 @@ export default function DataPage() {
           <li>docs/evidence/field-2026-11-25/ — 현장 자료 반영 기록</li>
           <li>docs/evidence/open-questions.md — 미확인 사항</li>
           <li>docs/ai/ — 영상 AI·예측 검증</li>
-          <li>docs/design/reference-review-v3.md — 디자인 근거</li>
         </ul>
       </Section>
     </main>

@@ -16,6 +16,7 @@ import { prepForMenu } from "@/core/world";
 import { BackendError } from "@/client/backend";
 import { liveBacklogOf, useBackend, useDemoContext, useSessionOrders, useWorld } from "@/client/hooks";
 import { currentKiosk } from "@/client/session";
+import { useMyOrders } from "@/client/my-orders";
 import { Qr } from "@/components/Qr";
 import { DishIcon, dishKind, type DishKind } from "@/components/kiosk/DishIcon";
 import { won, prepText } from "@/lib/format";
@@ -51,6 +52,8 @@ export default function KioskPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [idle, setIdle] = useState(0);
   const [inFrame, setInFrame] = useState(false);
+  // orders this browser already follows (one-device demo: the student app shares this storage)
+  const followed = useMyOrders();
   useEffect(() => setInFrame(window.top !== window.self), []);
 
   const reset = useCallback(() => {
@@ -70,12 +73,23 @@ export default function KioskPage() {
   }, [step]);
   useEffect(() => {
     const limit = step === "tickets" ? 90 : 120;
+    // inside the guided demo the tickets stay up: the next step (linking) needs them
+    if (inFrame && step === "tickets") return;
     if (step !== "attract" && idle >= limit) {
       reset();
       setIdle(0);
     }
-  }, [idle, step, reset]);
+  }, [idle, step, reset, inFrame]);
   const touch = () => setIdle(0);
+  // inside the guided demo, tell the page which screen is up (it offers to reopen tickets only when they are gone)
+  useEffect(() => {
+    if (!inFrame) return;
+    try {
+      window.parent.postMessage({ type: "floweat:kiosk-step", step }, location.origin);
+    } catch {
+      /* parent on another origin */
+    }
+  }, [inFrame, step]);
 
   const preparing = useMemo(() => demoPreparing(clock.dateKey), [clock.dateKey]);
   const prepLine = (menuId: string) => {
@@ -115,6 +129,17 @@ export default function KioskPage() {
       setResult(r);
       setStep("tickets");
       setIdle(0);
+      // the guided demo keeps the printed tickets, so a reload never strands the "link" step
+      if (window.top !== window.self) {
+        try {
+          window.parent.postMessage(
+            { type: "floweat:tickets", session: demo.session, tickets: r.tickets.map((t) => ({ orderId: t.order.id, brandId: t.order.brandId, number: t.order.displayNumber, token: t.token })) },
+            location.origin,
+          );
+        } catch {
+          /* parent on another origin: nothing to tell */
+        }
+      }
     } catch (e) {
       setError(e instanceof BackendError ? e.message : "주문을 처리하지 못했어요. 다시 시도하세요.");
     } finally {
@@ -136,10 +161,10 @@ export default function KioskPage() {
               <div className="flex shrink-0 items-center justify-end gap-2 px-4 pt-4">
                 <LargeToggle large={large} setLarge={setLarge} light />
               </div>
-              <div className="flex flex-1 flex-col justify-center px-8 py-6">
+              <div className="flex flex-1 flex-col justify-center px-8 py-6 low:py-3">
                 <p className="text-[15px] font-semibold text-ink-3">1947 COMMONS</p>
                 <h1 className="mt-1 text-[44px] leading-[1.05] font-bold tracking-[-0.035em] text-[#191b1f] sm:text-[56px]">푸드마켓</h1>
-                <ul className="mt-8 grid grid-cols-2 gap-2 sm:mt-10 sm:gap-3" aria-label="매장">
+                <ul className="mt-8 grid grid-cols-2 gap-2 sm:mt-10 sm:gap-3 sm:low:mt-6" aria-label="매장">
                   {brands.map((b) => (
                     <li key={b.id}>
                       <button
@@ -148,7 +173,7 @@ export default function KioskPage() {
                           setStep("menu");
                           touch();
                         }}
-                        className="flex min-h-[60px] w-full items-center justify-between gap-2 rounded-[14px] bg-[#f4f4f1] px-4 text-left active:brightness-95 sm:min-h-[84px] sm:px-5"
+                        className="flex min-h-[60px] w-full items-center justify-between gap-2 rounded-[14px] bg-[#f4f4f1] px-4 text-left active:brightness-95 sm:min-h-[84px] sm:px-5 sm:low:min-h-[64px]"
                       >
                         <span className="text-[17px] font-semibold tracking-[-0.015em] text-[#191b1f] sm:text-[20px]">{b.name}</span>
                         {brandPrep(b.id) && <span className="num shrink-0 text-[13px] text-blue-ink sm:text-[15px]">조리 {brandPrep(b.id)}</span>}
@@ -157,13 +182,13 @@ export default function KioskPage() {
                   ))}
                 </ul>
               </div>
-              <div className="shrink-0 px-5 pb-5 sm:px-8">
+              <div className="shrink-0 px-5 pb-5 sm:px-8 low:pb-3">
                 <button
                   onClick={() => {
                     setStep("menu");
                     touch();
                   }}
-                  className="h-[84px] w-full rounded-[20px] text-[26px] font-bold tracking-[-0.02em] text-[#191b1f] active:brightness-95"
+                  className="h-[84px] w-full rounded-[20px] text-[26px] low:h-[72px] font-bold tracking-[-0.02em] text-[#191b1f] active:brightness-95"
                   style={{ background: YELLOW }}
                 >
                   주문하기
@@ -367,6 +392,8 @@ export default function KioskPage() {
                   {result.tickets.map(({ order, token }) => {
                     const b = getBrand(order.brandId)!;
                     const url = `${origin}/o/${token}`;
+                    const isLinked = followed.some((f) => f.token === token);
+                    const local = info?.kind === "device" || inFrame;
                     return (
                       <li key={order.id} className="receipt relative overflow-hidden rounded-t-[6px] bg-white pb-3 font-mono shadow-[0_2px_10px_rgba(17,26,46,.08)]" data-testid="ticket">
                         <div className="px-4 pt-4 text-center">
@@ -404,9 +431,16 @@ export default function KioskPage() {
                             rel="noreferrer"
                             data-testid="ticket-link"
                             title={url}
-                            className={`mt-2.5 flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-[14px] font-bold ${info?.kind === "device" ? "bg-[#2448db] text-white" : "bg-white text-[12.5px] font-medium text-ink-3"}`}
+                            className={`mt-2.5 flex min-h-11 items-center justify-center rounded-xl px-3 text-center text-[14px] font-bold ${local ? (isLinked ? "bg-white text-[#0b8457] ring-1 ring-[#0b8457]/40" : "bg-[#2448db] text-white") : "bg-white text-[12.5px] font-medium text-ink-3"}`}
                           >
-                            {info?.kind === "device" ? "학생 앱에 연결 (이 기기에서 열기)" : <span className="truncate">{url.replace(/^https?:\/\//, "")}</span>}
+                            {local && isLinked ? (
+                              <span className="flex items-center gap-1.5">
+                                <svg viewBox="0 0 12 12" className="size-3.5" aria-hidden>
+                                  <path d="M2.5 6.2 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                                학생 앱에 연결됨
+                              </span>
+                            ) : inFrame ? "학생 앱에 연결" : info?.kind === "device" ? "학생 앱에 연결 (이 기기에서 열기)" : <span className="truncate">{url.replace(/^https?:\/\//, "")}</span>}
                           </a>
                         </div>
                         <p className="mx-4 mt-2.5 font-sans text-[12px] text-ink-3">수령 시 영수증 지참</p>

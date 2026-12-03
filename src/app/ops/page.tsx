@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import evalReport from "../../../docs/ai/evaluation/vision-latest.json";
 import benchDev from "../../../docs/ai/evaluation/queue-bench-dev.json";
@@ -49,64 +50,88 @@ export default function OpsPage() {
   const detected = frame?.persons.length ?? null;
   const waiting = frame ? frame.lanes.reduce((n, l) => n + l.waiting, 0) : null;
   const free = frame ? frame.tables.filter((t) => t.state === "apparently_empty").length : null;
-  const sessions = frame ? (replay?.sessions ?? []).filter((x) => x.end <= frame.t).length : 0;
   const isLanes = scene.lanes.length > 0;
-  const steps: { label: string; value: string }[] = [
-    { label: "영상 입력", value: scene.kind === "semi_synthetic" ? "합성 테스트 영상" : "공개 테스트 영상" },
-    { label: "사람 검출", value: detected == null ? "–" : `${detected}명` },
-    { label: isLanes ? "대기열 계산" : "좌석 판정", value: isLanes ? (waiting == null ? "–" : `대기 ${waiting}명`) : free == null ? "–" : `빈 자리 ${free}/${scene.tables.length}` },
-    { label: "예상시간", value: isLanes ? (sessions ? `이용 시간 ${sessions}건 측정` : "측정 대기") : "좌석 혼잡도" },
-    { label: "학생 앱 적용", value: linked ? "사전 분석값 적용 중" : "꺼짐" },
+  const hasTables = scene.tables.length > 0;
+  const router = useRouter();
+  const [nonce, setNonce] = useState(0);
+  const stageRef = useRef<HTMLElement>(null);
+  const pick = (id: string) => {
+    setSceneId(id);
+    setFrame(null);
+  };
+  const steps: { label: string; value: React.ReactNode }[] = [
+    { label: "사람 인식", value: detected == null ? "–" : `${detected}명` },
+    {
+      label: "대기 인원 집계",
+      value: isLanes ? (waiting == null ? "–" : `대기 ${waiting}명`) : <SceneLink onClick={() => pick("bank_oblique")}>줄 영상 보기</SceneLink>,
+    },
+    {
+      label: "테이블 상태 판정",
+      value: hasTables ? (free == null ? "–" : `빈 자리 ${free}/${scene.tables.length}`) : <SceneLink onClick={() => pick("tables")}>테이블 영상 보기</SceneLink>,
+    },
+    { label: "학생 앱 반영", value: linked ? "반영 중" : "꺼짐" },
   ];
 
   return (
     <div className="min-h-dvh bg-floor text-ink">
       <header className="bg-white">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-4">
-          <div className="min-w-0">
-            <Link href="/" aria-label="FLOWEAT 체험 홈" className="inline-block">
-              <Wordmark size={17} />
-            </Link>
-            <h1 className="t-title mt-2">영상 AI</h1>
-            <p className="t-body text-ink-2">테스트 영상에서 사람을 찾아 줄과 빈자리를 세고, 학생 앱 예상시간에 넣어요.</p>
-          </div>
-          <Link href="/app" className="flex h-12 items-center gap-2 rounded-[var(--radius-tile)] bg-blue px-5 text-[16px] font-semibold text-white">
-            학생 앱에서 보기
-            <svg viewBox="0 0 12 12" className="size-3.5" aria-hidden>
-              <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+        <div className="mx-auto max-w-[1240px] px-5 pt-5 pb-6 lg:pb-8">
+          <Link href="/" aria-label="FLOWEAT 체험 홈" className="inline-block">
+            <Wordmark size={17} />
           </Link>
-        </div>
+          <p className="t-sub mt-6 font-semibold text-blue-ink lg:mt-8">AI 분석 체험</p>
+          <h1 className="t-title mt-1 lg:text-[28px] lg:leading-[36px]">카메라 영상이 학생 앱의 숫자가 되기까지</h1>
+          <p className="t-body mt-2 max-w-[40em] text-ink-2">테스트 영상에서 사람을 찾아 줄과 테이블을 세고, 학생 앱의 대기시간과 빈자리에 반영해요. 학교 CCTV 영상이 아니에요.</p>
 
-        {/* the pipeline, with what each step is producing right now */}
-        <ol className="mx-auto grid max-w-[1240px] grid-cols-2 gap-px px-5 pb-5 sm:grid-cols-5" aria-label="처리 단계">
-          {steps.map((st, i) => (
-            <li key={st.label} className={`relative bg-white py-2 pr-3 ${i === 4 ? "col-span-2 sm:col-span-1" : ""}`}>
-              <span className={`absolute top-0 right-3 left-0 h-[3px] rounded-full ${i === 4 && !linked ? "bg-line-2" : "bg-blue"}`} aria-hidden />
-              <p className="t-micro mt-2 font-semibold text-ink-3">
-                <span className="num">{i + 1}</span> · {st.label}
-              </p>
-              <p className="t-row num mt-0.5 font-semibold">{st.value}</p>
-            </li>
-          ))}
-        </ol>
+          {/* the pipeline, with what each step is producing right now */}
+          <ol className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4" aria-label="처리 단계">
+            {steps.map((st, i) => (
+              <li key={st.label} className="relative pt-3">
+                <span className={`absolute top-0 right-0 left-0 h-[3px] rounded-full ${(i === 1 && !isLanes) || (i === 2 && !hasTables) || (i === 3 && !linked) ? "bg-line-2" : "bg-blue"}`} aria-hidden />
+                <p className="t-micro font-semibold text-ink-3">
+                  <span className="num">{i + 1}</span> · {st.label}
+                </p>
+                <p className="t-row num mt-0.5 font-semibold">{st.value}</p>
+              </li>
+            ))}
+          </ol>
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button
+              onClick={() => {
+                setMode("replay");
+                setNonce((n) => n + 1);
+                stageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="h-12 rounded-[var(--radius-tile)] bg-blue px-5 text-[16px] font-semibold text-white hover:bg-blue-ink"
+            >
+              분석 재생
+            </button>
+            <button
+              onClick={() => {
+                setVisionLinked(true);
+                router.push("/app");
+              }}
+              className="h-12 rounded-[var(--radius-tile)] bg-floor px-5 text-[16px] font-semibold text-ink hover:bg-line"
+            >
+              학생 앱에 반영하고 보기
+            </button>
+          </div>
+        </div>
       </header>
 
       <main className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] items-start gap-4 px-3 py-4 sm:px-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="min-w-0 rounded-[var(--radius-sheet)] bg-white p-3 sm:p-5" aria-labelledby="stage-h">
+        <section ref={stageRef} className="min-w-0 scroll-mt-3 rounded-[var(--radius-sheet)] bg-white p-3 sm:p-5" aria-labelledby="stage-h">
           <h2 id="stage-h" className="sr-only">
             테스트 영상 분석
           </h2>
-          <div role="tablist" aria-label="영상 선택" className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line">
+          <div role="tablist" aria-label="영상 선택" className="flex flex-wrap gap-x-5 border-b border-line">
             {SCENES.map((s) => (
               <button
                 key={s.id}
                 role="tab"
                 aria-selected={sceneId === s.id}
-                onClick={() => {
-                  setSceneId(s.id);
-                  setFrame(null);
-                }}
+                onClick={() => pick(s.id)}
                 className={`relative -mb-px h-11 shrink-0 text-[15px] font-semibold whitespace-nowrap ${sceneId === s.id ? "text-ink" : "text-ink-3"}`}
               >
                 {SCENE_TAB[s.id]}
@@ -138,7 +163,7 @@ export default function OpsPage() {
             )}
           </div>
 
-          <Stage key={`${sceneId}-${mode}-${modelId}`} scene={scene} replay={replay} mode={mode} modelId={modelId} onFrame={setFrame} onStatus={setLiveStatus} />
+          <Stage key={`${sceneId}-${mode}-${modelId}-${nonce}`} scene={scene} replay={replay} mode={mode} modelId={modelId} onFrame={setFrame} onStatus={setLiveStatus} />
 
           <p className="t-sub mt-2 flex items-start gap-2 text-ink-2" aria-live="polite">
             <span className={`mt-1.5 size-2 shrink-0 rounded-full ${mode === "live" ? "bg-free" : "bg-blue"}`} aria-hidden />
@@ -196,6 +221,14 @@ export default function OpsPage() {
         </details>
       </main>
     </div>
+  );
+}
+
+function SceneLink({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className="-my-1 inline-flex min-h-8 items-center text-[15px] font-semibold text-blue-ink underline decoration-blue/30 underline-offset-[3px]">
+      {children}
+    </button>
   );
 }
 
@@ -383,14 +416,16 @@ function Stage({ scene, replay, mode, modelId, onFrame, onStatus }: { scene: Sce
   }, [scene, replay, mode, modelId]);
 
   return (
+    <>
     <div className="relative mt-3 overflow-hidden rounded-xl bg-black">
       <video ref={video} className="block aspect-video w-full" muted loop playsInline controls preload="auto" aria-label={`${scene.title} 테스트 영상`}>
         <source src={scene.file.replace(".mp4", ".webm")} type="video/webm" />
         <source src={scene.file} type="video/mp4" />
       </video>
       <canvas ref={canvas} width={960} height={540} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
-      <p className="absolute right-2 bottom-12 max-w-[70%] truncate rounded bg-black/55 px-2 py-0.5 text-[11px] text-white/85">{scene.attribution}, {scene.license}</p>
     </div>
+    <p className="t-micro mt-1.5 text-right text-ink-3">{scene.attribution}, {scene.license}</p>
+    </>
   );
 }
 

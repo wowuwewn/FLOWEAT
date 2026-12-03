@@ -51,7 +51,7 @@ test.describe("film mode", () => {
 
   test("person counts: exact numbers, dots + '+N' add up, map and 3D agree", async ({ page }) => {
     await page.goto(`/app?${FILM}`);
-    const r1 = page.locator('[data-kiosk="R1"]').first();
+    const r1 = page.locator('button[data-kiosk="R1"]');
     await expect(r1.getByTestId("kiosk-count")).toHaveText("대기 11명");
     await expect(r1).toHaveAttribute("aria-label", /대기 11명 · 주문 중 1명/);
     const dots = r1.getByTestId("kiosk-dots");
@@ -65,7 +65,9 @@ test.describe("film mode", () => {
       expect(Number(await d.getAttribute("data-drawn")) + Number(await d.getAttribute("data-overflow"))).toBe(n);
     }
     // the map shows the same "+3" at the end of that line
-    await expect(page.locator('[data-testid="queue-overflow"][data-kiosk="R1"]')).toHaveText("+3");
+    await page.getByRole("button", { name: /^지도로 보기/ }).click();
+    await expect(page.getByRole("dialog", { name: "지도로 보기" }).locator('[data-testid="queue-overflow"][data-kiosk="R1"]')).toHaveText("+3");
+    await page.getByRole("button", { name: "지도 닫기" }).click();
     // the 3D look-around: numbers and the "+N" marker come from the same snapshot as the figures
     await page.getByRole("button", { name: /^식당 둘러보기/ }).click();
     const dialog = page.getByRole("dialog", { name: "식당 둘러보기 360°" });
@@ -169,24 +171,26 @@ test("film mode: order → QR link → call → undo → call again run on real 
 
 test.describe("home connections", () => {
   test.use(phone);
-  test("wait → store prep → menu → back → pickup location", async ({ page }) => {
+  test("wait → menu tab store prep → menu → back → pickup location", async ({ page }) => {
     await page.goto(`/app?${FILM}`);
-    // no single prep time before a store is picked
+    await expect(page.getByTestId("home-wait")).toBeVisible();
+    // how it is calculated
+    await page.getByRole("button", { name: "어떻게 계산하나요?" }).first().click();
+    await expect(page.getByRole("dialog")).toContainText("세 시간을 더하지 않아요");
+    await page.keyboard.press("Escape");
+    // per-store prep lives in the 메뉴 tab: no single time until a store is opened
+    await page.getByRole("navigation", { name: "주요 화면" }).getByRole("link", { name: "메뉴" }).click();
     await expect(page.getByTestId("store-detail")).toHaveCount(0);
-    await expect(page.getByText("매장을 고르기 전에는 준비시간을 하나로 말하지 않아요.")).toBeVisible();
-    await page.getByRole("radio", { name: "값찌개" }).click();
+    await page.getByRole("button", { name: /^값찌개/ }).click();
     await expect(page.getByTestId("store-detail")).toContainText("주문 후 예상 준비시간");
     await page.getByRole("link", { name: "메뉴 전체 보기" }).click();
     await expect(page).toHaveURL(/\/app\/menu\/gapjjigae/);
     await page.goBack();
-    await expect(page.getByTestId("home-wait")).toBeVisible();
-    await page.getByRole("radio", { name: "값찌개" }).click();
-    await page.getByRole("button", { name: "받는 곳 보기" }).click();
+    await page.getByRole("button", { name: /^값찌개/ }).click();
+    await page.getByRole("link", { name: "받는 곳 보기" }).click();
+    // the home opens its map on the pickup layer with that store picked
     await expect(page.getByRole("tab", { name: "수령" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("button", { name: "값찌개 위치를 지도에 표시" })).toHaveAttribute("aria-pressed", "true");
-    // how it is calculated
-    await page.getByRole("button", { name: "어떻게 계산하나요?" }).first().click();
-    await expect(page.getByRole("dialog")).toContainText("세 시간을 더하지 않아요");
   });
 });
 

@@ -21,18 +21,20 @@ test("viewport is set up for notched iPhones and bars respect the safe area", as
     return parseFloat(getComputedStyle(inner).paddingBottom);
   });
   expect(pb).toBeGreaterThanOrEqual(12);
+  await page.getByRole("button", { name: /^지도로 보기/ }).click();
   // the map uses small-viewport units, so it never grows under Safari's toolbars
-  const mapBox = await page.getByTestId("commons-map").first().boundingBox();
+  const mapBox = await page.getByRole("dialog", { name: "지도로 보기" }).getByTestId("commons-map").boundingBox();
   expect(mapBox!.height).toBeLessThanOrEqual(Math.max(260, Math.min(664 * 0.52, 360)) + 2);
 });
 
 test("two-finger pinch on the map zooms it (pointer events)", async ({ page }) => {
   await page.goto("/app?t=12:20");
-  const svg = page.getByTestId("commons-map").first().locator("svg").first();
+  await expect(page.getByRole("button", { name: /왼쪽 정문 쪽 키오스크,/ })).toBeVisible();
+  await page.getByRole("button", { name: /^지도로 보기/ }).click();
+  const svg = page.getByRole("dialog", { name: "지도로 보기" }).getByTestId("commons-map").locator("svg").first();
   await expect(svg).toBeVisible();
   await expect(page.getByRole("button", { name: "처음 보기로" })).toHaveCount(0);
   // the map re-lays itself out once data and size arrive; pinch only after that
-  await expect(page.getByRole("button", { name: /^왼쪽 정문 쪽,/ })).toBeVisible();
   await page.waitForTimeout(800);
   // synthesize a pinch-out with two pointers (Playwright cannot drive real iOS multi-touch)
   await expect(async () => {

@@ -15,7 +15,7 @@ import { filmTime } from "@/core/film";
 import { useFilm } from "@/client/film";
 import { Wordmark } from "@/components/brand/Logo";
 import { recommendedKiosk } from "@/components/map/CommonsMap";
-import { KioskCell, SeatCount } from "@/components/student/Glance";
+import { KioskHall, SeatCount } from "@/components/student/Glance";
 import { Qr } from "@/components/Qr";
 import { homeSummary } from "@/lib/home";
 
@@ -30,11 +30,11 @@ const SHORTCUTS = [
 const JOURNEY = [
   ["가기 전 확인", "줄이 짧은 키오스크와 비어 보이는 자리를 미리 봐요."],
   ["키오스크 주문 · 번호표 연결", "번호표의 QR을 찍으면 내 주문이 휴대폰에 연결돼요."],
-  ["준비되면 휴대폰으로", "매장이 번호를 부르면 휴대폰에서 바로 확인해요."],
+  ["준비되면 휴대폰으로", "매장이 번호를 부르면 휴대폰에서 바로 확인하고, 먹은 뒤엔 메뉴 별점을 남겨요."],
 ] as const;
 
 const HONESTY = [
-  ["실제 동작", "주문·번호표·호출·알림"],
+  ["실제 동작", "주문·번호표·호출·알림·메뉴 별점(이 브라우저에 저장)"],
   ["실제 추론", "테스트 영상 AI(학교 영상 아님)"],
   ["시뮬레이션", "대기·좌석 숫자"],
   ["모의", "결제·학교 장비 연동"],
@@ -421,7 +421,6 @@ function GlancePanel({ world, q }: { world: World | null; q: string }) {
 }
 
 function GlanceBody({ world, s, q }: { world: World; s: NonNullable<ReturnType<typeof homeSummary>>; q: string }) {
-  const byId = Object.fromEntries(world.kiosks.map((k) => [k.id, k]));
   const clear = s.faster?.kind === "one" || s.faster?.kind === "some";
   const rec = recommendedKiosk(world.kiosks);
   return (
@@ -445,22 +444,8 @@ function GlanceBody({ world, s, q }: { world: World; s: NonNullable<ReturnType<t
           ) : null}
         </p>
       </div>
-      <div className="mt-3 grid grid-cols-[1fr_12px_1fr] gap-y-1.5" role="list" aria-label="키오스크 6대, 정문 기준 배치">
-        {([3, 2, 1] as const).map((d) =>
-          (["L", "R"] as const).map((side, i) => {
-            const k = byId[`${side}${d}`];
-            return (
-              <div key={`${side}${d}`} role="listitem" style={{ gridColumn: i === 0 ? 1 : 3 }}>
-                <KioskCell k={k} strong={k.similar && clear} on={false} />
-              </div>
-            );
-          }),
-        )}
-        <p className="col-span-3 mt-0.5 flex items-center gap-2 text-[12px] font-semibold text-ink-3" aria-hidden>
-          <span className="h-px flex-1 bg-line-2" />
-          정문
-          <span className="h-px flex-1 bg-line-2" />
-        </p>
+      <div className="mt-3">
+        <KioskHall kiosks={world.kiosks} strong={(k) => k.similar && clear} />
       </div>
       {s.seats ? (
         <div className="mt-3 grid grid-cols-2 gap-2">

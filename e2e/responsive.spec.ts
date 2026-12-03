@@ -84,10 +84,9 @@ test.describe("phone map controls", () => {
   test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true });
   test("zoom buttons are not covered by the tab bar or other layers", async ({ page }) => {
     await page.goto("/app?t=12:20");
-    const btn = page.getByRole("button", { name: "지도 확대" });
+    await page.getByRole("button", { name: /^지도로 보기/ }).click();
+    const btn = page.getByRole("dialog", { name: "지도로 보기" }).getByRole("button", { name: "지도 확대" });
     await expect(btn).toBeVisible();
-    await page.getByRole("heading", { name: "위치와 자세히" }).scrollIntoViewIfNeeded();
-    await page.evaluate(() => document.getElementById("map")?.scrollIntoView({ block: "start" }));
     const b = (await btn.boundingBox())!;
     const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"), [b.x + b.width / 2, b.y + b.height / 2]);
     expect(top).toBe("지도 확대");

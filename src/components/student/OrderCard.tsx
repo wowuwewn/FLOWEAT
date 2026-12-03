@@ -19,6 +19,10 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
   const loc = pickupShort(o.brandId);
   const late = o.status === "accepted" && o.prepEstimate && now - o.acceptedAt > o.prepEstimate.p80 * 1000;
   const pickupHref = usePickupHref(o.brandId);
+  // after the meal: rate what was ordered (first dish of this store's order); never required
+  const rateId = o.items[0]?.menuId ?? null;
+  const rateHref = useRateHref(o.brandId, rateId);
+  const canRate = !!rateId && (isReady || o.status === "closed");
 
   return (
     <motion.article
@@ -68,6 +72,18 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
         </div>
       )}
       {finished && <div className="h-4" />}
+      {canRate && (
+        <Link
+          href={rateHref}
+          className={`mx-5 mb-4 flex h-11 items-center justify-center gap-1.5 rounded-[12px] text-[15px] font-semibold ${isReady ? "bg-white/15 text-white" : "bg-white text-ink ring-1 ring-line"}`}
+          data-testid="rate-link"
+        >
+          <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
+            <path d="M10 1.6l2.47 5.3 5.8.68-4.29 3.96 1.15 5.73L10 14.4l-5.13 2.87 1.15-5.73L1.73 7.58l5.8-.68z" fill="currentColor" />
+          </svg>
+          먹은 메뉴 평가하기 <span className="font-normal opacity-80">(선택)</span>
+        </Link>
+      )}
 
       {(onClose || onForget) && (
         <div className={`flex border-t ${isReady ? "border-white/20" : "border-line"}`}>
@@ -100,5 +116,18 @@ function usePickupHref(brandId: string): string {
     q.set("brand", brandId);
     setHref(`/app?${q.toString()}`);
   }, [brandId]);
+  return href;
+}
+
+/** "/app/menu/<brand>?rate=<menu>" keeping the demo context, like the pickup link above. */
+function useRateHref(brandId: string, menuId: string | null): string {
+  const base = `/app/menu/${encodeURIComponent(brandId)}${menuId ? `?rate=${encodeURIComponent(menuId)}` : ""}`;
+  const [href, setHref] = useState(base);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    for (const k of ["layer", "brand", "rate"]) q.delete(k);
+    if (menuId) q.set("rate", menuId);
+    setHref(`/app/menu/${encodeURIComponent(brandId)}?${q.toString()}`);
+  }, [brandId, menuId]);
   return href;
 }

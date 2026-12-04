@@ -25,6 +25,17 @@ const SHORTCUTS = [
   ["/ops", "AI 분석"],
 ] as const;
 
+/** what the start button walks through, in order (the last two are optional) */
+const TOUR: [string, boolean][] = [
+  ["가기 전 줄·자리 확인", false],
+  ["키오스크 주문", false],
+  ["번호표 연결", false],
+  ["매장 호출", false],
+  ["준비 완료", false],
+  ["메뉴 별점", true],
+  ["AI 분석", true],
+];
+
 const JOURNEY = [
   ["가기 전 확인", "줄이 짧은 키오스크와 비어 보이는 자리를 미리 봐요."],
   ["키오스크 주문 · 번호표 연결", "번호표의 QR을 찍으면 내 주문이 휴대폰에 연결돼요."],
@@ -101,19 +112,38 @@ export default function EntryHub() {
               <div className="mt-6 lg:mt-8">
                 <Link
                   href={`/demo/split?${q}&fresh=1`}
-                  className="flex h-[52px] w-full items-center justify-center rounded-[var(--radius-tile)] bg-blue px-6 text-[16px] font-semibold text-white transition-colors hover:bg-blue-ink sm:inline-flex sm:w-auto"
+                  className="guide-pulse flex h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-tile)] bg-blue px-7 text-[17px] font-bold text-white transition-colors hover:bg-blue-ink sm:inline-flex sm:w-auto"
                 >
                   FLOWEAT 체험 시작
+                  <span className="rounded-full bg-blue-ink px-2 py-0.5 text-[13px] font-semibold text-white">약 2분</span>
                 </Link>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:mt-3 sm:flex">
-                  <Link href={`/app?${q}`} className="flex h-11 items-center justify-center rounded-[var(--radius-tile)] bg-floor px-4 text-[15px] font-semibold text-ink hover:bg-line">
-                    학생 앱 바로 열기
+                {/* the whole tour at a glance: what the start button will walk you through */}
+                <ol className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="체험 순서">
+                  {TOUR.map(([label, extra], i) => (
+                    <li key={label} className="flex items-center gap-1">
+                      {i > 0 && (
+                        <svg width="12" height="12" viewBox="0 0 12 12" className="text-ink-4" aria-hidden>
+                          <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      )}
+                      <span className={`inline-flex h-8 items-center gap-1.5 rounded-full pr-3 pl-1 text-[13.5px] font-semibold whitespace-nowrap ${extra ? "border border-dashed border-line-2 text-ink-3" : "bg-floor text-ink"}`}>
+                        <span className={`num grid size-6 place-items-center rounded-full text-[12px] font-bold ${extra ? "text-ink-3" : i === 0 ? "bg-blue text-white" : "bg-white text-ink-2"}`}>{extra ? "+" : i + 1}</span>
+                        {label}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="t-sub mt-3 text-ink-3">
+                  따로 보기:{" "}
+                  <Link href={`/app?${q}`} className="font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">
+                    학생 앱
                   </Link>
-                  <Link href="/ops" className="flex h-11 items-center justify-center rounded-[var(--radius-tile)] bg-floor px-4 text-[15px] font-semibold text-ink hover:bg-line">
-                    AI 분석 체험
+                  {" · "}
+                  <Link href="/ops" className="font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">
+                    AI 분석
                   </Link>
-                </div>
-                {info && !shared && <p className="t-micro mt-3 text-ink-3">이 브라우저 안에서만 주문이 오가는 한 기기 체험이에요.</p>}
+                  {info && !shared && <span className="block text-[12.5px]">이 브라우저 안에서만 주문이 오가는 한 기기 체험이에요.</span>}
+                </p>
               </div>
             </div>
             <GlancePanel world={world} q={q} />

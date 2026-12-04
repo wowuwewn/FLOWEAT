@@ -83,6 +83,8 @@ npm run dev          # http://localhost:3000
 | AI 분석 | `/ops` |
 | 데이터 근거 | `/data` |
 
+**배포**: `vercel.json`의 `git.deploymentEnabled: false`로 GitHub 푸시 때 자동 배포(Preview·Production)를 하지 않습니다. 운영 배포는 필요할 때만 수동으로 합니다(Vercel 대시보드의 Deploy, 또는 `vercel deploy --prod`).
+
 로컬 서버(`FLOWEAT_STORE=memory`, 기본값)에서는 같은 Wi-Fi의 여러 기기가 주문을 공유합니다. 서버 시작 때 콘솔에 표시되는 운영자 키로 매장 기기를 연결합니다. Vercel에서는 공용 저장소가 없어 한 기기 체험 모드로 동작합니다(`.env.example` 참고).
 
 ```bash

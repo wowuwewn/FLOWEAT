@@ -44,15 +44,23 @@ function modeFor(w: number, h: number): Mode {
   return h < 820 ? "trio-short" : "trio";
 }
 
-type Step = 1 | 2 | 3 | 4 | 5;
-const STEPS: Record<Step, { title: string; hint: string; go: Surface }> = {
-  1: { title: "가기 전 확인", hint: "점심시간이에요. 어느 줄이 덜 붐비고, 앉을 자리가 있는지 확인해 보세요. 메뉴 탭에선 가격·준비시간·별점도 볼 수 있어요.", go: "student" },
-  2: { title: "키오스크 주문", hint: "‘주문하기’에서 메뉴를 담고 ‘결제하기’ → ‘모의 결제 완료’까지 눌러 보세요. 한 매장만 주문해도 충분해요.", go: "kiosk" },
-  3: { title: "내 주문 연결", hint: "번호표를 연결하면 내 음식의 준비 상태를 확인할 수 있어요. 번호표 아래 ‘학생 앱에 연결’을 누르세요.", go: "kiosk" },
-  4: { title: "매장 호출", hint: "매장 직원이 되어 내 번호를 호출해 보세요. 호출기에서 번호를 누르고 ‘호출’.", go: "staff" },
-  5: { title: "준비 완료 확인", hint: "학생 앱에 ‘준비 완료’가 떴어요. 호출 모니터 앞에서 기다리지 않아도 돼요.", go: "student" },
+/** five steps make the loop; 6 (rate the dish) and 7 (see the AI) follow it and are optional */
+type Step = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+const STEPS: Record<Step, { title: string; go: Surface | null }> = {
+  1: { title: "가기 전 확인", go: "student" },
+  2: { title: "키오스크 주문", go: "kiosk" },
+  3: { title: "내 주문 연결", go: "kiosk" },
+  4: { title: "매장 호출", go: "staff" },
+  5: { title: "준비 완료 확인", go: "student" },
+  6: { title: "메뉴 별점", go: "student" },
+  7: { title: "AI 분석", go: null },
 };
-const STEP_IDS: Step[] = [1, 2, 3, 4, 5];
+const STEP_IDS: Step[] = [1, 2, 3, 4, 5, 6, 7];
+const MAIN_STEPS = 5;
+/** when each surface is used, so a waiting pane can say when its turn comes */
+const USES: Record<Surface, Step[]> = { student: [1, 5, 6], kiosk: [2, 3], staff: [4], monitor: [5] };
+const CIRCLED = ["", "①", "②", "③", "④", "⑤", "⑥", "⑦"];
+const stepLabel = (s: Step) => (s <= MAIN_STEPS ? `${s}단계 · ${STEPS[s].title}` : s === 6 ? "더 해 보기 · 메뉴 별점 (선택)" : "마지막 · AI 분석 (선택)");
 
 interface StoredTicket {
   orderId: string;
@@ -62,6 +70,8 @@ interface StoredTicket {
 }
 
 const CHECKED_KEY = (s: string) => `floweat.split.checked.${s}`;
+const RATING_KEY = (s: string) => `floweat.split.rating.${s}`;
+const RATED_KEY = (s: string) => `floweat.split.rated.${s}`;
 const TICKETS_KEY = (s: string) => `floweat.split.tickets.${s}`;
 function readSession<T>(key: string, fallback: T): T {
   try {
@@ -98,6 +108,10 @@ export default function SplitDemo() {
   const [finish, setFinish] = useState(false);
   /** which screen the kiosk frame shows (it tells us); the reopen button is only for when its tickets are gone */
   const [kioskStep, setKioskStep] = useState<string | null>(null);
+  /** after the loop: the rating form was opened (6), then a rating was saved or skipped (7) */
+  const [rating, setRatingState] = useState(false);
+  const [rated, setRatedState] = useState(false);
+  const [guideText, setGuideText] = useState("");
   const frames = useRef<Partial<Record<Surface, HTMLIFrameElement | null>>>({});
 
   useEffect(() => {
@@ -109,6 +123,8 @@ export default function SplitDemo() {
     setScenarioId(sc);
     setCheckedState(readSession(CHECKED_KEY(s), false));
     setTickets(readSession(TICKETS_KEY(s), []));
+    setRatingState(readSession(RATING_KEY(s), false));
+    setRatedState(readSession(RATED_KEY(s), false));
     // only the home page's start button asks for a clean slate; a normal visit never resets anything
     if (new URLSearchParams(location.search).get("fresh") === "1") setFresh(true);
     else setQ(`s=${s}&sc=${sc}`);
@@ -128,6 +144,21 @@ export default function SplitDemo() {
     (v: boolean) => {
       setCheckedState(v);
       if (session) writeSession(CHECKED_KEY(session), v ? true : null);
+    },
+    [session],
+  );
+
+  const setRating = useCallback(
+    (v: boolean) => {
+      setRatingState(v);
+      if (session) writeSession(RATING_KEY(session), v ? true : null);
+    },
+    [session],
+  );
+  const setRated = useCallback(
+    (v: boolean) => {
+      setRatedState(v);
+      if (session) writeSession(RATED_KEY(session), v ? true : null);
     },
     [session],
   );
@@ -160,7 +191,8 @@ export default function SplitDemo() {
   const ids = useMemo(() => new Set(orders.map((o) => o.id)), [orders]);
   const linkedIds = useMemo(() => new Set((tracked ?? []).flatMap((r) => (r.order && ids.has(r.order.id) ? [r.order.id] : []))), [tracked, ids]);
   const linked = useMemo(() => orders.filter((o) => linkedIds.has(o.id)).sort((a, b) => a.acceptedAt - b.acceptedAt), [orders, linkedIds]);
-  const step: Step = !checked && orders.length === 0 ? 1 : orders.length === 0 ? 2 : linked.length === 0 ? 3 : !linked.some(isDone) ? 4 : 5;
+  const base: Step = !checked && orders.length === 0 ? 1 : orders.length === 0 ? 2 : linked.length === 0 ? 3 : !linked.some(isDone) ? 4 : 5;
+  const step: Step = base < 5 ? base : rated ? 7 : rating ? 6 : 5;
   const cur = STEPS[step];
   const toCall = linked.find((o) => o.status === "accepted") ?? null;
   const readyLinked = linked.find(isDone) ?? null;
@@ -237,17 +269,18 @@ export default function SplitDemo() {
     lastStep.current = step;
     if (prev === null) {
       // arriving mid-way on a phone: open the surface the next step happens on
-      if (mode === "tabs") focus(cur.go);
+      if (mode === "tabs" && cur.go) focus(cur.go);
       return;
     }
     if (prev === step) return;
-    // after linking, put the store caller where the kiosk was (tablet); the student pane stays in view
-    if (step === 4 && mode !== "tabs" && !isVisible("staff")) {
-      const t = setTimeout(() => focus("staff"), 700);
+    // the next surface comes forward by itself (after a beat, so the result of the last action is seen first)
+    const go = STEPS[step].go;
+    if (go && !isVisible(go) && step !== 5) {
+      const t = setTimeout(() => focus(go), mode === "tabs" ? 1600 : 700);
       return () => clearTimeout(t);
     }
-    if (step === 5 && prev === 4) {
-      const t = setTimeout(() => setFinish(true), 3500);
+    if (step === 7 && prev === 6) {
+      const t = setTimeout(() => setFinish(true), 900);
       return () => clearTimeout(t);
     }
   }, [step, judged]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -257,6 +290,48 @@ export default function SplitDemo() {
     const t = setTimeout(() => setToast(null), 9000);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // ---- the next thing to press, found in the real screens (same origin) and outlined there; the sentence names it
+  const hl = useRef<Element | null>(null);
+  // the interval reads the latest state through a ref, so order polls never restart the highlight
+  const live = useRef({ step, kioskStep, toCall, reopen: !!reopen });
+  live.current = { step, kioskStep, toCall, reopen: !!reopen };
+  useEffect(() => {
+    const tick = () => {
+      const L = live.current;
+      const t = findTarget(L.step, frames.current, L.kioskStep, L.toCall, L.reopen);
+      if (t.el !== hl.current) {
+        hl.current?.removeAttribute("data-guide-target");
+        if (t.el) {
+          t.el.setAttribute("data-guide-target", t.soft ? "soft" : "");
+          try {
+            (t.el as HTMLElement).scrollIntoView({ block: "nearest", behavior: "smooth" });
+          } catch {
+            /* ignore */
+          }
+        }
+        hl.current = t.el;
+      }
+      setGuideText((prev) => (prev === t.text ? prev : t.text));
+      if (t.rated) setRated(true);
+    };
+    tick();
+    const id = setInterval(tick, 400);
+    return () => {
+      clearInterval(id);
+      hl.current?.removeAttribute("data-guide-target");
+      hl.current = null;
+    };
+  }, [epoch, setRated]);
+  // a rating saved in the student frame (same browser storage) completes the optional step
+  useEffect(() => {
+    if (step !== 6) return;
+    const on = (e: StorageEvent) => {
+      if (e.key === "floweat.ratings.v1") setRated(true);
+    };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, [step, setRated]);
 
   // ticket links target the student frame: bring it forward when it navigates to an order
   const onStudentLoad = () => {
@@ -291,6 +366,8 @@ export default function SplitDemo() {
       clearMyOrders();
       writeSession(CHECKED_KEY(s), null);
       writeSession(TICKETS_KEY(s), null);
+      writeSession(RATING_KEY(s), null);
+      writeSession(RATED_KEY(s), null);
       try {
         const u = new URL(location.href);
         u.searchParams.delete("fresh");
@@ -304,6 +381,8 @@ export default function SplitDemo() {
       known.current = null;
       lastStep.current = null;
       setCheckedState(false);
+      setRatingState(false);
+      setRatedState(false);
       setTickets([]);
       setToast(null);
       setBadge({});
@@ -348,7 +427,21 @@ export default function SplitDemo() {
   const tabs = mode === "tabs";
 
   // ---- what the guide offers right now
-  const primary: { label: string; onClick: () => void } | null =
+  const openRating = () => {
+    const o = readyLinked;
+    const menuId = o?.items[0]?.menuId;
+    setRating(true);
+    if (o && menuId) {
+      try {
+        frames.current.student?.contentWindow?.location.assign(`/app/menu/${encodeURIComponent(o.brandId)}?${q}&rate=${encodeURIComponent(menuId)}`);
+      } catch {
+        /* same origin */
+      }
+    }
+    focus("student");
+  };
+  const go = cur.go;
+  const primary: { label: string; onClick?: () => void; href?: string } | null =
     step === 1
       ? {
           label: "확인했어요 · 주문하러 가기",
@@ -358,35 +451,48 @@ export default function SplitDemo() {
           },
         }
       : step === 5
-        ? { label: "체험 마무리", onClick: () => setFinish(true) }
-        : !isVisible(cur.go)
-          ? { label: `${SURFACES[cur.go].short} 열기`, onClick: () => focus(cur.go) }
-          : null;
-  const hint =
+        ? { label: "다음: 먹은 메뉴 별점 남기기", onClick: openRating }
+        : step === 7
+          ? { label: "AI 분석 보기", href: "/ops" }
+          : go && !isVisible(go)
+            ? { label: `${SURFACES[go].short} 열기`, onClick: () => focus(go) }
+            : null;
+  const text =
     wrongCall && toCall
       ? `방금 호출한 번호는 연결한 주문이 아니에요. ${brandName(toCall.brandId)} ${toCall.displayNumber}번을 호출해 보세요.`
-      : reopen
-        ? "번호표 화면이 닫혔다면 ‘학생 앱에 바로 연결’을 누르세요. 번호표의 QR을 찍은 것과 같아요."
-        : cur.hint;
+      : guideText;
   const chip =
     step === 4 && toCall ? (
-      <span className="inline-flex items-center gap-1.5">
-        <span className="inline-flex h-6 items-center rounded-full bg-ice px-2.5 text-[12.5px] font-semibold whitespace-nowrap text-blue-ink" data-testid="call-target">
-          호출할 번호 · {brandName(toCall.brandId)} <span className="num ml-1">{toCall.displayNumber}</span>번
+      <span className="inline-flex shrink-0 items-center gap-1.5">
+        <span className="inline-flex h-8 items-center rounded-full bg-ice px-3 text-[13.5px] font-semibold whitespace-nowrap text-blue-ink" data-testid="call-target">
+          내 번호표 · {brandName(toCall.brandId)} <span className="num ml-1 text-[16px] font-bold">{toCall.displayNumber}</span>번
         </span>
         {linked.length > 1 && <span className="t-micro whitespace-nowrap text-ink-3">(다른 매장 주문은 그대로 둬요)</span>}
       </span>
     ) : null;
   const reopenBtn = reopen ? (
-    <button onClick={() => openTicket(reopen)} className="h-9 shrink-0 rounded-full bg-floor px-3.5 text-[13px] font-semibold text-ink hover:bg-line">
+    <button onClick={() => openTicket(reopen)} className="h-10 shrink-0 rounded-full bg-blue px-4 text-[14px] font-semibold text-white hover:bg-blue-ink">
       학생 앱에 바로 연결
     </button>
   ) : null;
+  const primaryCls = "inline-flex h-10 shrink-0 items-center rounded-full bg-blue px-4 text-[14px] font-semibold whitespace-nowrap text-white hover:bg-blue-ink guide-pulse";
   const primaryBtn = primary ? (
-    <button onClick={primary.onClick} className="h-9 shrink-0 rounded-full bg-blue px-4 text-[13px] font-semibold text-white hover:bg-blue-ink">
-      {primary.label}
-    </button>
+    primary.href ? (
+      <a href={primary.href} className={primaryCls}>
+        {primary.label}
+      </a>
+    ) : (
+      <button onClick={primary.onClick} className={primaryCls}>
+        {primary.label}
+      </button>
+    )
   ) : null;
+  const skipBtn =
+    step === 6 ? (
+      <button onClick={() => setRated(true)} className="h-10 shrink-0 rounded-full px-3 text-[13px] font-semibold text-ink-3 hover:bg-floor">
+        건너뛰기
+      </button>
+    ) : null;
   const restartBtn = (
     <button onClick={restart} className="h-9 shrink-0 rounded-full px-3 text-[13px] font-semibold text-ink-2 ring-1 ring-line hover:bg-floor" aria-label="주문을 모두 지우고 처음부터">
       처음부터
@@ -400,82 +506,92 @@ export default function SplitDemo() {
       <Logo size={26} />
     </Link>
   );
+  // past the loop the next instruction matters more than the last event
+  const toastLine = toast && !finish && step <= MAIN_STEPS ? (
+    <div className="flex min-w-0 items-start gap-2" role="status">
+      <span className="mt-1 h-[14px] w-[3px] shrink-0 rounded-full bg-free" aria-hidden />
+      <p className="line-clamp-2 min-w-0 text-[14px] leading-5 font-semibold text-ink">{toast.text}</p>
+      <button onClick={() => setToast(null)} className="-my-1 shrink-0 rounded-full px-2 py-1 text-[12px] font-semibold text-ink-3 hover:bg-floor" aria-label="알림 닫기">
+        닫기
+      </button>
+    </div>
+  ) : null;
+  /** the one sentence that says what to do now, next to the button that does it */
+  const actionBox = (
+    <div className={`flex min-w-0 items-center gap-3 rounded-2xl bg-white ring-2 ring-blue/25 ${tabs ? "flex-wrap px-3 py-2.5" : "flex-1 px-3 py-1.5"}`} data-testid="guide-action">
+      <span className={`num grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${step <= MAIN_STEPS ? "bg-blue text-white" : "bg-ice text-blue-ink"}`} aria-hidden>
+        {step === 7 ? "✓" : step <= MAIN_STEPS ? step : "+"}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[12px] leading-4 font-semibold text-blue-ink">{stepLabel(step)}</p>
+        {toastLine ?? (
+          <p className={`font-semibold text-ink ${tabs ? "text-[15px] leading-[21px]" : "line-clamp-2 text-[15px] leading-5"}`} aria-live="polite">
+            {text}
+          </p>
+        )}
+      </div>
+      {(chip || reopenBtn || primaryBtn || skipBtn) && (
+        <div className={`flex items-center gap-2 ${tabs ? "w-full flex-wrap" : "shrink-0"}`}>
+          {chip}
+          {reopenBtn}
+          {primaryBtn}
+          {skipBtn}
+        </div>
+      )}
+    </div>
+  );
+  const stepper = (
+    <ol className="flex shrink-0 items-center" aria-label="체험 순서">
+      {STEP_IDS.map((i) => {
+        const done = i < step || step === 7;
+        const extra = i > MAIN_STEPS;
+        return (
+          <li key={i} className="flex items-center" aria-current={i === step ? "step" : undefined}>
+            {i > 1 && <span className={`${i === MAIN_STEPS + 1 ? "mx-1 h-3 w-px bg-line-2" : `h-px w-2 ${i <= step ? "bg-blue" : "bg-line-2"}`}`} aria-hidden />}
+            <span
+              className={`num grid place-items-center rounded-full font-bold ${extra ? "size-[18px] text-[10px]" : "size-[22px] text-[11px]"} ${
+                i === step ? "bg-blue text-white" : done ? "bg-ice text-blue-ink" : extra ? "border border-dashed border-line-2 text-ink-4" : "bg-floor text-ink-4"
+              }`}
+              aria-hidden
+            >
+              {done && i !== step ? "✓" : i}
+            </span>
+            <span className="sr-only">
+              {stepLabel(i)}
+              {done ? " 완료" : ""}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
 
   return (
     <div className="flex h-dvh flex-col bg-canvas text-ink" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      {/* guide */}
+      {/* guide: where you are, what to do now (one sentence + the button), start over */}
       {tabs ? (
         <header className="shrink-0 px-3 pt-2.5 pb-2">
           <div className="flex items-center gap-2.5">
             {home}
-            <p className="min-w-0 flex-1 truncate text-[14px] font-semibold" aria-live="polite">
-              <span className="num mr-1.5 text-blue-ink">{step}/5</span>
+            <p className="min-w-0 flex-1 truncate text-[14px] font-semibold">
+              <span className="num mr-1.5 text-blue-ink">{step <= MAIN_STEPS ? `${step}/${MAIN_STEPS}` : "+"}</span>
               {cur.title}
             </p>
             {restartBtn}
           </div>
-          <div className="mt-2 grid grid-cols-5 gap-1" role="progressbar" aria-label="체험 진행" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step}>
+          <div className="mt-2 grid grid-cols-7 gap-1" role="progressbar" aria-label="체험 진행" aria-valuemin={1} aria-valuemax={7} aria-valuenow={step}>
             {STEP_IDS.map((i) => (
-              <span key={i} className={`h-1 rounded-full ${i <= step ? "bg-blue" : "bg-line-2"}`} />
+              <span key={i} className={`h-1 rounded-full ${i <= step ? (i > MAIN_STEPS ? "bg-blue/45" : "bg-blue") : "bg-line-2"}`} />
             ))}
           </div>
-          <p className="t-sub mt-2 line-clamp-3 text-ink-2">{hint}</p>
-          {(chip || primaryBtn || reopenBtn) && (
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              {chip}
-              {reopenBtn}
-              {primaryBtn}
-            </div>
-          )}
+          <div className="mt-2">{actionBox}</div>
         </header>
       ) : (
         <header className="flex shrink-0 items-center gap-3 px-3 py-2 sm:px-4">
           {home}
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-3">
-              <ol className="flex shrink-0 items-center" aria-label="체험 순서">
-                {STEP_IDS.map((i) => {
-                  // the last step is reached, not waited on: once there, every dot is done
-                  const done = i < step || step === 5;
-                  return (
-                    <li key={i} className="flex items-center" aria-current={i === step ? "step" : undefined}>
-                      {i > 1 && <span className={`h-px w-2.5 ${i <= step ? "bg-blue" : "bg-line-2"}`} aria-hidden />}
-                      <span
-                        className={`num grid size-[22px] place-items-center rounded-full text-[11px] font-bold ${i === step && !done ? "bg-blue text-white" : done ? (i === step ? "bg-blue text-white" : "bg-ice text-blue-ink") : "bg-floor text-ink-4"}`}
-                        aria-hidden
-                      >
-                        {done ? "✓" : i}
-                      </span>
-                      <span className="sr-only">
-                        {i}단계 {STEPS[i].title}
-                        {done ? " 완료" : ""}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <p className="min-w-0 truncate text-[14px] leading-5 font-semibold" aria-live="polite">
-                {cur.title}
-              </p>
-              {chip}
-            </div>
-            {toast && !finish ? (
-              <div className="mt-1 flex min-w-0 items-start gap-2" role="status">
-                <span className="mt-0.5 h-[14px] w-[3px] shrink-0 rounded-full bg-free" aria-hidden />
-                <p className="t-sub line-clamp-2 min-w-0 font-semibold text-ink">{toast.text}</p>
-                <button onClick={() => setToast(null)} className="-my-1 shrink-0 rounded-full px-2 py-1 text-[12px] font-semibold text-ink-3 hover:bg-floor" aria-label="알림 닫기">
-                  닫기
-                </button>
-              </div>
-            ) : (
-              <p className="t-sub mt-1 line-clamp-2 text-ink-2">{hint}</p>
-            )}
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {reopenBtn}
-            {primaryBtn}
-            {restartBtn}
-          </div>
+          {stepper}
+          {actionBox}
+          {restartBtn}
         </header>
       )}
 
@@ -488,41 +604,6 @@ export default function SplitDemo() {
         </nav>
       )}
 
-      <AnimatePresence>
-        {tabs && toast && !finish && (
-          <motion.div
-            key={toast.id}
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            className="mx-3 mb-2 shrink-0 overflow-hidden rounded-2xl bg-white text-ink ring-1 ring-line"
-            role="status"
-          >
-            <div className="flex">
-              <span className="w-[3px] shrink-0 bg-free" aria-hidden />
-              <div className="min-w-0 flex-1 px-3.5 py-2.5">
-                <div className="flex items-start gap-3">
-                  <p className="min-w-0 flex-1 text-[13.5px] leading-snug font-semibold">{toast.text}</p>
-                  <button onClick={() => setToast(null)} className="-mt-0.5 -mr-1.5 shrink-0 rounded-full px-2 py-0.5 text-[13px] font-semibold text-ink-3 hover:bg-floor" aria-label="알림 닫기">
-                    닫기
-                  </button>
-                </div>
-                {(["student", "monitor"] as const).some((s) => !isVisible(s) && (s === "monitor" || toast.linked)) && (
-                  <div className="mt-2 flex gap-2">
-                    {(["student", "monitor"] as const)
-                      .filter((s) => !isVisible(s) && (s === "monitor" || toast.linked))
-                      .map((s) => (
-                        <button key={s} onClick={() => focus(s)} className="h-9 flex-1 rounded-xl bg-floor text-[13.5px] font-semibold text-ink">
-                          {SURFACES[s].short}에서 보기
-                        </button>
-                      ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
 
       <div
         className="grid min-h-0 flex-1 gap-2.5 px-2.5 pb-2.5 sm:gap-3 sm:px-3 sm:pb-3"
@@ -531,12 +612,15 @@ export default function SplitDemo() {
         {ORDER.map((s) => {
           const vis = isVisible(s);
           const group = groupOf(s);
-          const here = !tabs && s === cur.go && vis;
+          const now = step === 7 || s === cur.go || (step === 5 && s === "monitor");
+          const here = !tabs && now && step !== 7 && vis;
+          const next = USES[s].find((u) => u > step);
+          const wait = !now && vis ? (next ? `${CIRCLED[next]} ${STEPS[next].title} 때 써요` : "여기서 할 일은 끝났어요") : null;
           return (
             <section
               key={s}
               style={{ gridArea: layout.area[s] }}
-              className={`flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--radius-card)] bg-white ${here ? "ring-2 ring-blue" : "ring-1 ring-line-2"} ${vis ? "" : "pointer-events-none invisible"}`}
+              className={`relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--radius-card)] bg-white transition-shadow ${here ? "shadow-[0_0_0_3px_#1e62e6,0_12px_32px_rgba(30,98,230,.18)]" : "ring-1 ring-line-2"} ${vis ? "" : "pointer-events-none invisible"}`}
               aria-hidden={!vis}
               aria-label={SURFACES[s].label}
             >
@@ -551,7 +635,7 @@ export default function SplitDemo() {
                   ) : (
                     <p className="t-micro px-1.5 font-semibold text-ink-2">{SURFACES[s].label}</p>
                   )}
-                  {here && <span className="t-micro ml-1 rounded-full bg-ice px-2 py-0.5 font-semibold whitespace-nowrap text-blue-ink">여기서 진행</span>}
+                  {here && <span className="ml-1 rounded-full bg-blue px-2.5 py-0.5 text-[12px] font-bold whitespace-nowrap text-white">지금 여기</span>}
                   <a href={srcOf[s].replace("&embed=1", "")} target="_blank" rel="noreferrer" className="ml-auto rounded-full px-2.5 py-1 text-[12px] whitespace-nowrap text-ink-3 hover:bg-floor" aria-label={`${SURFACES[s].label} 새 탭에서 크게 보기`}>
                     크게 ↗
                   </a>
@@ -569,6 +653,18 @@ export default function SplitDemo() {
                 tabIndex={vis ? 0 : -1}
                 className="min-h-0 w-full flex-1"
               />
+              {wait && (
+                <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center bg-white/65 backdrop-grayscale ${tabs ? "top-0" : "top-9"}`} data-testid="pane-wait">
+                  <div className="flex flex-col items-center gap-2">
+                    <span className="rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-semibold text-ink-2 shadow-[0_2px_10px_rgba(16,24,40,.1)] ring-1 ring-line">{wait}</span>
+                    {tabs && go && (
+                      <button onClick={() => focus(go)} className="pointer-events-auto h-10 rounded-full bg-blue px-4 text-[14px] font-semibold text-white">
+                        지금 할 곳: {SURFACES[go].short}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </section>
           );
         })}
@@ -584,17 +680,6 @@ export default function SplitDemo() {
           restart();
         }}
         q={q!}
-        onRate={(o) => {
-          const menuId = o.items[0]?.menuId;
-          if (!menuId) return;
-          setFinish(false);
-          try {
-            frames.current.student?.contentWindow?.location.assign(`/app/menu/${encodeURIComponent(o.brandId)}?${q}&rate=${encodeURIComponent(menuId)}`);
-          } catch {
-            /* same origin */
-          }
-          focus("student");
-        }}
       />
 
       <p className="sr-only" aria-live="polite">
@@ -605,8 +690,103 @@ export default function SplitDemo() {
   );
 }
 
+// ------------------------------------------------------------------ the next thing to press
+/** Outline for the one control to use now, injected into the real (same-origin) screens. */
+const GUIDE_CSS = `[data-guide-target]{outline:3px solid #1e62e6!important;outline-offset:3px!important;box-shadow:0 0 0 7px rgba(30,98,230,.2)!important;animation:fe-guide 1.3s ease-in-out infinite;scroll-margin:72px}
+[data-guide-target="soft"]{animation:none;box-shadow:none!important;outline:2px dashed #1e62e6!important}
+@keyframes fe-guide{50%{box-shadow:0 0 0 13px rgba(30,98,230,.05)}}
+@media (prefers-reduced-motion:reduce){[data-guide-target]{animation:none}}`;
+
+function frameDoc(f: HTMLIFrameElement | null | undefined): Document | null {
+  try {
+    const d = f?.contentDocument ?? null;
+    if (d && d.head && !d.getElementById("fe-guide-css")) {
+      const st = d.createElement("style");
+      st.id = "fe-guide-css";
+      st.textContent = GUIDE_CSS;
+      d.head.appendChild(st);
+    }
+    return d;
+  } catch {
+    return null;
+  }
+}
+const shown = (e: Element | null | undefined): e is Element => {
+  if (!e) return false;
+  const r = e.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && !(e as HTMLButtonElement).disabled;
+};
+const buttonByText = (d: Document, re: RegExp) => Array.from(d.querySelectorAll("button")).find((b) => re.test((b.textContent ?? "").trim()) && shown(b)) ?? null;
+
+interface Target {
+  el: Element | null;
+  text: string;
+  soft?: boolean;
+  rated?: boolean;
+}
+
+/**
+ * Reads the real screens and returns the control the visitor should use next, with a short sentence
+ * that names it. Only reads; never clicks or changes anything in the frames.
+ */
+function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElement | null>>, kioskStep: string | null, toCall: StaffOrder | null, reopen: boolean): Target {
+  if (step === 1) {
+    const d = frameDoc(frames.student);
+    return { el: d?.querySelector('[data-testid="route-map"]') ?? null, soft: true, text: "지도의 파란 길이 지금 가장 빠른 줄이에요. 아래 목록에서 다른 줄과 빈자리도 보고, 확인했으면 오른쪽 버튼을 누르세요." };
+  }
+  if (step === 2) {
+    const d = frameDoc(frames.kiosk);
+    if (!d) return { el: null, text: "키오스크에서 메뉴를 하나 주문하세요." };
+    if (kioskStep === "pay") return { el: buttonByText(d, /^모의 결제 완료$/), text: "‘모의 결제 완료’를 누르면 번호표가 나와요." };
+    if (kioskStep === "menu") {
+      const pay = buttonByText(d, /결제하기/);
+      if (pay) return { el: pay, text: "‘결제하기’를 누르세요. 메뉴 하나면 충분해요." };
+      const item = Array.from(d.querySelectorAll('section[aria-label$="메뉴"] li button')).find(shown) ?? null;
+      return { el: item, text: "먹고 싶은 메뉴를 하나 누르세요." };
+    }
+    return { el: buttonByText(d, /^주문하기$/), text: "키오스크에서 노란 ‘주문하기’를 누르세요." };
+  }
+  if (step === 3) {
+    if (reopen) return { el: null, text: "번호표 화면이 닫혔어요. ‘학생 앱에 바로 연결’을 누르세요. 번호표 QR을 찍은 것과 같아요." };
+    const d = frameDoc(frames.kiosk);
+    const link = d ? Array.from(d.querySelectorAll('[data-testid="ticket-link"]')).find((e) => shown(e) && !/연결됨/.test(e.textContent ?? "")) ?? null : null;
+    return { el: link, text: "번호표 아래 ‘학생 앱에 연결’을 누르세요. 번호표 QR을 휴대폰으로 찍은 것과 같아요." };
+  }
+  if (step === 4) {
+    const d = frameDoc(frames.staff);
+    if (!d || !toCall) return { el: null, text: "매장 호출기에서 내 번호를 호출하세요." };
+    const name = brandName(toCall.brandId);
+    const n = String(toCall.displayNumber);
+    const tab = Array.from(d.querySelectorAll('[role="tab"]')).find((e) => (e.getAttribute("aria-label") ?? "").startsWith(name));
+    if (tab && tab.getAttribute("aria-selected") !== "true") return { el: tab, text: `매장 직원이 되어 볼게요. 호출기에서 ‘${name}’ 탭을 누르세요.` };
+    const typed = (d.querySelector('[data-testid="pad-display"]')?.textContent ?? "").trim();
+    if (typed !== n) {
+      const chip = d.querySelector(`button[aria-label="${n}번 입력"]`);
+      return { el: shown(chip) ? chip : d.querySelector('[aria-label="숫자 키패드"]'), text: `내 번호표 ${n}번을 누르세요. ‘접수된 번호’에 있어요.` };
+    }
+    return { el: buttonByText(d, /^호출$/), text: `${n}번이 들어갔어요. ‘호출’을 누르세요.` };
+  }
+  if (step === 5) {
+    const d = frameDoc(frames.student);
+    return { el: d?.querySelector('[data-testid="order-card"][data-status="ready"]') ?? null, soft: true, text: "학생 앱에 ‘준비 완료’가 떴어요. 이제 모니터 앞에서 기다리지 않아도 돼요." };
+  }
+  if (step === 6) {
+    const d = frameDoc(frames.student);
+    if (!d) return { el: null, text: "먹은 메뉴에 별점을 남겨 보세요." };
+    if (/평가를 (남겼|고쳤)어요/.test(d.querySelector('[data-testid="menu-sheet"] [role="status"]')?.textContent ?? "")) return { el: null, text: "별점을 남겼어요.", rated: true };
+    const group = d.querySelector('[role="radiogroup"][aria-label="별점"]');
+    if (shown(group)) {
+      if (!group!.querySelector('[aria-checked="true"]')) return { el: group, text: "별을 눌러 점수를 고르세요." };
+      return { el: buttonByText(d, /^(등록|고치기)$/), text: "한 줄 후기는 선택이에요. ‘등록’을 누르세요." };
+    }
+    const link = d.querySelector('[data-testid="rate-link"]');
+    return { el: shown(link) ? link : null, text: "‘먹은 메뉴 평가하기’를 누르세요." };
+  }
+  return { el: null, text: "체험을 모두 마쳤어요. 마지막으로 AI가 카메라 영상으로 줄을 세는 모습을 보세요." };
+}
+
 /** The end of the guided loop: what just happened, and where to go next. */
-function Finish({ open, sheet, order, onClose, onRestart, onRate, q }: { open: boolean; sheet: boolean; order: StaffOrder | null; onClose: () => void; onRestart: () => void; onRate: (o: StaffOrder) => void; q: string }) {
+function Finish({ open, sheet, order, onClose, onRestart, q }: { open: boolean; sheet: boolean; order: StaffOrder | null; onClose: () => void; onRestart: () => void; q: string }) {
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const labelId = useId();
@@ -636,7 +816,7 @@ function Finish({ open, sheet, order, onClose, onRestart, onRate, q }: { open: b
       prev?.focus?.();
     };
   }, [open, onClose]);
-  const title = order ? `${brandName(order.brandId)} ${order.displayNumber}번이 준비됐어요` : "주문이 준비됐어요";
+  const title = order ? `${brandName(order.brandId)} ${order.displayNumber}번까지, 체험 완료!` : "체험 완료!";
   const from = reduce ? { opacity: 0 } : sheet ? { opacity: 0, y: 40 } : { opacity: 0, y: 12, scale: 0.98 };
   return (
     <AnimatePresence>
@@ -665,29 +845,25 @@ function Finish({ open, sheet, order, onClose, onRestart, onRate, q }: { open: b
               {title}
             </h2>
             <ul className="mt-4 space-y-2">
-              {["가기 전에 줄과 자리를 미리 확인했어요", "주문 후 내 음식 상태를 휴대폰으로 확인했어요", "호출 모니터 앞에서 계속 기다리지 않아도 돼요"].map((t) => (
+              {["가기 전에 줄과 자리를 미리 확인했어요", "주문 후 내 음식 상태를 휴대폰으로 확인했어요", "호출 모니터 앞에서 계속 기다리지 않아도 돼요", "먹은 메뉴는 별점으로 남겨요"].map((t) => (
                 <li key={t} className="t-body flex items-start gap-2.5 text-ink-2">
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-blue" aria-hidden />
                   {t}
                 </li>
               ))}
             </ul>
-            <a href={`/app?${q}`} className="mt-6 flex h-12 w-full items-center justify-center rounded-[var(--radius-tile)] bg-blue text-[16px] font-semibold text-white hover:bg-blue-ink">
-              학생 앱 자유 사용
+            <p className="t-sub mt-5 font-semibold text-ink-2">마지막으로, 이 숫자들은 어디서 왔을까요?</p>
+            <a href="/ops" className="mt-2 flex h-12 w-full items-center justify-center rounded-[var(--radius-tile)] bg-blue text-[16px] font-semibold text-white hover:bg-blue-ink">
+              AI 분석 보기
             </a>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <a href="/ops" className="flex h-11 items-center justify-center rounded-[var(--radius-tile)] bg-floor text-[15px] font-semibold text-ink hover:bg-line">
-                AI 분석 체험
+              <a href={`/app?${q}`} className="flex h-11 items-center justify-center rounded-[var(--radius-tile)] bg-floor text-[15px] font-semibold text-ink hover:bg-line">
+                학생 앱 자유 사용
               </a>
               <button onClick={onRestart} className="h-11 rounded-[var(--radius-tile)] bg-floor text-[15px] font-semibold text-ink hover:bg-line">
                 처음부터 다시
               </button>
             </div>
-            {order && order.items.length > 0 && (
-              <button onClick={() => onRate(order)} className="t-sub mt-3 flex h-11 w-full items-center justify-center gap-1 font-semibold text-blue-ink hover:underline">
-                먹은 메뉴 평가해 보기 <span className="font-normal text-ink-3">(선택)</span>
-              </button>
-            )}
           </motion.div>
         </div>
       )}

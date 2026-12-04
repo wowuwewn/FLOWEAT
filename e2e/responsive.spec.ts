@@ -39,11 +39,8 @@ async function runSplitLoop(page: Page, prefix: string) {
   await staff.getByRole("button", { name: "호출", exact: true }).click();
   await expect(staff.getByRole("status")).toContainText("호출했어요");
   await expect(page.getByRole("status").filter({ hasText: "호출했어요" })).toBeVisible();
-  // the guide wraps up on its own once the linked order is ready; closing it keeps every surface usable
-  const done = page.getByRole("dialog", { name: /번이 준비됐어요$/ });
-  await expect(done).toBeVisible({ timeout: 10_000 });
-  await done.getByRole("button", { name: "닫기", exact: true }).click();
-  await expect(done).toBeHidden();
+  // once the linked order is ready the guide offers the next (optional) step instead of a popup
+  await expect(page.getByTestId("guide-action").getByRole("button", { name: "다음: 먹은 메뉴 별점 남기기" })).toBeVisible({ timeout: 10_000 });
 
   await tab(/학생/);
   await expect(student.getByRole("alert").filter({ hasText: "준비 완료" })).toBeVisible();

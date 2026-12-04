@@ -202,3 +202,22 @@
     animation: none;
   }
 }
+
+/* the guided demo's one next button: a soft pulse so the eye finds it */
+@keyframes guide-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(30, 98, 230, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(30, 98, 230, 0);
+  }
+}
+.guide-pulse {
+  animation: guide-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-pulse {
+    animation: none;
+  }
+}

@@ -8,7 +8,7 @@ import { IconBowl, IconNow, IconTicket } from "../icons";
 import { useStudent } from "./StudentProvider";
 
 const TABS = [
-  { href: "/app", label: "지금", Icon: IconNow, match: (p: string) => p === "/app" },
+  { href: "/app", label: "홈", Icon: IconNow, match: (p: string) => p === "/app" },
   { href: "/app/menu", label: "메뉴", Icon: IconBowl, match: (p: string) => p.startsWith("/app/menu") },
   { href: "/app/orders", label: "내 주문", Icon: IconTicket, match: (p: string) => p.startsWith("/app/orders") || p.startsWith("/o/") || p.startsWith("/app/scan") },
 ];

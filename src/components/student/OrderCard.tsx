@@ -7,6 +7,7 @@ import { pickupShort } from "@/core/layout";
 import type { TrackResult } from "@/core/orders/service";
 import { prepText, since } from "@/lib/format";
 import { useNow } from "@/client/hooks";
+import { PickupMap } from "@/components/student/HallMap";
 
 /** One tracked order, as a pass. Status only changes on real events — never from the estimate. */
 export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onClose?: () => void; onForget?: () => void; large?: boolean }) {
@@ -27,7 +28,7 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
   return (
     <motion.article
       layout={!reduce}
-      className={`overflow-hidden rounded-[18px] ${isReady ? "bg-free text-white" : finished ? "bg-floor text-ink-3" : "bg-white text-ink ring-1 ring-line"}`}
+      className={`overflow-hidden rounded-[16px] ${isReady ? "bg-free text-white" : finished ? "bg-floor text-ink-3" : "bg-white text-ink ring-1 ring-line"}`}
       style={isReady && !reduce ? { animation: "ready-pop 520ms var(--ease-out-soft)" } : undefined}
       aria-label={`${brand?.name} ${o.displayNumber}번 주문, ${isReady ? "준비 완료" : finished ? "추적 종료" : "조리 중"}`}
       data-testid="order-card"
@@ -35,40 +36,54 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
     >
       <div className="flex items-start justify-between gap-3 px-5 pt-4">
         <div className="min-w-0">
-          <p className="t-row truncate font-semibold">{brand?.name}</p>
+          <p className="truncate text-[18px] leading-6 font-bold tracking-[-0.02em]">
+            {brand?.name}
+            {!finished && <span className={`ml-2 rounded px-1.5 py-0.5 align-[2px] text-[11px] font-bold ${isReady ? "bg-white/20 text-white" : "bg-[#eaf1ff] text-blue-ink"}`}>{isReady ? "준비 완료" : "만드는 중"}</span>}
+          </p>
           <p className={`t-sub ${isReady ? "text-white/80" : "text-ink-3"}`}>
             {isReady ? (o.readyAt ? `${since(o.readyAt, now)} 준비 완료` : "준비 완료") : finished ? (o.status === "closed" ? "받은 주문" : "추적 종료") : `${since(o.acceptedAt, now)} 주문`}
           </p>
         </div>
-        <p className={`num shrink-0 leading-none font-bold tracking-[-0.03em] ${large ? "text-[48px]" : "text-[40px]"}`}>{o.displayNumber}</p>
+        <p className={`num shrink-0 text-right leading-none font-extrabold tracking-[-0.03em] ${isReady || finished ? "" : "text-blue"} ${large ? "text-[48px]" : "text-[40px]"}`}>
+          <span className={`mb-1 block text-[11px] font-semibold tracking-normal ${isReady ? "text-white/80" : "text-ink-3"}`}>주문번호</span>
+          {o.displayNumber}
+        </p>
       </div>
 
       {!finished && (
-        <div className="px-5 pt-4 pb-4">
-          <p className={`text-[17px] leading-6 font-semibold tracking-[-0.015em]`}>
-            {isReady ? "카운터에서 받아 가세요" : o.prepEstimate ? `조리 중 · 보통 ${prepText(o.prepEstimate.p50, o.prepEstimate.p80)}` : "조리 중"}
+        <div className="px-5 pt-3 pb-4">
+          <p className="text-[17px] leading-6 font-bold tracking-[-0.015em]">
+            {isReady ? "카운터에서 받아 가세요" : o.prepEstimate ? `보통 ${prepText(o.prepEstimate.p50, o.prepEstimate.p80)} 걸려요` : "만들고 있어요"}
           </p>
-          {/* two real states only: accepted → ready */}
-          <ol className="mt-2.5 grid grid-cols-2 gap-1" aria-label="진행 상태">
-            <li className={`h-1 rounded-full ${isReady ? "bg-white" : "bg-blue"}`} aria-label="접수됨" />
-            <li className={`h-1 rounded-full ${isReady ? "bg-white" : "bg-line"}`} aria-label={isReady ? "준비 완료" : "준비 완료 전"} />
+          {/* real states only: accepted (주문 받음 → 만드는 중) → ready → received */}
+          <ol className="mt-3 grid grid-cols-4 text-center text-[12px]" aria-label="진행 상태">
+            {(["주문 받음", "만드는 중", "준비 완료", "받음"] as const).map((t, i) => {
+              const at = isReady ? 2 : 1;
+              const done = i <= at;
+              return (
+                <li key={t} className={`relative pt-4 ${i === at ? "font-bold" : ""} ${isReady ? (done ? "text-white" : "text-white/60") : done ? (i === at ? "text-blue-ink" : "text-ink-2") : "text-ink-3"}`} aria-current={i === at ? "step" : undefined}>
+                  <span className={`absolute top-[5px] right-0 left-0 h-[3px] ${i < at ? (isReady ? "bg-white" : "bg-blue") : i === at ? (isReady ? "bg-gradient-to-r from-white from-50% to-white/30 to-50%" : "bg-gradient-to-r from-blue from-50% to-line to-50%") : isReady ? "bg-white/30" : "bg-line"}`} aria-hidden />
+                  <span className={`absolute top-0 left-1/2 size-[13px] -translate-x-1/2 rounded-full ${done ? (isReady ? "bg-white" : "bg-blue") : isReady ? "bg-white/40" : "bg-line"}`} aria-hidden />
+                  {t}
+                </li>
+              );
+            })}
           </ol>
           {late && <p className="t-sub mt-2 text-ink-3">평소보다 늦어지고 있어요</p>}
-          <p className={`t-sub mt-3 flex flex-wrap gap-x-3 gap-y-1 ${isReady ? "text-white/90" : "text-ink-2"}`}>
-            <span className="flex items-center gap-1">
-              <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
-                <path d="M5 3h10v14l-2-1.3L11 17l-2-1.3L7 17l-2-1.3z" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-              </svg>
-              영수증 지참
-            </span>
-            <Link href={pickupHref} className="flex items-center gap-1 underline-offset-2 hover:underline">
+          <p className={`mt-3 rounded-[8px] px-3.5 py-2.5 text-[12.5px] leading-5 ${isReady ? "bg-white/15 text-white" : "bg-[#f5f6f8] text-ink-2"}`}>
+            호출 모니터에 <b className="num font-bold">{o.displayNumber}</b>번이 뜨면 영수증을 들고 카운터로 가요.
+          </p>
+          <div className="mt-3.5 flex items-center justify-between gap-2">
+            <span className={`text-[14px] font-bold ${isReady ? "text-white" : "text-ink"}`}>받는 곳</span>
+            <Link href={pickupHref} className={`t-sub flex min-h-11 items-center gap-1 font-medium underline-offset-2 hover:underline ${isReady ? "text-white/90" : "text-ink-2"}`}>
               <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
                 <path d="M10 17s5-4.6 5-8.5A5 5 0 0 0 5 8.5C5 12.4 10 17 10 17z" fill="none" stroke="currentColor" strokeWidth="1.5" />
                 <circle cx="10" cy="8.5" r="1.8" fill="currentColor" />
               </svg>
               {loc ? `${loc.text}${loc.sure ? "" : " (추정)"}` : "위치 미확인"}
             </Link>
-          </p>
+          </div>
+          <PickupMap brandId={o.brandId} className="mt-1" />
         </div>
       )}
       {finished && <div className="h-4" />}

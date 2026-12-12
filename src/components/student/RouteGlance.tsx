@@ -97,7 +97,6 @@ export function FastRow({ k, rank, first, on, onClick }: { k: KioskView; rank: n
           <QueueDots g={g} on={false} strong={first} />
         </span>
       </span>
-      <span className="t-micro shrink-0 text-ink-3">{spec.label}</span>
     </>
   );
   return (

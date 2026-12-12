@@ -13,11 +13,7 @@ const base = (className?: string) => ({
 
 export const IconNow = ({ className }: P) => (
   <svg {...base(className)}>
-    <rect x="4" y="5" width="4" height="3" rx="1" />
-    <rect x="4" y="10.5" width="4" height="3" rx="1" />
-    <rect x="16" y="5" width="4" height="3" rx="1" />
-    <rect x="16" y="10.5" width="4" height="3" rx="1" />
-    <path d="M3 19h6M15 19h6M10.5 19h3" />
+    <path d="M4 10.5 12 4l8 6.5V20h-5v-5H9v5H4z" />
   </svg>
 );
 export const IconBowl = ({ className }: P) => (

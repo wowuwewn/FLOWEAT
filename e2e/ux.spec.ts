@@ -13,7 +13,8 @@ test("home routes to the fastest line, lists lines fastest first, then leads to 
   await expect(rows).toHaveCount(6);
   await expect(rows.first()).toHaveAttribute("aria-pressed", "true");
   await expect(rows.first()).toHaveAccessibleName(/^1번째로 빠른 줄,/);
-  expect((await rows.first().boundingBox())!.y + (await rows.first().boundingBox())!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
+  // the decision (fastest line's wait) sits on the first screen, above the tab bar; the full list follows below
+  expect((await page.getByTestId("home-wait").boundingBox())!.y + (await page.getByTestId("home-wait").boundingBox())!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
 
   // picking another line moves the route there
   await rows.nth(3).click();

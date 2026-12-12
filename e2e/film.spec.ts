@@ -181,11 +181,13 @@ test.describe("home connections", () => {
     // per-store prep lives in the 메뉴 tab: no single time until a store is opened
     await page.getByRole("navigation", { name: "주요 화면" }).getByRole("link", { name: "메뉴" }).click();
     await expect(page.getByTestId("store-detail")).toHaveCount(0);
+    await page.getByRole("radio", { name: "매장별" }).click();
     await page.getByRole("button", { name: /^값찌개/ }).click();
     await expect(page.getByTestId("store-detail")).toContainText("주문 후 예상 준비시간");
     await page.getByRole("link", { name: "메뉴 전체 보기" }).click();
     await expect(page).toHaveURL(/\/app\/menu\/gapjjigae/);
     await page.goBack();
+    await page.getByRole("radio", { name: "매장별" }).click();
     await page.getByRole("button", { name: /^값찌개/ }).click();
     await page.getByRole("link", { name: "받는 곳 보기" }).click();
     // the home opens its map on the pickup layer with that store picked

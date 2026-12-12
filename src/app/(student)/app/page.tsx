@@ -182,11 +182,11 @@ function OrderPasses() {
                 data-testid="home-order-pass"
                 data-status={o.status}
                 aria-label={`${name} ${o.displayNumber}번, ${isReady ? "준비 완료, 영수증 들고 카운터로" : "만드는 중"}`}
-                className={`flex min-h-11 items-center gap-2.5 rounded-[12px] px-3.5 py-2 ${isReady ? "bg-free text-white" : "bg-ice text-ink"}`}
+                className={`flex min-h-11 items-center gap-2.5 rounded-[12px] px-3.5 py-2 ${isReady ? "bg-[#e7f7ee] text-[#08734a] ring-1 ring-[#3cbf83]" : "bg-ice text-ink"}`}
               >
                 <span className="num text-[20px] leading-6 font-extrabold tracking-[-0.03em]">{o.displayNumber}</span>
                 <span className="min-w-0 flex-1 truncate text-[14px]">
-                  <b className={`font-semibold ${isReady ? "text-white" : "text-blue-ink"}`}>{name}</b>{" "}
+                  <b className={`font-semibold ${isReady ? "text-[#08734a]" : "text-blue-ink"}`}>{name}</b>{" "}
                   <span className="font-medium">{isReady ? "준비 완료 · 카운터로" : o.prepEstimate ? `만드는 중 · 보통 ${prepText(o.prepEstimate.p50, o.prepEstimate.p80)}` : "만드는 중"}</span>
                 </span>
                 <Chevron />

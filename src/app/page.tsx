@@ -13,7 +13,8 @@ import { loadReplay, setVisionLinked, useVisionLinked, visionOverrides, type Rep
 import { filmTime } from "@/core/film";
 import { useFilm } from "@/client/film";
 import { Wordmark } from "@/components/brand/Logo";
-import { FastRow, fastestFirst, RouteMapView } from "@/components/student/RouteGlance";
+import { FastRow, fastestFirst } from "@/components/student/RouteGlance";
+import { HallMap } from "@/components/student/HallMap";
 import { Qr } from "@/components/Qr";
 import { homeSummary } from "@/lib/home";
 
@@ -456,7 +457,9 @@ function GlanceBody({ world, s, q }: { world: World; s: NonNullable<ReturnType<t
         <span className="t-sub ml-1.5 font-semibold text-ink-2">{s.faster?.kind === "all" ? "어느 줄이든 비슷해요" : "가장 빠른 줄 · 주문까지"}</span>
       </p>
       <div className="-mx-4 mt-3 overflow-hidden lg:-mx-5">
-        <RouteMapView kiosks={world.kiosks} zones={world.zones} targetId={best.id} interactive={false} className="h-[230px] lg:h-[250px]" />
+        <div className="h-[340px] bg-[#eef0f3]" data-testid="route-map">
+          <HallMap fit kiosks={world.kiosks} zones={world.zones} targetId={best.id} />
+        </div>
       </div>
       <ol className="mt-3 space-y-1.5" aria-label="빠른 줄 상위 3곳">
         {ordered.slice(0, 3).map((k, i) => (
@@ -464,7 +467,7 @@ function GlanceBody({ world, s, q }: { world: World; s: NonNullable<ReturnType<t
         ))}
       </ol>
       <p className="t-sub mt-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-[var(--radius-tile)] px-1">
-        <span className="font-semibold text-ink-2">빈자리 <span className="t-micro font-normal text-ink-3">추정</span></span>
+        <span className="font-semibold text-ink-2">빈자리</span>
         {s.seats ? (
           <span className="num text-ink-2">
             4인 테이블 <b className="text-[17px] text-free"><Tick value={s.seats.quad} /></b>개 · 1인석 <b className="text-[17px] text-free"><Tick value={s.seats.solo} /></b>석

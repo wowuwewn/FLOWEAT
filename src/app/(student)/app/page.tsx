@@ -18,16 +18,16 @@ import { SCENES } from "@/core/vision/scenes";
 import { HISTORY_DAYS, popularTimes, type KioskView, type ZoneView } from "@/core/world";
 import { trendWord } from "@/core/insight";
 import { CommonsMap, type MapLayer } from "@/components/map/CommonsMap";
-import { FastRow, fastestFirst, RouteMapView } from "@/components/student/RouteGlance";
+import { FastRow, fastestFirst } from "@/components/student/RouteGlance";
+import { HallMap } from "@/components/student/HallMap";
 import { VRButton } from "@/components/map/VRButton";
-import { Wordmark } from "@/components/brand/Logo";
 import { PopularLegend, PopularTimes } from "@/components/PopularTimes";
 import { Sheet } from "@/components/Sheet";
 import { ClockChip } from "@/components/student/DataNote";
 import { useStudent } from "@/components/student/StudentProvider";
 import { LIST_MAX_DOTS, lineGlyph, lineLabel } from "@/lib/crowd";
-import { QueueDots, StatusPill, UnitMark, type Cell } from "@/components/student/Glance";
-import { minuteRange, prepText, TABLE_LEVEL } from "@/lib/format";
+import { UnitMark, type Cell } from "@/components/student/Glance";
+import { minuteRange, prepText } from "@/lib/format";
 import { homeSummary, LINE_LEVEL } from "@/lib/home";
 
 const LAYERS: { id: MapLayer; label: string }[] = [
@@ -41,7 +41,7 @@ type HowTopic = "wait" | "prep" | "seats";
 export default function HomePage() {
   const { world, engine, worldError, active, layerRequest, setLayer } = useStudent();
   const [how, setHow] = useState<HowTopic | null>(null);
-  const [view, setView] = useState<"map" | "trends" | null>(null);
+  const [view, setView] = useState<"map" | "trends" | "lines" | null>(null);
   const desktop = useIsDesktop();
   const mapRef = useRef<HTMLElement>(null);
   // phones open the map as its own view; the desktop keeps the map beside the panel and the details below
@@ -63,13 +63,11 @@ export default function HomePage() {
 
   return (
     <div className="pb-6">
-      <header className="flex items-center justify-between px-5 pt-[max(env(safe-area-inset-top),12px)] short:pt-2 lg:pt-5">
-        <span className="-ml-2 flex items-center gap-0.5">
+      <header className="flex items-center justify-between gap-2 px-5 pt-[max(env(safe-area-inset-top),12px)] short:pt-2 lg:pt-5">
+        <span className="-ml-2 flex min-w-0 items-center gap-0.5">
           <BackHome iconOnly />
-          <span className="lg:hidden">
-            <Wordmark size={17} />
-          </span>
-          <span className="t-sub hidden font-medium text-ink-3 lg:inline">학생 홈</span>
+          <span className="truncate text-[17px] leading-6 font-bold tracking-[-0.02em] text-ink">1947 COMMONS</span>
+          <span className="t-sub hidden font-medium text-ink-3 lg:inline">· 학생 홈</span>
         </span>
         <ClockChip />
       </header>
@@ -82,9 +80,8 @@ export default function HomePage() {
         <Loading />
       ) : (
         <>
-          <Summary onHow={setHow} />
-          <FastHome onHow={setHow} onSeats={() => openMap("seats")} desktop={desktop} />
-          <MoreList onTrends={() => setView("trends")} onMap={() => openMap()} />
+          <FastHome onHow={setHow} onSeats={() => openMap("seats")} onRoute={() => openMap("queue")} onPickup={() => openMap("pickup")} onTrends={() => setView("trends")} onLines={() => setView("lines")} onMap={() => openMap()} desktop={desktop} />
+          {desktop && <MoreList onTrends={() => setView("trends")} onMap={() => openMap()} />}
           {desktop && <MapSection sectionRef={mapRef} />}
         </>
       )}
@@ -94,6 +91,9 @@ export default function HomePage() {
           <MapSection />
         </MapView>
       )}
+      <Sheet open={view === "lines"} onClose={() => setView(null)} title="줄 전체 · 빠른 순">
+        <LineList />
+      </Sheet>
       <Sheet open={view === "trends"} onClose={() => setView(null)} title="시간대별 혼잡">
         <Trends bare />
       </Sheet>
@@ -161,8 +161,8 @@ function OrderPasses() {
   const shown = sorted.slice(0, 3);
   const ready = active.filter((r) => r.order!.status === "ready").length;
   return (
-    <section className="px-5 pt-4" aria-label="내 주문">
-      <div className="flex items-baseline justify-between">
+    <section className="px-5 pt-2 lg:pt-4" aria-label="내 주문">
+      <div className="hidden items-baseline justify-between lg:flex">
         <h2 className="t-sub font-semibold text-ink-2">
           내 주문 <span className="num">{active.length}</span>건{ready > 0 && <span className="text-free"> · 준비 완료 {ready}건</span>}
         </h2>
@@ -181,19 +181,15 @@ function OrderPasses() {
                 href="/app/orders"
                 data-testid="home-order-pass"
                 data-status={o.status}
-                aria-label={`${name} ${o.displayNumber}번, ${isReady ? "준비 완료, 영수증 들고 카운터로" : "조리 중"}`}
-                className={`flex items-center gap-3 rounded-[var(--radius-card)] px-4 py-3 ${isReady ? "bg-free text-white" : "bg-ice text-ink"}`}
+                aria-label={`${name} ${o.displayNumber}번, ${isReady ? "준비 완료, 영수증 들고 카운터로" : "만드는 중"}`}
+                className={`flex min-h-11 items-center gap-2.5 rounded-[12px] px-3.5 py-2 ${isReady ? "bg-[#e7f7ee] text-[#08734a] ring-1 ring-[#3cbf83]" : "bg-ice text-ink"}`}
               >
-                <span className="min-w-0 flex-1">
-                  <span className={`t-sub block font-semibold ${isReady ? "text-white/90" : "text-blue-ink"}`}>{name}</span>
-                  <span className="block text-[17px] leading-6 font-bold tracking-[-0.015em]">
-                    {isReady ? "준비 완료 · 카운터로" : o.prepEstimate ? `조리 중 · 보통 ${prepText(o.prepEstimate.p50, o.prepEstimate.p80)}` : "조리 중"}
-                  </span>
+                <span className="num text-[20px] leading-6 font-extrabold tracking-[-0.03em]">{o.displayNumber}</span>
+                <span className="min-w-0 flex-1 truncate text-[14px]">
+                  <b className={`font-semibold ${isReady ? "text-[#08734a]" : "text-blue-ink"}`}>{name}</b>{" "}
+                  <span className="font-medium">{isReady ? "준비 완료 · 카운터로" : o.prepEstimate ? `만드는 중 · 보통 ${prepText(o.prepEstimate.p50, o.prepEstimate.p80)}` : "만드는 중"}</span>
                 </span>
-                <span className="text-right">
-                  <span className={`t-micro block ${isReady ? "text-white/85" : "text-ink-3"}`}>주문번호</span>
-                  <span className="num block text-[28px] leading-8 font-bold tracking-[-0.03em]">{o.displayNumber}</span>
-                </span>
+                <Chevron />
               </Link>
             </li>
           );
@@ -204,32 +200,6 @@ function OrderPasses() {
           외 {sorted.length - shown.length}건 더 보기
         </Link>
       )}
-    </section>
-  );
-}
-
-// ------------------------------------------------------------------ 1. place + state
-function Summary({ onHow }: { onHow: (t: HowTopic) => void }) {
-  const { world } = useStudent();
-  const s = homeSummary(world);
-  if (!world || !s) return null;
-  const tl = s.seats ? TABLE_LEVEL[s.seats.level] : null;
-  return (
-    <section className="px-5 pt-3 short:pt-2" aria-label="현재 상황">
-      <p className="t-sub font-medium text-ink-3 short:hidden">1947 COMMONS · 혜당관 1층</p>
-      <h1 className="t-title mt-1 short:mt-0">{s.sentence ?? "지금 상황 정보가 부족해요"}</h1>
-      <div className="mt-2 flex flex-wrap gap-1.5 short:mt-1.5">
-        {s.line ? (
-          <StatusPill dot={LINE_LEVEL[s.line.level].dot} bg={LINE_LEVEL[s.line.level].bg} text={LINE_LEVEL[s.line.level].text} label={`줄 ${LINE_LEVEL[s.line.level].label}`} sub={`${s.line.people}명 대기`} />
-        ) : (
-          <StatusPill dot="bg-unknown" bg="bg-floor" text="text-ink-3" label="줄 정보 부족" />
-        )}
-        {tl ? <StatusPill dot={tl.dot} bg={tl.bg} text={tl.text} label={`자리 ${tl.label}`} /> : <StatusPill dot="bg-unknown" bg="bg-floor" text="text-ink-3" label="자리 정보 부족" />}
-      </div>
-      <p className="t-micro mt-2 text-ink-3 short:mt-1.5">
-        {world.scenarioName} 시뮬레이션 · 실제 현장 데이터가 아니에요 · <HowLink topic="wait" onHow={onHow} label="데이터와 계산" />
-      </p>
-      <VideoNote />
     </section>
   );
 }
@@ -258,96 +228,199 @@ function VideoNote() {
 }
 
 // ------------------------------------------------------------------ 2. before you go
-/** Before you go: the route to the fastest line on the map, then every line fastest first, then seats. */
-function FastHome({ onHow, onSeats, desktop }: { onHow: (t: HowTopic) => void; onSeats: () => void; desktop: boolean }) {
-  const { world, selected, setSelected } = useStudent();
+/**
+ * Before you go: the hall map (route to the chosen line, every line's wait, empty tables per zone), then one
+ * card with the state in words, the two numbers that decide it (fastest line, empty seats), the busyness by
+ * time in small, and one action; then every line fastest first.
+ */
+function FastHome({ onHow, onSeats, onRoute, onPickup, onTrends, onLines, onMap, desktop }: { onHow: (t: HowTopic) => void; onSeats: () => void; onRoute: () => void; onPickup: () => void; onTrends: () => void; onLines: () => void; onMap: () => void; desktop: boolean }) {
+  const { world, selected, setSelected, active } = useStudent();
   const s = homeSummary(world);
   if (!world || !s) return null;
-  const ordered = fastestFirst(world.kiosks);
-  const best = ordered[0];
+  const best = fastestFirst(world.kiosks)[0];
   const target = (selected && world.kiosks.find((k) => k.id === selected)) || best;
-  const same = s.faster?.kind === "all";
+  const fab = "grid size-11 place-items-center rounded-full border border-line bg-white/95 text-ink active:bg-floor";
   return (
-    <section className="pt-3 short:pt-2" aria-labelledby="h-before">
+    <section className="pt-1" aria-labelledby="h-before">
       <h2 id="h-before" className="sr-only">
         가기 전에
       </h2>
-      {!desktop && <RouteMap target={target} />}
-      <div className="px-5 pt-3">
-        <div className="flex items-start justify-between gap-3">
-          <p className="min-w-0">
-            <span className={`num ${s.wait ? "text-[26px] leading-8 font-bold tracking-[-0.02em] text-blue-ink" : "text-[20px] font-bold text-ink-3"}`} data-testid="home-wait">
-              {s.wait ?? "정보 부족"}
-            </span>
-            <span className="t-sub ml-1.5 font-semibold text-ink-2">{same ? "어느 줄이든 비슷해요" : "가장 빠른 줄 · 주문까지"}</span>
+      {!desktop && (
+        <div className="relative bg-[#eef0f3]" data-testid="route-map">
+          <HallMap kiosks={world.kiosks} zones={world.zones} targetId={target.id} onSelect={(id) => setSelected(id)} />
+          <p className="sr-only" aria-live="polite">
+            정문 → {kioskById(target.id)?.label} 줄
           </p>
-          <HowLink topic="wait" onHow={onHow} />
+          <div className="absolute right-1.5 bottom-1 flex flex-col gap-1.5">
+            <button onClick={onMap} aria-haspopup="dialog" aria-label="지도로 보기: 줄·좌석 구역·받는 곳 크게" className={fab}>
+              <svg viewBox="0 0 24 24" className="size-5" aria-hidden>
+                <path d="M12 3l9 5-9 5-9-5z M3 13l9 5 9-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <VRButton
+              kiosks={world.kiosks}
+              zones={world.zones}
+              tSec={world.clock.tSec}
+              highlightBrands={active.map((r) => r.order!.brandId)}
+              highlightLabels={Object.fromEntries(active.map((r) => [r.order!.brandId, String(r.order!.displayNumber)]))}
+              compact
+              className={fab}
+            />
+          </div>
         </div>
-        <ol className="mt-2 space-y-1.5" aria-label="키오스크 6대, 빠른 순서">
-          {ordered.map((k, i) => (
-            <FastRow key={k.id} k={k} rank={i + 1} first={i === 0} on={target.id === k.id} onClick={() => setSelected(selected === k.id ? null : k.id)} />
-          ))}
-        </ol>
-        <SeatRow onOpen={onSeats} />
-      </div>
+      )}
+      <HomeCard target={target} onHow={onHow} onSeats={onSeats} onRoute={onRoute} onPickup={onPickup} onTrends={onTrends} onLines={desktop ? undefined : onLines} />
+      {desktop && (
+        <div className="px-5 pt-5">
+          <h3 className="text-[15px] font-bold text-ink">줄 전체 · 빠른 순</h3>
+          <LineList />
+        </div>
+      )}
     </section>
   );
 }
 
-/** Phones: the hall with a live route from the door to the chosen (by default the fastest) line. */
-function RouteMap({ target }: { target: KioskView }) {
-  const { world, setSelected, active } = useStudent();
+/** Every line fastest first; tapping one moves the route there. */
+function LineList() {
+  const { world, selected, setSelected } = useStudent();
   if (!world) return null;
+  const ordered = fastestFirst(world.kiosks);
+  const target = (selected && world.kiosks.find((k) => k.id === selected)) || ordered[0];
   return (
-    <RouteMapView
-      kiosks={world.kiosks}
-      zones={world.zones}
-      targetId={target.id}
-      onSelect={(id) => setSelected(id)}
-      highlightBrands={active.map((r) => r.order!.brandId)}
-      highlightLabels={Object.fromEntries(active.map((r) => [r.order!.brandId, String(r.order!.displayNumber)]))}
-    />
+    <>
+    <p className="t-micro mt-1 flex flex-wrap items-center gap-x-3 text-ink-2" aria-hidden>
+      <span>예상 시간이 짧은 순</span>
+      <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-full bg-ink-2" />기다리는 사람</span>
+      <span className="inline-flex items-center gap-1"><i className="inline-block size-2 rounded-full ring-[1.5px] ring-ink-2" />주문 중인 사람</span>
+    </p>
+    <ol className="mt-2 space-y-1.5" aria-label="키오스크 6대, 빠른 순서">
+      {ordered.map((k, i) => (
+        <FastRow key={k.id} k={k} rank={i + 1} first={i === 0} on={target.id === k.id} onClick={() => setSelected(selected === k.id ? null : k.id)} />
+      ))}
+    </ol>
+    </>
   );
 }
 
-function SeatRow({ onOpen }: { onOpen: () => void }) {
-  const { world } = useStudent();
-  const s = homeSummary(world)?.seats ?? null;
+/** The decision card under the map: state, fastest line, empty seats, busyness by time, one action. */
+function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines }: { target: KioskView; onHow: (t: HowTopic) => void; onSeats: () => void; onRoute: () => void; onPickup: () => void; onTrends: () => void; onLines?: () => void }) {
+  const { world, engine, active } = useStudent();
+  const s = homeSummary(world);
+  const pt = useMemo(() => (engine && world ? popularTimes(engine, world, "lines") : null), [engine, world]);
+  if (!world || !s) return null;
+  const lv = s.line ? LINE_LEVEL[s.line.level] : null;
+  const similarMore = world.kiosks.filter((k) => k.similar && k.id !== target.id).length;
+  const ordered = active.length > 0;
+  const fc = world.forecast.lines?.find((p) => p.horizonSec === 900) ?? null;
+  const nowV = pt?.slots.find((x) => x.isNow)?.today ?? null;
+  const word = fc && nowV !== null ? trendWord(nowV, fc.value, 3) : null;
+  const seats = s.seats;
+  const total = seats ? seats.quad * 4 + seats.solo : null;
+  const isBest = target.isFastest || fastestFirst(world.kiosks)[0]?.id === target.id;
+  const max = pt ? Math.max(1, ...pt.slots.map((x) => Math.max(x.usual, x.today ?? 0, x.forecast ?? 0))) : 1;
+  const pos = (i: number) => (pt ? `${(((i + 0.5) / pt.slots.length) * 100).toFixed(2)}%` : "0");
+  const hourIdx = (h: number) => (pt ? pt.slots.findIndex((x) => x.t === h * 3600) : -1);
   return (
-    <button
-      onClick={onOpen}
-      className="mt-2.5 flex w-full items-center gap-3 rounded-[var(--radius-card)] px-4 py-3 text-left ring-1 ring-line active:bg-floor short:mt-2 short:py-2"
-      aria-label={s ? `지금 빈자리 추정: 4인 테이블 ${s.quad}개, 1인석 ${s.solo}석. 구역별로 보기` : "좌석 정보 부족. 구역별로 보기"}
-      data-testid="home-seats"
-    >
-      <span className="min-w-0 shrink-0">
-        <span className="t-sub block font-semibold text-ink-2">빈자리</span>
-        <span className="t-micro block text-ink-3">추정치</span>
-      </span>
-      {s ? (
-        <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-end gap-x-4 gap-y-0.5">
-          <span className="flex items-center gap-1.5">
-            <UnitMark unit="table" state="free" small />
-            <span className="t-sub text-ink-2">4인 테이블</span>
-            <span className="num">
-              <b className={`text-[18px] font-bold ${s.quad ? "text-free" : "text-ink-3"}`}>{s.quad}</b>
-              <span className="text-[14px] font-semibold">개</span>
+    <div className="relative z-[1] -mt-2 rounded-t-[16px] bg-white px-5 pt-4 shadow-[0_-2px_12px_rgba(0,0,0,.06)] lg:mt-1 lg:shadow-none">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="flex min-w-0 items-center gap-1.5 text-[17px] leading-6 font-bold tracking-[-0.02em]">
+          <span className="truncate">{lv ? lv.sentence : "줄 정보가 부족해요"}</span>
+          {lv && <span className={`shrink-0 rounded px-1.5 py-0.5 text-[12px] leading-4 font-bold text-ink ${lv.bg}`}>{lv.label}</span>}
+          <button onClick={() => onHow("wait")} aria-haspopup="dialog" aria-label="어떻게 계산하나요?" className="-m-2.5 grid size-11 shrink-0 place-items-center text-ink-2">
+            <svg viewBox="0 0 20 20" className="size-[17px]" aria-hidden>
+              <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M10 9v5M10 6.2v.3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        </p>
+        {onLines && (
+          <button onClick={onLines} aria-haspopup="dialog" className="-my-2 flex min-h-11 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-ink-2">
+            줄 전체
+            <Chevron />
+          </button>
+        )}
+      </div>
+
+      <div className="mt-2.5 grid grid-cols-[1fr_1px_1fr] items-center">
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-ink-2">{isBest ? "가장 빠른 줄" : "고른 줄"}</p>
+          <p className={`num mt-0.5 leading-tight font-extrabold tracking-[-0.02em] ${s.wait ? "text-[30px] text-blue" : "text-[20px] text-ink-3"}`} data-testid="home-wait">
+            {isBest ? (s.wait ?? "정보 부족") : minuteRange(target.p20, target.p80)}
+          </p>
+          <p className="t-micro num mt-0.5 text-ink-2">
+            대기 {target.people}명{similarMore > 0 && similarMore <= 4 ? ` · 비슷한 줄 ${similarMore}곳 더` : ""}
+          </p>
+        </div>
+        <span className="h-14 bg-line" aria-hidden />
+        <button onClick={onSeats} className="min-w-0 pl-5 text-left" data-testid="home-seats" aria-label={seats ? `지금 빈자리 ${total}석: 4인 테이블 ${seats.quad}개, 1인석 ${seats.solo}석. 구역별로 보기` : "좌석 정보 부족. 구역별로 보기"}>
+          <span className="block text-[13px] font-medium text-ink-2">지금 빈자리</span>
+          {seats ? (
+            <>
+              <span className="num mt-0.5 block text-[30px] leading-tight font-extrabold tracking-[-0.02em] text-ink">
+                {total}
+                <span className="ml-0.5 text-[17px] font-bold">석</span>
+              </span>
+              <span className="t-micro num mt-0.5 block text-ink-2">
+                4인 테이블 {seats.quad}개 · 1인석 {seats.solo}석
+              </span>
+            </>
+          ) : (
+            <span className="mt-1 block text-[15px] text-ink-3">관측한 자리 정보가 없어요</span>
+          )}
+        </button>
+      </div>
+
+      {pt && (
+        <button onClick={onTrends} className="mt-3 block w-full text-left" aria-label="시간대별 혼잡 자세히 보기">
+          <span className="flex items-baseline justify-between gap-2 text-[12px]">
+            <span className="font-semibold text-ink-2">{word ? `15분 뒤 줄은 ${word}` : "시간대별 줄"}</span>
+            <span className="flex gap-2 text-ink-2">
+              <Legend c="#6b7280" t="오늘" />
+              <Legend c="#1e62e6" t="지금" />
+              <Legend c="#8fb0f0" t="예측" />
+              <Legend c="#c9ced6" t="평소" />
             </span>
           </span>
-          <span className="flex items-center gap-1.5">
-            <UnitMark unit="seat" state="free" small />
-            <span className="t-sub text-ink-2">1인석</span>
-            <span className="num">
-              <b className={`text-[18px] font-bold ${s.solo ? "text-free" : "text-ink-3"}`}>{s.solo}</b>
-              <span className="text-[14px] font-semibold">석</span>
-            </span>
+          <span className="mt-1.5 flex h-7 items-end gap-[3px]" aria-hidden>
+            {pt.slots.map((x) => {
+              const v = x.today ?? x.forecast ?? x.usual;
+              const c = x.isNow ? "#1e62e6" : x.today != null ? "#6b7280" : x.forecast != null ? "#8fb0f0" : "#c9ced6";
+              return <i key={x.t} className="flex-1 rounded-t-[2px]" style={{ height: `${Math.max(6, (v / max) * 100)}%`, background: c }} />;
+            })}
           </span>
-        </span>
-      ) : (
-        <span className="t-sub flex-1 text-right text-ink-3">관측한 자리 정보가 없어요</span>
+          <span className="relative mt-1 block h-3.5 text-[11px] text-ink-3" aria-hidden>
+            {[11, 12, 13].map((h) => {
+              const i = hourIdx(h);
+              return i < 0 ? null : (
+                <span key={h} className="absolute -translate-x-1/2" style={{ left: pos(i) }}>
+                  {h}시
+                </span>
+              );
+            })}
+          </span>
+        </button>
       )}
-      <Chevron />
-    </button>
+
+      {ordered ? (
+        <button onClick={onPickup} className="mt-3 mb-3 flex h-12 w-full items-center justify-center rounded-[10px] bg-blue text-[16px] font-bold text-white active:bg-blue-ink">
+          받는 곳 보기
+        </button>
+      ) : (
+        <button onClick={onRoute} className="mt-3 mb-3 flex h-12 w-full items-center justify-center rounded-[10px] bg-blue text-[16px] font-bold text-white active:bg-blue-ink">
+          {isBest ? "가장 빠른 줄로 길 안내" : "고른 줄로 길 안내"}
+        </button>
+      )}
+      <VideoNote />
+    </div>
+  );
+}
+
+function Legend({ c, t }: { c: string; t: string }) {
+  return (
+    <span className="inline-flex items-center gap-1">
+      <i className="inline-block size-2 rounded-[2px]" style={{ background: c }} />
+      {t}
+    </span>
   );
 }
 
@@ -369,7 +442,7 @@ function MoreList({ onTrends, onMap }: { onTrends: () => void; onMap: () => void
   const nowV = pt?.slots.find((x) => x.isNow)?.today ?? null;
   const word = fc && nowV !== null ? trendWord(nowV, fc.value, 3) : null;
   const vs = pt ? { busier: "평소보다 붐벼요", quieter: "평소보다 한산해요", usual: "평소와 비슷해요", unknown: null }[pt.vsUsual] : null;
-  const trendLine = [vs ?? "평소와 비교할 정보가 부족해요", word ? `15분 뒤 줄은 ${word} (예측)` : null].filter(Boolean).join(" · ");
+  const trendLine = [vs ?? "평소와 비교할 정보가 부족해요", word ? `15분 뒤 줄은 ${word}` : null].filter(Boolean).join(" · ");
   const row = "flex min-h-[60px] w-full items-center gap-3 py-2.5 text-left active:bg-floor";
   return (
     <section className="px-5 pt-6" aria-labelledby="h-more">
@@ -482,7 +555,7 @@ function Trends({ bare }: { bare?: boolean }) {
         {vs ?? "평소와 비교할 정보가 부족해요"}
         {word && (
           <>
-            {" "}· 15분 뒤 {metric === "lines" ? "대기 인원" : "좌석 사용"}은 <b className="font-semibold">{word}</b> <span className="text-ink-3">(예측)</span>
+            {" "}· 15분 뒤 {metric === "lines" ? "대기 인원" : "좌석 사용"}은 <b className="font-semibold">{word}</b>
           </>
         )}
       </p>
@@ -613,7 +686,7 @@ function SeatLayer() {
   const live = observed.some((z) => z.source !== "simulated");
   return (
     <section className="px-5 pt-4" aria-label="좌석">
-      <p className="t-sub break-keep text-ink-3">{live ? "일부 사전 분석 영상·나머지 추정치" : "추정치"} · 지도 배치는 개념도예요</p>
+      <p className="t-sub break-keep text-ink-3">{live ? "일부 사전 분석 영상 반영 · " : ""}구역별 빈 테이블</p>
       <SeatLegend />
       <ul className="mt-5 space-y-6">
         {[...quad, ...single].map((z) => (
@@ -709,7 +782,6 @@ function PickupLayer() {
                     {loc ? (
                       <>
                         {loc.text}
-                        {!loc.sure && " (추정)"}
                       </>
                     ) : (
                       "위치 미확인"

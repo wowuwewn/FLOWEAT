@@ -29,7 +29,7 @@ test("viewport is set up for notched iPhones and bars respect the safe area", as
 
 test("two-finger pinch on the map zooms it (pointer events)", async ({ page }) => {
   await page.goto("/app?t=12:20");
-  await expect(page.getByRole("button", { name: /왼쪽 정문 쪽 키오스크,/ })).toBeVisible();
+  await expect(page.locator("[data-kiosk-map]").first()).toBeAttached();
   await page.getByRole("button", { name: /^지도로 보기/ }).click();
   const svg = page.getByRole("dialog", { name: "지도로 보기" }).getByTestId("commons-map").locator("svg").first();
   await expect(svg).toBeVisible();

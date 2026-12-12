@@ -8,7 +8,7 @@ import { IconBowl, IconNow, IconTicket } from "../icons";
 import { useStudent } from "./StudentProvider";
 
 const TABS = [
-  { href: "/app", label: "지금", Icon: IconNow, match: (p: string) => p === "/app" },
+  { href: "/app", label: "홈", Icon: IconNow, match: (p: string) => p === "/app" },
   { href: "/app/menu", label: "메뉴", Icon: IconBowl, match: (p: string) => p.startsWith("/app/menu") },
   { href: "/app/orders", label: "내 주문", Icon: IconTicket, match: (p: string) => p.startsWith("/app/orders") || p.startsWith("/o/") || p.startsWith("/app/scan") },
 ];
@@ -71,16 +71,16 @@ export function OrderIsland() {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ type: "spring", damping: 24, stiffness: 300 }}
-            className="pointer-events-auto mb-2 flex items-center overflow-hidden rounded-[18px] bg-free text-white shadow-[0_8px_24px_rgba(11,132,87,.30)]"
+            className="pointer-events-auto mb-2 flex items-center overflow-hidden rounded-[18px] bg-white text-ink ring-2 ring-[#3cbf83] shadow-[0_8px_24px_rgba(16,24,40,.16)]"
           >
             <Link href="/app/orders" onClick={dismissAlert} className="min-w-0 flex-1 px-4 py-3">
-              <p className="text-[12.5px] font-medium text-white">준비 완료{alertCount > 1 ? ` · 외 ${alertCount - 1}건` : ""}</p>
+              <p className="text-[12.5px] font-bold text-[#08734a]">준비 완료{alertCount > 1 ? ` · 외 ${alertCount - 1}건` : ""}</p>
               <p className="mt-0.5 text-[18px] leading-6 font-bold tracking-[-0.015em]">
                 {alert.brandName} <span className="num">{alert.displayNumber}</span>번
               </p>
-              <p className="mt-0.5 text-[13px] text-white/90">영수증 들고 {alert.brandName} 카운터로</p>
+              <p className="mt-0.5 text-[13px] text-ink-2">영수증 들고 {alert.brandName} 카운터로</p>
             </Link>
-            <button onClick={dismissAlert} className="mr-3 shrink-0 rounded-full bg-white/20 px-3.5 py-2 text-[13.5px] font-semibold">
+            <button onClick={dismissAlert} className="mr-3 shrink-0 rounded-full bg-[#e7f7ee] px-3.5 py-2 text-[13.5px] font-bold text-[#08734a]">
               확인
             </button>
           </motion.div>
@@ -99,7 +99,7 @@ export function OrderIsland() {
             <b className="num">
               {retracted.brandName} {retracted.displayNumber}번
             </b>{" "}
-            호출이 취소됐어요. 아직 조리 중이에요.
+            호출이 취소됐어요. 아직 만드는 중이에요.
           </motion.div>
         )}
       </AnimatePresence>
@@ -114,9 +114,9 @@ export function OrderIsland() {
           >
             <Link
               href="/app/orders"
-              className={`flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 text-white shadow-[0_6px_18px_rgba(16,24,40,.22)] ${ready.length ? "bg-free" : "bg-ink"}`}
+              className={`flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 shadow-[0_6px_18px_rgba(16,24,40,.18)] ${ready.length ? "bg-[#e7f7ee] text-[#08734a] ring-1 ring-[#3cbf83]" : "bg-ink text-white"}`}
             >
-              <span className="num grid h-8 min-w-8 place-items-center rounded-full bg-white/15 px-2 text-[14px] font-bold">
+              <span className={`num grid h-8 min-w-8 place-items-center rounded-full px-2 text-[14px] font-bold ${ready.length ? "bg-white" : "bg-white/15"}`}>
                 {first.order.displayNumber}
               </span>
               <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
@@ -126,8 +126,8 @@ export function OrderIsland() {
                   {first.order.status === "ready"
                     ? "준비 완료"
                     : first.order.prepEstimate
-                      ? `조리 중 · ${prepText(first.order.prepEstimate.p50, first.order.prepEstimate.p80)}`
-                      : "조리 중"}
+                      ? `만드는 중 · ${prepText(first.order.prepEstimate.p50, first.order.prepEstimate.p80)}`
+                      : "만드는 중"}
                 </span>
               </span>
               {active.length > 1 && <span className="text-[13px] opacity-85">외 {active.length - 1}건</span>}

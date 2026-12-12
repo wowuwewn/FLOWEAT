@@ -732,7 +732,7 @@ interface Target {
 function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElement | null>>, kioskStep: string | null, toCall: StaffOrder | null, reopen: boolean): Target {
   if (step === 1) {
     const d = frameDoc(frames.student);
-    return { el: d?.querySelector('[data-testid="route-map"]') ?? null, soft: true, text: "지도의 파란 길이 지금 가장 빠른 줄이에요. 아래 목록에서 다른 줄과 빈자리도 보고, 확인했으면 오른쪽 버튼을 누르세요." };
+    return { el: d?.querySelector('[data-testid="route-map"]') ?? null, soft: true, text: "지도의 파란 길이 지금 가장 빠른 줄이고, 초록 칸이 빈 테이블이에요. 아래 카드에서 시간과 빈자리를 확인했으면 오른쪽 버튼을 누르세요." };
   }
   if (step === 2) {
     const d = frameDoc(frames.kiosk);

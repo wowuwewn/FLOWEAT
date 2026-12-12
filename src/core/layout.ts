@@ -65,7 +65,7 @@ export const ZONES: ZoneSpec[] = [
 export const LAYOUT_META = {
   version: "2026-11-25-floor-guide",
   status: "guide_based" as const,
-  note: "정문 기준 좌우 3대와 바깥쪽 대기열은 현장에서 확인한 관계예요. 매장 구역·카페·화장실 위치는 정문 옆 ‘혜당관 1F’ 안내도(2026-11-25 촬영)를 따라 그렸고, 안내도 오른쪽이 사진에서 잘려 그 부분은 ‘매장이 이어짐’으로만 표시해요. 거리·크기·좌석 배치·모니터 위치는 실측이 아니에요.",
+  note: "정문 기준 좌우 3대와 바깥쪽 대기열은 현장에서 확인한 관계예요. 매장 구역·카페·화장실·영양사 사무실 위치는 정문 옆 ‘혜당관 1F’ 안내도(2026-11-25 촬영, 2026-12-12 오른쪽까지 다시 촬영)를 따라 그렸어요. 거리·크기·좌석 배치·모니터 위치는 실측이 아니에요.",
   totalSeatsOfficial: 600,
 };
 
@@ -107,17 +107,19 @@ export interface CounterSlot {
 }
 
 export const FLOOR_GUIDE = {
-  source: "혜당관 1F 안내도 사진(2026-11-25, 비공개 보관) + 카운터 사진 2장",
+  source: "혜당관 1F 안내도 사진(2026-11-25 왼쪽·가운데, 2026-12-12 전체, 비공개 보관) + 카운터 사진 2장 + 호출 모니터 열 순서",
   scaleNote: "안내도 픽셀 × 0.05. 실측 축척이 아니에요.",
-  hall: { x0: -47.5, x1: 22.5, y1Left: 40.25, stepX: 8, y1Right: 33.25 },
+  hall: { x0: -47.5, x1: 37, y1Left: 40.25, stepX: 8, y1Right: 33.25 },
   /** area hidden in the guide photo (privacy patch / glare) */
   hidden: [{ x0: -36, x1: -20.5, y0: 0, y1: 15.75, label: "안내도 사진에서 가려진 부분" }],
   bands: {
     yellow: { x0: -31, x1: 7.25, y0: 24.75, y1: 40 },
-    blue: { x0: 6.75, x1: 34, y0: 17.75, y1: 32.5, cutAt: 22.5 },
+    blue: { x0: 6.75, x1: 31.5, y0: 17.75, y1: 32.5 },
   },
   cafe: { x0: -46.5, x1: -38.25, y0: 16, y1: 29.75, name: "카페1847", note: "안내도에 별도 키오스크 표기. 식사 키오스크 6대와 별개이고 같은 주문 시스템인지 몰라요." },
   restroom: { x0: -47, x1: -35.75, y0: 33.75, y1: 39 },
+  /** right of the blue band on the 2026-12-12 photo; not a place students go */
+  office: { x0: 32, x1: 36.5, y0: 21, y1: 32.5, name: "영양사 사무실" },
   stairs: { x0: -35.5, x1: -32, y0: 33.5, y1: 39 },
   /** green shape in the middle of the guide — its use is not labelled */
   unlabelled: [[-13, 19.5], [5, 19.5], [5, 10.75], [-4, 10.75]] as [number, number][],
@@ -128,9 +130,10 @@ export const FLOOR_GUIDE = {
     { id: "Y4", band: "yellow", x: -9.25, half: 2.9, brandId: "pokpung", guideLabel: "폭풍분식", status: "guide_photo", note: "안내도 표기 + 현장 사진(가오슝과 이웃)" },
     { id: "Y5", band: "yellow", x: -3.25, half: 2.9, brandId: "gapjjigae", guideLabel: "값찌개", status: "guide_photo", note: "안내도 표기 + 현장 사진(경성카츠와 이웃)" },
     { id: "Y6", band: "yellow", x: 2.75, half: 2.9, brandId: "gyeongseong", guideLabel: "경성카츠", status: "guide_photo", note: "안내도 표기 + 현장 사진(값찌개와 이웃)" },
-    { id: "B1", band: "blue", x: 11, half: 2.9, brandId: null, candidates: ["bibigogo", "tokyoya", "gwangttuk"], guideLabel: "뽀까뽀까", status: "outdated", note: "안내도에는 ‘뽀까뽀까’. 지금 키오스크·모니터에 없는 매장이라 현재 어느 매장인지 몰라요." },
+    { id: "B1", band: "blue", x: 11, half: 2.9, brandId: "tokyoya", guideLabel: "뽀까뽀까", status: "inferred", note: "안내도에는 지금 없는 ‘뽀까뽀까’. 호출 모니터가 경성카츠·도쿄야·51장국밥·광뚝·비비고고 순으로 열을 보여 주고, 안내도의 나머지 칸이 모두 현재 매장이라 도쿄야 자리로 추정해요." },
     { id: "B2", band: "blue", x: 17, half: 2.9, brandId: "jang51", guideLabel: "51장국밥", status: "guide_current", note: "안내도 표기" },
-    { id: "B3", band: "blue", x: 27.5, half: 6.2, brandId: null, candidates: ["bibigogo", "tokyoya", "gwangttuk"], guideLabel: null, status: "continues", note: "안내도 사진이 여기서 잘렸어요. 나머지 매장(비비고고·도쿄야·광뚝)이 이어진다고 현장에서 확인했지만 순서는 몰라요." },
+    { id: "B3", band: "blue", x: 23, half: 2.9, brandId: "gwangttuk", guideLabel: "광뚝", status: "guide_current", note: "안내도 표기(2026-12-12 사진)" },
+    { id: "B4", band: "blue", x: 29, half: 2.9, brandId: "bibigogo", guideLabel: "비비고고", status: "guide_current", note: "안내도 표기(2026-12-12 사진)" },
   ] as CounterSlot[],
 };
 
@@ -165,7 +168,7 @@ export function pickupHint(brandId: string): { where: string; sure: boolean; sta
   const nb = [row[i - 1], row[i + 1]].filter((x) => x && x.brandId).map((x) => name(x!.brandId));
   const band = c.band === "yellow" ? "안쪽 노란 매장 구역" : "오른쪽 파란 매장 구역";
   const between = nb.length === 2 ? `${nb[0]}${andParticle(nb[0])} ${nb[1]} 사이` : nb.length === 1 ? `${nb[0]} 옆` : "";
-  return { where: `${band}${between ? `, ${between}` : ""}${status === "inferred" ? " (추정)" : ""}`, sure: status !== "inferred", status };
+  return { where: `${band}${between ? `, ${between}` : ""}`, sure: status !== "inferred", status };
 }
 const BRAND_NAMES: Record<string, string> = {
   babi: "바비든든", bibigogo: "비비고고", popo420: "포포420", kaohsiung: "가오슝", pokpung: "폭풍분식",

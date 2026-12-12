@@ -328,7 +328,7 @@ function MenuList() {
             <li key={m.id} className="border-t border-line">
               <Link href={`/app/menu/${m.brandId}#${m.id}`} className="flex gap-3.5 px-5 py-3.5 active:bg-floor">
                 <span className="relative shrink-0">
-                  <StoreTile name={b.name} cat={CAT_LABEL[CAT_OF[m.cookType]]} />
+                  <DishThumb type={m.cookType} />
                   {sort === "popular" && (
                     <span className="num absolute top-0 left-0 grid size-6 place-items-center rounded-tl-[8px] rounded-br-[8px] bg-ink text-[12px] font-bold text-white">{i + 1}</span>
                   )}
@@ -355,13 +355,67 @@ function MenuList() {
   );
 }
 
-/** No food photos yet: a plain tile with the store name (what you look for on the counter signs). */
-function StoreTile({ name, cat }: { name: string; cat: string }) {
+/** A small drawn plate per kind of dish (no stock photos): colour and shape tell 면/찌개/밥/튀김 apart. */
+function DishThumb({ type }: { type: CookType }) {
+  const k = CAT_OF[type];
+  const bg = { noodle: "#f6ead8", stew: "#f6e0d6", rice: "#e3f0e3", wok: "#f3e3e3", snack: "#f8e1d3", fried: "#efe6d4" }[k];
+  const food = {
+    noodle: (
+      <>
+        <circle cx="40" cy="42" r="22" fill="#f2d79b" />
+        {[0, 1, 2, 3].map((i) => (
+          <path key={i} d={`M24 ${34 + i * 5} q8 -5 16 0 t16 0`} fill="none" stroke="#fff6dc" strokeWidth="2.4" strokeLinecap="round" />
+        ))}
+      </>
+    ),
+    stew: (
+      <>
+        <circle cx="40" cy="42" r="22" fill="#d6452f" />
+        <circle cx="35" cy="38" r="7" fill="#fff3d6" />
+        <circle cx="47" cy="47" r="5" fill="#fff3d6" />
+      </>
+    ),
+    rice: (
+      <>
+        <circle cx="40" cy="42" r="22" fill="#fffdf6" />
+        {["#f08c2b", "#3fae5a", "#f5c33b", "#d9472f", "#8b5cf6"].map((c, i) => (
+          <circle key={c} cx={40 + Math.cos((i / 5) * 6.283) * 11} cy={42 + Math.sin((i / 5) * 6.283) * 11} r="6.5" fill={c} />
+        ))}
+      </>
+    ),
+    wok: (
+      <>
+        <circle cx="40" cy="42" r="22" fill="#9b3d22" />
+        <rect x="29" y="35" width="9" height="6" rx="2" fill="#f2b05e" />
+        <rect x="42" y="43" width="10" height="6" rx="2" fill="#7cc36a" />
+      </>
+    ),
+    snack: (
+      <>
+        <circle cx="40" cy="42" r="22" fill="#eb8a4e" />
+        {[
+          [33, 38],
+          [46, 36],
+          [39, 49],
+        ].map(([x, y], i) => (
+          <rect key={i} x={x - 6} y={y - 2.5} width="12" height="5" rx="2.5" fill="#fff3e8" transform={`rotate(${i * 40} ${x} ${y})`} />
+        ))}
+      </>
+    ),
+    fried: (
+      <>
+        {[0, 1, 2, 3].map((i) => (
+          <rect key={i} x={23 + i * 9} y="30" width="8" height="24" rx="2" fill="#c47a2c" />
+        ))}
+      </>
+    ),
+  }[k];
   return (
-    <span className="grid size-20 place-content-center rounded-[8px] bg-[#f2f4f6] text-center" aria-hidden>
-      <span className="block text-[13px] leading-4 font-bold text-[#4e5968]">{name}</span>
-      <span className="mt-1 block text-[11px] leading-3 text-[#4e5968]">{cat}</span>
-    </span>
+    <svg width="80" height="80" viewBox="0 0 80 80" className="rounded-[8px]" aria-hidden>
+      <rect width="80" height="80" fill={bg} />
+      <circle cx="40" cy="42" r="28" fill="#fff" />
+      {food}
+    </svg>
   );
 }
 

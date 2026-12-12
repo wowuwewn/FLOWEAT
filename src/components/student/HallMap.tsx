@@ -233,8 +233,9 @@ export function PickupMap({ brandId, className = "" }: { brandId: string; classN
     : [...BLUE.map((c, i) => ({ name: c.brandId ? (getBrand(c.brandId)?.name ?? "") : "미확인", on: i === bi, tone: "b" as const })), { name: "영양사실", on: false, tone: "o" as const }];
   const gap = 5;
   const w = (342 - gap * (row.length - 1)) / row.length;
-  const fill = { y: "#f2f4f6", b: "#f2f4f6", o: "#f2f4f6" };
-  const ink = { y: "#4e5968", b: "#4e5968", o: "#6b7684" };
+  // same tints as the hall map above, so the enlarged row reads as that coloured zone
+  const fill = { y: "#f8edc9", b: "#dcebf8", o: "#e9ebee" };
+  const ink = { y: "#6b5a1f", b: "#2f5687", o: "#555" };
   return (
     <svg viewBox="0 0 354 222" className={`block h-auto w-full rounded-[8px] bg-[#f2f3f5] ${className}`} aria-hidden data-testid="pickup-map">
       <path d="M8 10 H214 V30 H346 V142 H8 Z" fill="#fff" stroke="#d5d9df" strokeWidth={1.2} />
@@ -266,7 +267,7 @@ export function PickupMap({ brandId, className = "" }: { brandId: string; classN
       {/* the counter row, enlarged */}
       <rect x={band.x0 - 3} y={band.y0 - 3} width={band.x1 - band.x0 + 6} height={band.y1 - band.y0 + 6} rx={4} fill="none" stroke={ACC} strokeWidth={1.2} strokeDasharray="3 2" />
       <text x={6} y={159} fontSize={10} fontWeight={700} fill={ACC}>
-        점선 부분 크게 보기 · 간판 순서
+        {yellow ? "노란" : "파란"} 구역(점선) 크게 보기
       </text>
       {row.map((r, i) => {
         const x = 6 + i * (w + gap);

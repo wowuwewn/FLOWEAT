@@ -3,7 +3,7 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { getBrand } from "@/core/catalog";
-import { counterFor, pickupShort } from "@/core/layout";
+import { pickupShort } from "@/core/layout";
 import type { TrackResult } from "@/core/orders/service";
 import { prepText, since } from "@/lib/format";
 import { useNow } from "@/client/hooks";
@@ -30,7 +30,7 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
       layout={!reduce}
       className={`overflow-hidden rounded-[16px] ${isReady ? "bg-free text-white" : finished ? "bg-floor text-ink-3" : "bg-white text-ink ring-1 ring-line"}`}
       style={isReady && !reduce ? { animation: "ready-pop 520ms var(--ease-out-soft)" } : undefined}
-      aria-label={`${brand?.name} ${o.displayNumber}번 주문, ${isReady ? "준비 완료" : finished ? "추적 종료" : "조리 중"}`}
+      aria-label={`${brand?.name} ${o.displayNumber}번 주문, ${isReady ? "준비 완료" : finished ? "추적 종료" : "만드는 중"}`}
       data-testid="order-card"
       data-status={o.status}
     >
@@ -80,7 +80,7 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
                 <path d="M10 17s5-4.6 5-8.5A5 5 0 0 0 5 8.5C5 12.4 10 17 10 17z" fill="none" stroke="currentColor" strokeWidth="1.5" />
                 <circle cx="10" cy="8.5" r="1.8" fill="currentColor" />
               </svg>
-              {loc ? `${bandName(o.brandId)}${loc.text}${loc.sure ? "" : " (추정)"}` : "위치 미확인"}
+              {loc ? `${brand?.name ?? ""} 카운터 · ${loc.text}${loc.sure ? "" : " (추정)"}` : "위치 미확인"}
             </Link>
           </div>
           <PickupMap brandId={o.brandId} className="mt-1" />
@@ -145,10 +145,4 @@ function useRateHref(brandId: string, menuId: string | null): string {
     setHref(`/app/menu/${encodeURIComponent(brandId)}?${q.toString()}`);
   }, [brandId, menuId]);
   return href;
-}
-
-/** "파란 구역 · " / "노란 구역 · " — the counter row's colour on the guide and on the map above. */
-function bandName(brandId: string): string {
-  const band = counterFor(brandId).slots[0]?.band;
-  return band === "blue" ? "파란 구역 · " : band === "yellow" ? "노란 구역 · " : "";
 }

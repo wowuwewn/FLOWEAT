@@ -99,7 +99,7 @@ export function OrderIsland() {
             <b className="num">
               {retracted.brandName} {retracted.displayNumber}번
             </b>{" "}
-            호출이 취소됐어요. 아직 조리 중이에요.
+            호출이 취소됐어요. 아직 만드는 중이에요.
           </motion.div>
         )}
       </AnimatePresence>
@@ -126,8 +126,8 @@ export function OrderIsland() {
                   {first.order.status === "ready"
                     ? "준비 완료"
                     : first.order.prepEstimate
-                      ? `조리 중 · ${prepText(first.order.prepEstimate.p50, first.order.prepEstimate.p80)}`
-                      : "조리 중"}
+                      ? `만드는 중 · ${prepText(first.order.prepEstimate.p50, first.order.prepEstimate.p80)}`
+                      : "만드는 중"}
                 </span>
               </span>
               {active.length > 1 && <span className="text-[13px] opacity-85">외 {active.length - 1}건</span>}

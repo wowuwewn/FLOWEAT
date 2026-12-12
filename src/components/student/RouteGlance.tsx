@@ -86,10 +86,12 @@ export function FastRow({ k, rank, first, on, onClick }: { k: KioskView; rank: n
   const cls = `flex min-h-[52px] w-full items-center gap-3 rounded-[var(--radius-tile)] px-3 py-1.5 text-left transition-colors short:min-h-[44px] ${on ? "bg-ice ring-2 ring-blue" : "bg-floor"}`;
   const body = (
     <>
-      <span className={`num grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold ${first ? "bg-blue text-white" : "bg-white text-ink-3"}`}>{rank}</span>
       <SpotGlyph id={k.id} on={on} />
       <span className="min-w-0 flex-1">
-        <span className={`num block text-[17px] leading-6 font-bold tracking-[-0.02em] ${first ? "text-blue-ink" : "text-ink"}`}>{text}</span>
+        <span className={`num block text-[17px] leading-6 font-bold tracking-[-0.02em] ${first ? "text-blue-ink" : "text-ink"}`}>
+          {text}
+          {first && <span className="ml-1.5 rounded bg-[#eaf1ff] px-1.5 py-0.5 align-[2px] text-[11px] font-bold text-blue-ink">가장 빠름</span>}
+        </span>
         <span className="flex items-center gap-2">
           <span className="t-micro num text-ink-2" data-testid="kiosk-count">
             대기 {g.waiting}명

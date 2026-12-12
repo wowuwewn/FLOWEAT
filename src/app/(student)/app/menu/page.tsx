@@ -7,7 +7,7 @@ import { RatingInline } from "@/components/student/Rating";
 import { useStudent } from "@/components/student/StudentProvider";
 import { catalog, getBrand, menusOf, searchMenus, type CookType, type Menu } from "@/core/catalog";
 import { KITCHENS } from "@/core/sim/simulator";
-import { sortByRating } from "@/core/ratings";
+import { avgText, sortByRating, summarize } from "@/core/ratings";
 import { useRatings } from "@/client/ratings";
 import { prepForMenu } from "@/core/world";
 import { pickupShort } from "@/core/layout";
@@ -186,7 +186,7 @@ export default function MenuPage() {
         </>
       )}
       <p className="t-micro mx-5 mt-5 text-ink-3">
-        {view === "menus" && !q ? "인기순은 시뮬레이션의 매장별 주문 비율 기준 · 평점은 이 기기에 남긴 별점 · " : "시간은 주문 후 조리 예상(시뮬레이션) · "}가격은 11월 현장 키오스크 기준
+        {view === "menus" && !q ? "인기순은 시뮬레이션의 매장별 주문 비율 기준 · 평점순은 이 기기에 별점을 남기면 생겨요 · " : "시간은 주문 후 조리 예상(시뮬레이션) · "}가격은 11월 현장 키오스크 기준
       </p>
     </div>
   );
@@ -268,7 +268,10 @@ function MenuList() {
   const { world, engine } = useStudent();
   const ratings = useRatings();
   const [cat, setCat] = useState<Cat>("all");
-  const [sort, setSort] = useState<MenuSort>("popular");
+  const [sortPick, setSort] = useState<MenuSort>("popular");
+  // 평점순 only once someone has rated something on this device; until then it would sort nothing
+  const anyRated = ratings.length > 0;
+  const sort: MenuSort = sortPick === "rating" && !anyRated ? "popular" : sortPick;
   const mains = useMemo(() => catalog.menus.filter((m) => !m.isSide), []);
   const prep = useMemo(() => {
     const out = new Map<string, number>();
@@ -300,7 +303,7 @@ function MenuList() {
             role="radio"
             aria-checked={cat === id}
             onClick={() => setCat(id)}
-            className={`h-8 shrink-0 rounded-full border px-3 text-[13px] font-medium ${cat === id ? "border-ink bg-ink text-white" : "border-line-2 bg-white text-ink-2"}`}
+            className={`h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium ${cat === id ? "border-ink bg-ink text-white" : "border-line-2 bg-white text-ink-2"}`}
           >
             {label}
           </button>
@@ -311,7 +314,7 @@ function MenuList() {
           총 <b className="num font-semibold text-ink">{rows.length}</b>개
         </span>
         <div className="flex gap-3" role="radiogroup" aria-label="정렬">
-          {SORTS.map(([id, label]) => (
+          {SORTS.filter(([id]) => id !== "rating" || anyRated).map(([id, label]) => (
             <button key={id} role="radio" aria-checked={sort === id} onClick={() => setSort(id)} className={`-my-2 min-h-11 text-[13px] ${sort === id ? "font-bold text-ink" : "font-medium text-ink-3"}`}>
               {label}
             </button>
@@ -325,7 +328,7 @@ function MenuList() {
             <li key={m.id} className="border-t border-line">
               <Link href={`/app/menu/${m.brandId}#${m.id}`} className="flex gap-3.5 px-5 py-3.5 active:bg-floor">
                 <span className="relative shrink-0">
-                  <DishThumb type={m.cookType} />
+                  <StoreTile name={b.name} cat={CAT_LABEL[CAT_OF[m.cookType]]} />
                   {sort === "popular" && (
                     <span className="num absolute top-0 left-0 grid size-6 place-items-center rounded-tl-[8px] rounded-br-[8px] bg-ink text-[12px] font-bold text-white">{i + 1}</span>
                   )}
@@ -333,9 +336,9 @@ function MenuList() {
                 <span className="min-w-0 flex-1 pt-0.5">
                   <span className="block truncate text-[16px] leading-6 font-bold">{m.name}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5">
-                    <RatingInline menuId={m.id} />
-                    <span className="t-micro text-ink-3">
-                      · {b.name} · {CAT_LABEL[CAT_OF[m.cookType]]}
+                    <Stars menuId={m.id} list={ratings} />
+                    <span className="t-micro text-ink-2">
+                      {b.name} · {CAT_LABEL[CAT_OF[m.cookType]]}
                     </span>
                   </span>
                   <span className="mt-1.5 flex items-center gap-1.5">
@@ -352,66 +355,27 @@ function MenuList() {
   );
 }
 
-/** A small drawn plate per kind of dish (no stock photos): colour and shape tell 면/찌개/밥/튀김 apart. */
-function DishThumb({ type }: { type: CookType }) {
-  const k = CAT_OF[type];
-  const bg = { noodle: "#f6ead8", stew: "#f6e0d6", rice: "#e3f0e3", wok: "#f3e3e3", snack: "#f8e1d3", fried: "#efe6d4" }[k];
-  const food = {
-    noodle: (
-      <>
-        <circle cx="40" cy="42" r="22" fill="#f2d79b" />
-        {[0, 1, 2, 3].map((i) => (
-          <path key={i} d={`M24 ${34 + i * 5} q8 -5 16 0 t16 0`} fill="none" stroke="#fff6dc" strokeWidth="2.4" strokeLinecap="round" />
-        ))}
-      </>
-    ),
-    stew: (
-      <>
-        <circle cx="40" cy="42" r="22" fill="#d6452f" />
-        <circle cx="35" cy="38" r="7" fill="#fff3d6" />
-        <circle cx="47" cy="47" r="5" fill="#fff3d6" />
-      </>
-    ),
-    rice: (
-      <>
-        <circle cx="40" cy="42" r="22" fill="#fffdf6" />
-        {["#f08c2b", "#3fae5a", "#f5c33b", "#d9472f", "#8b5cf6"].map((c, i) => (
-          <circle key={c} cx={40 + Math.cos((i / 5) * 6.283) * 11} cy={42 + Math.sin((i / 5) * 6.283) * 11} r="6.5" fill={c} />
-        ))}
-      </>
-    ),
-    wok: (
-      <>
-        <circle cx="40" cy="42" r="22" fill="#9b3d22" />
-        <rect x="29" y="35" width="9" height="6" rx="2" fill="#f2b05e" />
-        <rect x="42" y="43" width="10" height="6" rx="2" fill="#7cc36a" />
-      </>
-    ),
-    snack: (
-      <>
-        <circle cx="40" cy="42" r="22" fill="#eb8a4e" />
-        {[
-          [33, 38],
-          [46, 36],
-          [39, 49],
-        ].map(([x, y], i) => (
-          <rect key={i} x={x - 6} y={y - 2.5} width="12" height="5" rx="2.5" fill="#fff3e8" transform={`rotate(${i * 40} ${x} ${y})`} />
-        ))}
-      </>
-    ),
-    fried: (
-      <>
-        {[0, 1, 2, 3].map((i) => (
-          <rect key={i} x={23 + i * 9} y="30" width="8" height="24" rx="2" fill="#c47a2c" />
-        ))}
-      </>
-    ),
-  }[k];
+/** No food photos yet: a plain tile with the store name (what you look for on the counter signs). */
+function StoreTile({ name, cat }: { name: string; cat: string }) {
   return (
-    <svg width="80" height="80" viewBox="0 0 80 80" className="rounded-[8px]" aria-hidden>
-      <rect width="80" height="80" fill={bg} />
-      <circle cx="40" cy="42" r="28" fill="#fff" />
-      {food}
-    </svg>
+    <span className="grid size-20 place-content-center rounded-[8px] bg-[#f2f4f6] text-center" aria-hidden>
+      <span className="block text-[13px] leading-4 font-bold text-[#4e5968]">{name}</span>
+      <span className="mt-1 block text-[11px] leading-3 text-[#4e5968]">{cat}</span>
+    </span>
+  );
+}
+
+/** "★ 4.5 (3) ·" only when this menu has ratings on this device; nothing otherwise. */
+function Stars({ menuId, list }: { menuId: string; list: ReturnType<typeof useRatings> }) {
+  const r = summarize(list, menuId);
+  if (r.avg == null) return null;
+  return (
+    <span className="t-micro num inline-flex items-center gap-0.5 font-semibold text-ink" aria-label={`평점 ${avgText(r.avg)}점, 평가 ${r.count}개`}>
+      <span className="text-[#f5a524]" aria-hidden>
+        ★
+      </span>
+      {avgText(r.avg)}
+      <span className="font-normal text-ink-3">({r.count}) ·</span>
+    </span>
   );
 }

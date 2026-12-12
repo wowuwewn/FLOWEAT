@@ -171,7 +171,7 @@ export function CommonsVR({
 
     // floor
     const shape = new THREE.Shape();
-    const hall: [number, number][] = [[H_.x0, 0], [H_.x1 + 12, 0], [H_.x1 + 12, H_.y1Right], [H_.stepX, H_.y1Right], [H_.stepX, H_.y1Left], [H_.x0, H_.y1Left]];
+    const hall: [number, number][] = [[H_.x0, 0], [H_.x1, 0], [H_.x1, H_.y1Right], [H_.stepX, H_.y1Right], [H_.stepX, H_.y1Left], [H_.x0, H_.y1Left]];
     hall.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
     const floor = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshLambertMaterial({ color: 0xf7f6f3 }));
     floor.rotation.x = -Math.PI / 2;
@@ -186,10 +186,10 @@ export function CommonsVR({
     block(H_.x0 - 0.3, H_.x0, 0, H_.y1Left, 0, 3.2, WALL);
     block(H_.x0, H_.stepX, H_.y1Left, H_.y1Left + 0.3, 0, 3.2, WALL);
     block(H_.stepX, H_.stepX + 0.3, H_.y1Right, H_.y1Left, 0, 3.2, WALL);
-    block(H_.stepX, H_.x1 + 12, H_.y1Right, H_.y1Right + 0.3, 0, 3.2, WALL);
+    block(H_.stepX, H_.x1, H_.y1Right, H_.y1Right + 0.3, 0, 3.2, WALL);
     block(H_.x0, -WORLD.door, -0.15, 0, 0, 3.2, 0xbfd6f0, 0.28);
-    block(WORLD.door, H_.x1 + 12, -0.15, 0, 0, 3.2, 0xbfd6f0, 0.28);
-    block(H_.x0, H_.x1 + 12, -0.15, 0, 0, 0.12, 0xb9c0ca);
+    block(WORLD.door, H_.x1, -0.15, 0, 0, 3.2, 0xbfd6f0, 0.28);
+    block(H_.x0, H_.x1, -0.15, 0, 0, 0.12, 0xb9c0ca);
 
     // counters: kitchen floor, counter, back wall, brand sign
     const yb = G.bands.yellow;
@@ -210,6 +210,7 @@ export function CommonsVR({
     // rooms
     block(G.cafe.x0, G.cafe.x1, G.cafe.y0, G.cafe.y1, 0, 3, 0xf1e4da);
     sign("카페1847", (G.cafe.x0 + G.cafe.x1) / 2 + 2, G.cafe.y0 - 0.05, 2.4, 3.6, "#8a6a58", "#ffffff");
+    block(G.office.x0, G.office.x1, G.office.y0, G.office.y1, 0, 3, 0xe6e9ee);
     block(G.restroom.x0, G.restroom.x1, G.restroom.y0, G.restroom.y1, 0, 3, 0xe6e9ee);
     sign("화장실", (G.restroom.x0 + G.restroom.x1) / 2, G.restroom.y0 - 0.05, 2.4, 3, "#5f6772", "#ffffff");
 

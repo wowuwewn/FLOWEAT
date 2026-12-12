@@ -169,7 +169,7 @@ export function CommonsMap({
       return { x: cx, y: 25 + (padBottom - noticeTop) / 2 / (k * S), k };
     }
     if (layer === "seats" && narrow) return frame(-32, 12, -2, 24, W, H, noticeTop, padBottom);
-    return frame(H_.x0 - 0.5, narrow ? 28 : 34, -2, H_.y1Left + 0.8, W, H, noticeTop, padBottom);
+    return frame(H_.x0 - 0.5, narrow ? 30 : H_.x1 + 0.5, -2, H_.y1Left + 0.8, W, H, noticeTop, padBottom);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [layer, W, H, fitHalf, padBottom, noticeTop, narrow, mine, Math.max(0, ...kiosks.map(lineSlots))]);
 
@@ -189,9 +189,9 @@ export function CommonsMap({
   const svgRef = useRef<SVGSVGElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const g = useRef<{ moved: number; dist?: number; k0?: number }>({ moved: 0 });
-  const kMin = Math.min(target.k, frame(H_.x0, 34, -2, H_.y1Left, W, H, 0, 0).k) * 0.9;
+  const kMin = Math.min(target.k, frame(H_.x0, H_.x1, -2, H_.y1Left, W, H, 0, 0).k) * 0.9;
   const kMax = 42;
-  const clampCam = (c: Cam): Cam => ({ k: Math.max(kMin, Math.min(kMax, c.k)), x: Math.max(H_.x0, Math.min(34, c.x)), y: Math.max(-2, Math.min(H_.y1Left, c.y)) });
+  const clampCam = (c: Cam): Cam => ({ k: Math.max(kMin, Math.min(kMax, c.k)), x: Math.max(H_.x0, Math.min(H_.x1, c.x)), y: Math.max(-2, Math.min(H_.y1Left, c.y)) });
   const zoomAt = (sx: number, sy: number, f: number) =>
     setCam((c) => {
       const k = Math.max(kMin, Math.min(kMax, c.k * f));
@@ -280,14 +280,12 @@ export function CommonsMap({
   };
 
   // ------------------------------------------------------------ scene
-  const hall: [number, number][] = [[H_.x0, 0], [H_.x1 + 12, 0], [H_.x1 + 12, H_.y1Right], [H_.stepX, H_.y1Right], [H_.stepX, H_.y1Left], [H_.x0, H_.y1Left]];
+  const hall: [number, number][] = [[H_.x0, 0], [H_.x1, 0], [H_.x1, H_.y1Right], [H_.stepX, H_.y1Right], [H_.stepX, H_.y1Left], [H_.x0, H_.y1Left]];
   const yb = G.bands.yellow;
   const bb = G.bands.blue;
   const showPlaces = (layer !== "queue" || !narrow) && !hideLabels;
   const fs = Math.max(10.5, Math.min(13, cam.k * 1.1));
   const door = P([0, 0]);
-  const fadeA = P([H_.x1 - 6, 0]).x;
-  const fadeB = P([H_.x1 + 8, 0]).x;
   const statesByZone = useMemo(() => {
     const m = new Map<string, CellState[]>();
     for (const z of zones) {
@@ -325,16 +323,12 @@ export function CommonsMap({
         aria-label={
           layer === "queue"
             ? "1947 COMMONS 정문 주변 지도. 정문 양옆에 키오스크가 3대씩 있고, 줄은 주문하는 사람 뒤 바깥쪽으로 서요."
-            : "1947 COMMONS 평면도. 안쪽 벽을 따라 매장 카운터가 있고, 오른쪽에 매장이 더 이어져요. 왼쪽에 카페1847과 화장실이 있어요. 거리는 실제와 달라요."
+            : "1947 COMMONS 평면도. 안쪽 벽을 따라 노란 구역 매장 6곳, 오른쪽 파란 구역 매장 4곳이 있어요. 왼쪽에 카페1847과 화장실이 있어요. 거리는 실제와 달라요."
         }
         onClick={() => tap(null)}
         {...handlers}
       >
         <defs>
-          <linearGradient id="cutFade" gradientUnits="userSpaceOnUse" x1={fadeA} x2={fadeB} y1="0" y2="0">
-            <stop offset="0" stopColor="#eceef1" stopOpacity="0" />
-            <stop offset="1" stopColor="#eceef1" stopOpacity="1" />
-          </linearGradient>
           <filter id="chip" x="-20%" y="-30%" width="140%" height="170%">
             <feDropShadow dx="0" dy="1" stdDeviation="1.4" floodColor="#101828" floodOpacity="0.14" />
           </filter>
@@ -355,7 +349,7 @@ export function CommonsMap({
           const front = "#dfe3e8";
           return (
             <g pointerEvents="none">
-              {box(H_.stepX, H_.x1 + 12, H_.y1Right, H_.y1Right + t, wh, top, front)}
+              {box(H_.stepX, H_.x1, H_.y1Right, H_.y1Right + t, wh, top, front)}
               {box(H_.x0 - t, H_.stepX + t, H_.y1Left, H_.y1Left + t, wh, top, front)}
               {box(H_.stepX, H_.stepX + t, H_.y1Right, H_.y1Left, wh, top, front)}
               {box(H_.x0 - t, H_.x0, 0, H_.y1Left, wh, top, front)}
@@ -370,6 +364,7 @@ export function CommonsMap({
           {box(G.cafe.x0, G.cafe.x1, G.cafe.y0, G.cafe.y1, 1.4, "#f6ebe4", "#e6d2c4")}
           {box(G.restroom.x0, G.restroom.x1, G.restroom.y0, G.restroom.y1, 1.4, "#eef0f3", "#dde1e7")}
           {box(G.stairs.x0, G.stairs.x1, G.stairs.y0, G.stairs.y1, 1.4, "#eef0f3", "#dde1e7")}
+          {box(G.office.x0, G.office.x1, G.office.y0, G.office.y1, 1.4, "#eef0f3", "#dde1e7")}
           {G.counters.map((c) => {
             const y0 = c.band === "yellow" ? yb.y0 : bb.y0;
             const on = layer === "pickup" && ((c.brandId && mine.has(c.brandId)) || (!c.brandId && c.candidates?.some((b) => mine.has(b))));
@@ -397,7 +392,6 @@ export function CommonsMap({
         </g>
 
         {/* the guide photo is cut off on the right: fade the hall out instead of inventing it */}
-        <rect x={fadeA} y={0} width={Math.max(0, W - fadeA)} height={H} fill="url(#cutFade)" />
 
         {/* the flow line on the floor: entrance → back of the chosen line, or → your pickup counter */}
         {route && <FlowLine pts={route.map((q) => P(q))} k={cam.k} animate={animateRoute} />}
@@ -476,7 +470,7 @@ export function CommonsMap({
         <g pointerEvents="none">
           {box(-WORLD.door - 26, -WORLD.door, -0.4, 0, 0.5, "#c3c9d2", "#d3d8df")}
           {box(H_.x0 - 0.45, -WORLD.door - 26, -0.4, 0, 0.5, "#c3c9d2", "#d3d8df")}
-          {box(WORLD.door, H_.x1 + 12, -0.4, 0, 0.5, "#c3c9d2", "#d3d8df")}
+          {box(WORLD.door, H_.x1, -0.4, 0, 0.5, "#c3c9d2", "#d3d8df")}
         </g>
         {/* entrance: where you start */}
         {(() => {
@@ -506,13 +500,18 @@ export function CommonsMap({
             <text {...xy(P([(G.restroom.x0 + G.restroom.x1) / 2, (G.restroom.y0 + G.restroom.y1) / 2 - 0.4]))} fill="#7b8290">
               화장실
             </text>
+            {!narrow && (
+              <text {...xy(P([(G.office.x0 + G.office.x1) / 2, (G.office.y0 + G.office.y1) / 2]))} fill="#7b8290" fontSize={fs - 2}>
+                영양사실
+              </text>
+            )}
             {!route && (
               <text {...xy(P([0, 6.2]))} fill="#7b8290" fontSize={fs - 1}>
                 키오스크
               </text>
             )}
             {FIXTURES.filter((f) => f.label && (f.kind !== "monitor" || (layer === "pickup" && !narrow))).map((f) => (
-              <text key={f.id} {...xy(P([(f.x0 + f.x1) / 2, f.kind === "monitor" ? f.y0 : f.y0 - 0.8, f.kind === "monitor" ? (f.z0 ?? 2.4) + 1.6 : 0]))} fill={f.kind === "monitor" ? "#1550c4" : "#7b8290"} fontWeight={f.kind === "monitor" ? 650 : 500} fontSize={fs - 2}>
+              <text key={f.id} {...xy(P([(f.x0 + f.x1) / 2, f.kind === "monitor" ? f.y0 : f.y0 - 0.8, f.kind === "monitor" ? (f.z0 ?? 2.4) - 1.1 : 0]))} fill={f.kind === "monitor" ? "#1550c4" : "#7b8290"} fontWeight={f.kind === "monitor" ? 650 : 500} fontSize={fs - 2}>
                 {f.label}
               </text>
             ))}

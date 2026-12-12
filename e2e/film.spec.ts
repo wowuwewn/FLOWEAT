@@ -14,7 +14,8 @@ async function snapshot(page: Page) {
   return {
     chip: await page.getByTestId("clock-chip").textContent(),
     wait: await page.getByTestId("home-wait").textContent(),
-    counts: await page.getByTestId("kiosk-count").allTextContents(),
+    // people per line as drawn on the home map (the full list lives in a sheet)
+    counts: await page.locator("[data-kiosk-map]").evaluateAll((els) => els.map((e) => `${e.getAttribute("data-kiosk-map")}:${e.getAttribute("data-people")}`)),
   };
 }
 
@@ -42,7 +43,7 @@ test.describe("film mode", () => {
 
     // a different date, time or scenario is applied (not stuck on the old state)
     await p2.goto(`/app?sc=calm&date=2026-11-30&t=12:18:00`);
-    await expect(p2.getByTestId("kiosk-count").first()).toBeVisible();
+    await expect(p2.locator("[data-kiosk-map]").first()).toBeAttached();
     await expect.poll(async () => (await snapshot(p2)).counts).not.toEqual(first.counts);
     await p2.goto(`/app?${FILM.replace("12:18:00", "12:31:30")}`);
     await expect(p2.getByTestId("clock-chip")).toContainText("12:31:30");
@@ -51,6 +52,7 @@ test.describe("film mode", () => {
 
   test("person counts: exact numbers, dots + '+N' add up, map and 3D agree", async ({ page }) => {
     await page.goto(`/app?${FILM}`);
+    await page.getByRole("button", { name: /^줄 전체/ }).click();
     const r1 = page.locator('button[data-kiosk="R1"]');
     await expect(r1.getByTestId("kiosk-count")).toHaveText("대기 11명");
     await expect(r1).toHaveAttribute("aria-label", /대기 11명 · 주문 중 1명/);
@@ -65,6 +67,7 @@ test.describe("film mode", () => {
       expect(Number(await d.getAttribute("data-drawn")) + Number(await d.getAttribute("data-overflow"))).toBe(n);
     }
     // the map shows the same "+3" at the end of that line
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: /^지도로 보기/ }).click();
     await expect(page.getByRole("dialog", { name: "지도로 보기" }).locator('[data-testid="queue-overflow"][data-kiosk="R1"]')).toHaveText("+3");
     await page.getByRole("button", { name: "지도 닫기" }).click();

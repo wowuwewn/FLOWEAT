@@ -11,9 +11,20 @@ const CommonsVR = dynamic(() => import("./CommonsVR"), { ssr: false });
  * Secondary entry to the 360° look-around ("식당 둘러보기"). It is a concept model, not a photo, so it
  * sits below the decision info as a plain row, never over the map or the key numbers.
  */
-export function VRButton(props: { kiosks: KioskView[]; zones: ZoneView[]; tSec: number; highlightBrands?: string[]; highlightLabels?: Record<string, string>; className?: string }) {
+export function VRButton(props: { kiosks: KioskView[]; zones: ZoneView[]; tSec: number; highlightBrands?: string[]; highlightLabels?: Record<string, string>; className?: string; compact?: boolean }) {
   const [open, setOpen] = useState(false);
-  const { className, ...vr } = props;
+  const { className, compact, ...vr } = props;
+  if (compact)
+    return (
+      <>
+        <button onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="식당 둘러보기 360° (개념 모델, 실제 사진 아님)" className={className}>
+          <span className="text-[11px] font-bold tracking-[-0.02em]" aria-hidden>
+            360°
+          </span>
+        </button>
+        {open && createPortal(<CommonsVR {...vr} onClose={() => setOpen(false)} />, document.body)}
+      </>
+    );
   return (
     <>
       <button

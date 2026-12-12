@@ -9,11 +9,12 @@ test("home routes to the fastest line, lists lines fastest first, then leads to 
   const nav = page.getByRole("navigation", { name: "주요 화면" });
   await expect(page.getByTestId("route-map")).toBeVisible();
   await expect(page.getByTestId("home-wait")).toBeVisible();
+  // the decision fits one screen; every line, fastest first, opens from the card
+  await page.getByRole("button", { name: /^줄 전체/ }).click();
   const rows = page.getByRole("list", { name: "키오스크 6대, 빠른 순서" }).getByRole("button");
   await expect(rows).toHaveCount(6);
   await expect(rows.first()).toHaveAttribute("aria-pressed", "true");
   await expect(rows.first()).toHaveAccessibleName(/^1번째로 빠른 줄,/);
-  // the decision (fastest line's wait) sits on the first screen, above the tab bar; the full list follows below
   expect((await page.getByTestId("home-wait").boundingBox())!.y + (await page.getByTestId("home-wait").boundingBox())!.height).toBeLessThanOrEqual((await nav.boundingBox())!.y);
 
   // picking another line moves the route there
@@ -21,6 +22,7 @@ test("home routes to the fastest line, lists lines fastest first, then leads to 
   await expect(rows.nth(3)).toHaveAttribute("aria-pressed", "true");
   const label = (await rows.nth(3).getAttribute("aria-label"))!.match(/, (.+) 키오스크,/)![1];
   await expect(page.getByTestId("route-map")).toContainText(`정문 → ${label} 줄`);
+  await page.keyboard.press("Escape");
 
   const seats = page.getByTestId("home-seats");
   await expect(seats).toContainText("4인 테이블");

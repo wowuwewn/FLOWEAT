@@ -682,11 +682,6 @@ function CounterName({ c, P, W, fs, mine, label, layer }: { c: CounterSlot; P: (
       <text x={at.x} y={at.y} fill={name ? ink : "#9aa1ab"} fontWeight={name ? 650 : 500} fontSize={name ? fs : fs - 1}>
         {name ?? "미확인"}
       </text>
-      {c.status === "inferred" && (
-        <text x={at.x} y={at.y + fs + 1} fill="#9aa1ab" fontWeight={500} fontSize={fs - 2}>
-          추정
-        </text>
-      )}
       {on && layer === "pickup" && (
         <g transform={`translate(${pin.x},${pin.y})`} stroke="none">
           <path d="M0,2 l-6,8 h12 z" fill="#1e62e6" />

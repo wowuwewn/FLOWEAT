@@ -231,7 +231,7 @@ function StoreDetail({ id }: { id: string }) {
           </ul>
         )}
         <p className="t-sub mt-2 text-ink-3">
-          받는 곳 · {loc ? `${loc.text}${loc.sure ? "" : " (추정)"}` : "위치 미확인"}
+          받는 곳 · {loc ? loc.text : "위치 미확인"}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/app/menu/${b.id}`} className="flex h-11 items-center rounded-[var(--radius-tile)] bg-ink px-4 text-[15px] font-semibold text-white">

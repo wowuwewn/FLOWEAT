@@ -80,7 +80,7 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
                 <path d="M10 17s5-4.6 5-8.5A5 5 0 0 0 5 8.5C5 12.4 10 17 10 17z" fill="none" stroke="currentColor" strokeWidth="1.5" />
                 <circle cx="10" cy="8.5" r="1.8" fill="currentColor" />
               </svg>
-              {loc ? `${bandName(o.brandId)}${loc.text}${loc.sure ? "" : " (추정)"}` : "위치 미확인"}
+              {loc ? `${bandName(o.brandId)}${loc.text}` : "위치 미확인"}
             </Link>
           </div>
           <PickupMap brandId={o.brandId} className="mt-1" />

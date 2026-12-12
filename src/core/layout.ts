@@ -168,7 +168,7 @@ export function pickupHint(brandId: string): { where: string; sure: boolean; sta
   const nb = [row[i - 1], row[i + 1]].filter((x) => x && x.brandId).map((x) => name(x!.brandId));
   const band = c.band === "yellow" ? "안쪽 노란 매장 구역" : "오른쪽 파란 매장 구역";
   const between = nb.length === 2 ? `${nb[0]}${andParticle(nb[0])} ${nb[1]} 사이` : nb.length === 1 ? `${nb[0]} 옆` : "";
-  return { where: `${band}${between ? `, ${between}` : ""}${status === "inferred" ? " (추정)" : ""}`, sure: status !== "inferred", status };
+  return { where: `${band}${between ? `, ${between}` : ""}`, sure: status !== "inferred", status };
 }
 const BRAND_NAMES: Record<string, string> = {
   babi: "바비든든", bibigogo: "비비고고", popo420: "포포420", kaohsiung: "가오슝", pokpung: "폭풍분식",

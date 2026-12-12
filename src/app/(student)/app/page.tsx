@@ -352,8 +352,8 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
           </p>
         </div>
         <span className="h-14 bg-line" aria-hidden />
-        <button onClick={onSeats} className="min-w-0 pl-5 text-left" data-testid="home-seats" aria-label={seats ? `지금 빈자리 추정 ${total}석: 4인 테이블 ${seats.quad}개, 1인석 ${seats.solo}석. 구역별로 보기` : "좌석 정보 부족. 구역별로 보기"}>
-          <span className="block text-[13px] font-medium text-ink-2">지금 빈자리 <span className="text-ink-3">(추정)</span></span>
+        <button onClick={onSeats} className="min-w-0 pl-5 text-left" data-testid="home-seats" aria-label={seats ? `지금 빈자리 ${total}석: 4인 테이블 ${seats.quad}개, 1인석 ${seats.solo}석. 구역별로 보기` : "좌석 정보 부족. 구역별로 보기"}>
+          <span className="block text-[13px] font-medium text-ink-2">지금 빈자리</span>
           {seats ? (
             <>
               <span className="num mt-0.5 block text-[30px] leading-tight font-extrabold tracking-[-0.02em] text-ink">
@@ -373,7 +373,7 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
       {pt && (
         <button onClick={onTrends} className="mt-3 block w-full text-left" aria-label="시간대별 혼잡 자세히 보기">
           <span className="flex items-baseline justify-between gap-2 text-[12px]">
-            <span className="font-semibold text-ink-2">{word ? `15분 뒤 줄은 ${word} (예측)` : "시간대별 줄"}</span>
+            <span className="font-semibold text-ink-2">{word ? `15분 뒤 줄은 ${word}` : "시간대별 줄"}</span>
             <span className="flex gap-2 text-ink-2">
               <Legend c="#6b7280" t="오늘" />
               <Legend c="#1e62e6" t="지금" />
@@ -442,7 +442,7 @@ function MoreList({ onTrends, onMap }: { onTrends: () => void; onMap: () => void
   const nowV = pt?.slots.find((x) => x.isNow)?.today ?? null;
   const word = fc && nowV !== null ? trendWord(nowV, fc.value, 3) : null;
   const vs = pt ? { busier: "평소보다 붐벼요", quieter: "평소보다 한산해요", usual: "평소와 비슷해요", unknown: null }[pt.vsUsual] : null;
-  const trendLine = [vs ?? "평소와 비교할 정보가 부족해요", word ? `15분 뒤 줄은 ${word} (예측)` : null].filter(Boolean).join(" · ");
+  const trendLine = [vs ?? "평소와 비교할 정보가 부족해요", word ? `15분 뒤 줄은 ${word}` : null].filter(Boolean).join(" · ");
   const row = "flex min-h-[60px] w-full items-center gap-3 py-2.5 text-left active:bg-floor";
   return (
     <section className="px-5 pt-6" aria-labelledby="h-more">
@@ -555,7 +555,7 @@ function Trends({ bare }: { bare?: boolean }) {
         {vs ?? "평소와 비교할 정보가 부족해요"}
         {word && (
           <>
-            {" "}· 15분 뒤 {metric === "lines" ? "대기 인원" : "좌석 사용"}은 <b className="font-semibold">{word}</b> <span className="text-ink-3">(예측)</span>
+            {" "}· 15분 뒤 {metric === "lines" ? "대기 인원" : "좌석 사용"}은 <b className="font-semibold">{word}</b>
           </>
         )}
       </p>
@@ -686,7 +686,7 @@ function SeatLayer() {
   const live = observed.some((z) => z.source !== "simulated");
   return (
     <section className="px-5 pt-4" aria-label="좌석">
-      <p className="t-sub break-keep text-ink-3">{live ? "일부 사전 분석 영상·나머지 추정치" : "추정치"} · 지도 배치는 개념도예요</p>
+      <p className="t-sub break-keep text-ink-3">{live ? "일부 사전 분석 영상 반영 · " : ""}구역별 빈 테이블</p>
       <SeatLegend />
       <ul className="mt-5 space-y-6">
         {[...quad, ...single].map((z) => (
@@ -782,7 +782,6 @@ function PickupLayer() {
                     {loc ? (
                       <>
                         {loc.text}
-                        {!loc.sure && " (추정)"}
                       </>
                     ) : (
                       "위치 미확인"

@@ -204,7 +204,7 @@ export function CommonsVR({
       block(c.x - c.half + 0.1, c.x + c.half - 0.1, y0 + 3.6, y0 + 3.8, 0, 3.0, c.band === "yellow" ? 0xf1e5c3 : 0xdce8f6);
       if (c.status !== "continues") {
         const name = c.brandId ? getBrand(c.brandId)?.name ?? "" : "미확인";
-        sign(c.status === "inferred" ? `${name}(추정)` : name, c.x, y0 + 3.55, 2.45, Math.min(5, c.half * 1.7), mine ? "#1e62e6" : c.brandId ? "#191b1f" : "#9aa1ab", "#ffffff");
+        sign(name, c.x, y0 + 3.55, 2.45, Math.min(5, c.half * 1.7), mine ? "#1e62e6" : c.brandId ? "#191b1f" : "#9aa1ab", "#ffffff");
       }
     }
     // rooms

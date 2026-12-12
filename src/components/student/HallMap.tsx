@@ -51,12 +51,15 @@ export function HallMap({
   targetId,
   onSelect,
   className = "",
+  fit = false,
 }: {
   kiosks: KioskView[];
   zones: ZoneView[];
   targetId: string;
   onSelect?: (id: string) => void;
   className?: string;
+  /** fill a fixed-size box (keeps proportions) instead of taking the width */
+  fit?: boolean;
 }) {
   const kx = (k: KioskView) => 195 + (k.side === "left" ? -30 : 30);
   const ky = (k: KioskView) => 364 - k.depth * 27;
@@ -65,7 +68,7 @@ export function HallMap({
   // lines as quick as the fastest (the model's "similar") are tinted too, so not everyone heads to one line
   const similar = new Set(kiosks.filter((k) => k.similar).length <= 4 ? kiosks.filter((k) => k.similar).map((k) => k.id) : []);
   return (
-    <svg viewBox="0 31 390 386" className={`block h-auto w-full select-none ${className}`} aria-hidden data-testid="hall-map">
+    <svg viewBox="0 31 390 386" className={`block select-none ${fit ? "h-full w-full" : "h-auto w-full"} ${className}`} aria-hidden data-testid="hall-map">
       <defs>
         <filter id="hm-sh" x="-30%" y="-40%" width="160%" height="200%">
           <feDropShadow dx="0" dy="1.5" stdDeviation="2" floodColor="#000" floodOpacity=".18" />

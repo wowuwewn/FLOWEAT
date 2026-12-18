@@ -34,7 +34,7 @@ export function TabBar() {
                   {label}
                   {href === "/app/orders" && active.length > 0 && (
                     <span
-                      className={`num absolute top-0 left-[calc(50%+6px)] min-w-[17px] rounded-full px-1 text-center text-[10.5px] leading-[17px] font-bold text-white ${readyCount ? "bg-free" : "bg-blue"}`}
+                      className={`num absolute top-0 left-[calc(50%+6px)] min-w-[17px] rounded-full px-1 text-center text-[11px] leading-[17px] font-bold text-white ${readyCount ? "bg-free" : "bg-blue"}`}
                       aria-label={`진행 중인 주문 ${active.length}건`}
                     >
                       {active.length}
@@ -71,16 +71,16 @@ export function OrderIsland() {
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ type: "spring", damping: 24, stiffness: 300 }}
-            className="pointer-events-auto mb-2 flex items-center overflow-hidden rounded-[18px] bg-white text-ink ring-2 ring-[#3cbf83] shadow-[0_8px_24px_rgba(16,24,40,.16)]"
+            className="pointer-events-auto mb-2 flex items-center overflow-hidden rounded-[18px] bg-white text-ink ring-2 ring-free-line shadow-[0_8px_24px_rgba(16,24,40,.16)]"
           >
             <Link href="/app/orders" onClick={dismissAlert} className="min-w-0 flex-1 px-4 py-3">
-              <p className="text-[12.5px] font-bold text-[#08734a]">준비 완료{alertCount > 1 ? ` · 외 ${alertCount - 1}건` : ""}</p>
+              <p className="text-[13px] font-bold text-free-ink">준비 완료{alertCount > 1 ? ` · 외 ${alertCount - 1}건` : ""}</p>
               <p className="mt-0.5 text-[18px] leading-6 font-bold tracking-[-0.015em]">
                 {alert.brandName} <span className="num">{alert.displayNumber}</span>번
               </p>
               <p className="mt-0.5 text-[13px] text-ink-2">영수증 들고 {alert.brandName} 카운터로</p>
             </Link>
-            <button onClick={dismissAlert} className="mr-3 shrink-0 rounded-full bg-[#e7f7ee] px-3.5 py-2 text-[13.5px] font-bold text-[#08734a]">
+            <button onClick={dismissAlert} className="mr-3 shrink-0 rounded-full bg-free-bg px-3.5 py-2 text-[13.5px] font-bold text-free-ink">
               확인
             </button>
           </motion.div>
@@ -114,7 +114,7 @@ export function OrderIsland() {
           >
             <Link
               href="/app/orders"
-              className={`flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 shadow-[0_6px_18px_rgba(16,24,40,.18)] ${ready.length ? "bg-[#e7f7ee] text-[#08734a] ring-1 ring-[#3cbf83]" : "bg-ink text-white"}`}
+              className={`flex items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 shadow-[0_6px_18px_rgba(16,24,40,.18)] ${ready.length ? "bg-free-bg text-free-ink ring-1 ring-free-line" : "bg-ink text-white"}`}
             >
               <span className={`num grid h-8 min-w-8 place-items-center rounded-full px-2 text-[14px] font-bold ${ready.length ? "bg-white" : "bg-white/15"}`}>
                 {first.order.displayNumber}
@@ -149,7 +149,7 @@ export function PageHeader({ title, back, right }: { title: string; back?: strin
           </svg>
         </Link>
       )}
-      <h1 className="t-title flex-1">{title}</h1>
+      <h1 className="flex-1 text-[20px] leading-7 font-bold tracking-[-0.02em]">{title}</h1>
       {right}
     </header>
   );

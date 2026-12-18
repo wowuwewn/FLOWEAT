@@ -475,7 +475,7 @@ export default function SplitDemo() {
       학생 앱에 바로 연결
     </button>
   ) : null;
-  const primaryCls = "inline-flex h-10 shrink-0 items-center rounded-full bg-blue px-4 text-[14px] font-semibold whitespace-nowrap text-white hover:bg-blue-ink guide-pulse";
+  const primaryCls = `inline-flex shrink-0 items-center rounded-full bg-blue font-semibold whitespace-nowrap text-white hover:bg-blue-ink guide-pulse ${tabs ? "h-10 px-4 text-[14px]" : "h-12 px-5 text-[16px] font-bold"}`;
   const primaryBtn = primary ? (
     primary.href ? (
       <a href={primary.href} className={primaryCls}>
@@ -518,8 +518,8 @@ export default function SplitDemo() {
   ) : null;
   /** the one sentence that says what to do now, next to the button that does it */
   const actionBox = (
-    <div className={`flex min-w-0 items-center gap-3 rounded-2xl bg-white ring-2 ring-blue/25 ${tabs ? "flex-wrap px-3 py-2.5" : "flex-1 px-3 py-1.5"}`} data-testid="guide-action">
-      <span className={`num grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${step <= MAIN_STEPS ? "bg-blue text-white" : "bg-ice text-blue-ink"}`} aria-hidden>
+    <div className={`flex min-w-0 items-center gap-3 rounded-card bg-white ${tabs ? "flex-wrap px-3 py-2.5 ring-2 ring-blue/25" : "flex-1 px-4 py-2 shadow-e1"}`} data-testid="guide-action">
+      <span className={`num grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${step <= MAIN_STEPS ? "bg-blue text-white" : "bg-ice text-blue-ink"} ${tabs ? "" : "min-[1280px]:hidden"}`} aria-hidden>
         {step === 7 ? "✓" : step <= MAIN_STEPS ? step : "+"}
       </span>
       <div className="min-w-0 flex-1">
@@ -540,8 +540,8 @@ export default function SplitDemo() {
       )}
     </div>
   );
-  const stepper = (
-    <ol className="flex shrink-0 items-center" aria-label="체험 순서">
+  const compactStepper = (
+    <ol className="flex shrink-0 items-center min-[1280px]:hidden" aria-label="체험 순서">
       {STEP_IDS.map((i) => {
         const done = i < step || step === 7;
         const extra = i > MAIN_STEPS;
@@ -566,6 +566,42 @@ export default function SplitDemo() {
     </ol>
   );
 
+  /** wide screens: the five steps by name (done = dark check, now = blue with a halo), the optional extras as one dashed chip */
+  const namedStepper = (
+    <ol className="hidden shrink-0 items-start min-[1280px]:flex" aria-label="체험 순서">
+      {STEP_IDS.filter((i) => i <= MAIN_STEPS).map((i) => {
+        const done = i < step;
+        const now = i === step;
+        return (
+          <li key={i} className="relative flex w-[92px] flex-col items-center text-center" aria-current={now ? "step" : undefined}>
+            {i > 1 && <span className={`absolute top-[8px] right-1/2 h-0.5 w-full ${i <= step ? "bg-ink" : "bg-line-2"}`} aria-hidden />}
+            <span className="relative z-[1] grid size-[18px] place-items-center" aria-hidden>
+              {done ? (
+                <span className="grid size-[18px] place-items-center rounded-full bg-ink">
+                  <svg viewBox="0 0 12 12" className="size-2.5">
+                    <path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              ) : now ? (
+                <span className="size-3.5 rounded-full bg-blue ring-[5px] ring-blue/20" />
+              ) : (
+                <span className="size-2.5 rounded-full bg-line-2" />
+              )}
+            </span>
+            <span className={`mt-1.5 text-[14px] leading-[18px] break-keep ${now ? "font-bold text-blue-ink" : done ? "font-medium text-ink-2" : "font-medium text-ink-3"}`}>{STEPS[i].title}</span>
+            <span className="sr-only">
+              {stepLabel(i)}
+              {done ? " 완료" : ""}
+            </span>
+          </li>
+        );
+      })}
+      <li className={`mt-[-2px] ml-2 self-start rounded-full px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${step > MAIN_STEPS ? "bg-ice text-blue-ink" : "border border-dashed border-line-2 text-ink-3"}`} aria-current={step > MAIN_STEPS ? "step" : undefined}>
+        + 더 해 보기
+        <span className="sr-only">: {stepLabel(6)}, {stepLabel(7)}</span>
+      </li>
+    </ol>
+  );
   return (
     <div className="flex h-dvh flex-col bg-canvas text-ink" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* guide: where you are, what to do now (one sentence + the button), start over */}
@@ -589,7 +625,8 @@ export default function SplitDemo() {
       ) : (
         <header className="flex shrink-0 items-center gap-3 px-3 py-2 sm:px-4">
           {home}
-          {stepper}
+          {compactStepper}
+          {namedStepper}
           {actionBox}
           {restartBtn}
         </header>

@@ -62,7 +62,7 @@ export default function OrderLandingPage({ params }: { params: Promise<{ token: 
           {added ? "이 휴대폰에 주문을 연결했어요" : "이미 연결된 주문이에요."}
         </p>
       )}
-      <div className="px-4">
+      <div className="border-t-8 border-floor">
         <OrderCard r={live} large onForget={() => removeMyOrder(token)} onClose={() => backend?.close(token)} />
       </div>
       <p className="t-sub mx-5 mt-4 text-ink-3">

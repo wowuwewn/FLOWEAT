@@ -86,11 +86,11 @@ export function HallMap({
       {BLUE.map((c, i) => (
         <rect key={c.id} x={262 + i * 29} y={56} width={26} height={18} rx={3} fill="#dcebf8" />
       ))}
-      <text x={154} y={63} textAnchor="middle" fontSize={11} fontWeight={600} fill="#6b5a1f">
+      <text x={154} y={64} textAnchor="middle" fontSize={12} fontWeight={600} fill="#6b5a1f">
         매장 카운터
       </text>
       <rect x={16} y={30} width={32} height={62} rx={3} fill="#f3e6dc" />
-      <text x={32} y={65} textAnchor="middle" fontSize={11} fontWeight={600} fill="#7a5a44">
+      <text x={32} y={65} textAnchor="middle" fontSize={12} fontWeight={600} fill="#7a5a44">
         카페
       </text>
       {/* the source of the numbers */}
@@ -98,7 +98,7 @@ export function HallMap({
         <rect x={262} y={33} width={112} height={18} rx={9} fill="#fff" stroke="#d5d9df" />
         <rect x={271} y={38.5} width={9} height={7} rx={1.5} fill="none" stroke="#444" strokeWidth={1.3} />
         <path d="M280 42 l4 -2.5 v5 z" fill="#444" />
-        <text x={289} y={46} fontSize={10} fontWeight={700} fill="#333">
+        <text x={288} y={46} fontSize={10.5} fontWeight={700} fill="#333">
           AI 카메라 집계
         </text>
       </g>
@@ -131,7 +131,7 @@ export function HallMap({
               );
             })}
             {b.label === "in" ? (
-              <text x={b.x + 8} y={b.y + 16.5} fontSize={12.5} fontWeight={700} fill="#2b3038">
+              <text x={b.x + 7} y={b.y + 17} fontSize={13.5} fontWeight={700} fill="#2b3038">
                 {z.name}
                 <tspan dx={5} fill={FREE_INK}>
                   빈 {z.apparentlyEmpty}
@@ -139,9 +139,9 @@ export function HallMap({
                 </tspan>
               </text>
             ) : (
-              <text x={b.x - 1} y={b.y + b.h + 14} fontSize={11.5} fontWeight={700} fill="#2b3038">
+              <text x={b.x - 1} y={b.y + b.h + 15} fontSize={12.5} fontWeight={700} fill="#2b3038">
                 <tspan x={b.x - 1}>창가 1인석</tspan>
-                <tspan x={b.x - 1} dy={14} fill={FREE_INK}>
+                <tspan x={b.x - 1} dy={15} fill={FREE_INK}>
                   빈 {z.apparentlyEmpty}석
                 </tspan>
               </text>
@@ -162,7 +162,7 @@ export function HallMap({
         const end = b0 + s * (len + (len ? 6 : 2));
         const t = minuteRange(k.p20, k.p80);
         const label = on ? `${k.id === fastest?.id ? "가장 빠름" : "고른 줄"} ${t}` : t;
-        const fs = on ? 12.5 : 11.5;
+        const fs = on ? 14 : 13;
         const w = textW(label, fs) + (on ? 22 : 16);
         const bx = s < 0 ? end - w : end;
         return (
@@ -172,12 +172,12 @@ export function HallMap({
             <rect x={x - 7} y={y - 8} width={14} height={16} rx={3} fill={on ? ACC : "#3f444c"} />
             {on ? (
               <g filter="url(#hm-sh)">
-                <rect x={bx} y={y - 13} width={w} height={26} rx={13} fill={ACC} />
+                <rect x={bx} y={y - 14} width={w} height={28} rx={14} fill={ACC} />
               </g>
             ) : (
-              <rect x={bx} y={y - 10} width={w} height={20} rx={10} fill={alt ? "#eaf1ff" : "#fff"} stroke={alt ? "#9dbaf5" : "#d5d9df"} />
+              <rect x={bx} y={y - 11} width={w} height={22} rx={11} fill={alt ? "#eaf1ff" : "#fff"} stroke={alt ? "#9dbaf5" : "#d1d6db"} />
             )}
-            <text x={bx + w / 2} y={y + (on ? 4.5 : 4)} textAnchor="middle" fontSize={fs} fontWeight={on ? 700 : 600} fill={on ? "#fff" : alt ? "#1550c4" : "#3a3f47"}>
+            <text x={bx + w / 2} y={y + (on ? 5 : 4.5)} textAnchor="middle" fontSize={fs} fontWeight={on ? 700 : 600} fill={on ? "#fff" : alt ? "#1550c4" : "#3a3f47"}>
               {label}
             </text>
           </g>
@@ -197,21 +197,21 @@ export function HallMap({
       )}
       <path d="M180 384 H210" stroke="#fff" strokeWidth={3} />
       <circle cx={195} cy={394} r={6} fill="#222" stroke="#fff" strokeWidth={2.5} />
-      <text x={212} y={398} fontSize={10} fontWeight={600} fill="#444">
+      <text x={210} y={399} fontSize={12} fontWeight={600} fill="#444">
         정문
       </text>
 
       {/* legend */}
-      <g fontSize={10.5} fontWeight={500} fill="#4a5059">
+      <g fontSize={11.5} fontWeight={500} fill="#4a5059">
         <rect x={20} y={355} width={10} height={8} rx={1.5} fill={FREE} />
         <text x={34} y={363}>빈 테이블</text>
-        <rect x={90} y={355} width={10} height={8} rx={1.5} fill={TAKEN} />
-        <text x={104} y={363}>사용 중</text>
+        <rect x={104} y={355} width={10} height={8} rx={1.5} fill={TAKEN} />
+        <text x={118} y={363}>사용 중</text>
         <rect x={20.5} y={370.5} width={9} height={7} rx={1.5} fill="#fff" stroke="#8b9099" strokeDasharray="2 1.5" />
         <text x={34} y={378}>판단 어려움</text>
-        <rect x={92} y={368} width={6} height={10} rx={1.5} fill="#3f444c" />
-        <path d="M101 373 H110" stroke="#b4bac3" strokeWidth={4} strokeLinecap="round" />
-        <text x={115} y={378}>줄</text>
+        <rect x={106} y={368} width={6} height={10} rx={1.5} fill="#3f444c" />
+        <path d="M115 373 H124" stroke="#b4bac3" strokeWidth={4} strokeLinecap="round" />
+        <text x={129} y={378}>줄</text>
       </g>
     </svg>
   );

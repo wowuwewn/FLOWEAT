@@ -66,7 +66,7 @@ export default function HomePage() {
       <header className="flex items-center justify-between gap-2 px-5 pt-[max(env(safe-area-inset-top),12px)] short:pt-2 lg:pt-5">
         <span className="-ml-2 flex min-w-0 items-center gap-0.5">
           <BackHome iconOnly />
-          <span className="truncate text-[17px] leading-6 font-bold tracking-[-0.02em] text-ink">1947 COMMONS</span>
+          <span className="truncate text-[17px] leading-7 font-bold tracking-[-0.025em] text-ink">1947 COMMONS</span>
           <span className="t-sub hidden font-medium text-ink-3 lg:inline">· 학생 홈</span>
         </span>
         <ClockChip />
@@ -321,9 +321,9 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
   const pos = (i: number) => (pt ? `${(((i + 0.5) / pt.slots.length) * 100).toFixed(2)}%` : "0");
   const hourIdx = (h: number) => (pt ? pt.slots.findIndex((x) => x.t === h * 3600) : -1);
   return (
-    <div className="relative z-[1] -mt-2 rounded-t-[16px] bg-white px-5 pt-4 shadow-[0_-2px_12px_rgba(0,0,0,.06)] lg:mt-1 lg:shadow-none">
+    <div className="relative z-[1] -mt-2 rounded-t-[20px] bg-white px-5 pt-4 shadow-e2-up lg:mt-1 lg:shadow-none">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="flex min-w-0 items-center gap-1.5 text-[17px] leading-6 font-bold tracking-[-0.02em]">
+        <p className="t-head flex min-w-0 items-center gap-1.5">
           {lv && <i className={`size-2.5 shrink-0 rounded-full ${lv.dot}`} aria-hidden />}
           <span className="truncate">{s.lineSentence ?? "줄 정보가 부족해요"}</span>
           {lv && <span className="sr-only">({lv.label})</span>}
@@ -335,61 +335,58 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
           </button>
         </p>
         {onLines && (
-          <button onClick={onLines} aria-haspopup="dialog" className="-my-2 flex min-h-11 shrink-0 items-center gap-0.5 text-[13px] font-semibold text-ink-2">
+          <button onClick={onLines} aria-haspopup="dialog" className="t-label -my-2 flex min-h-11 shrink-0 items-center gap-0.5 font-semibold text-ink-2">
             줄 전체
             <Chevron />
           </button>
         )}
       </div>
 
-      <div className="mt-2.5 grid grid-cols-[1fr_1px_1fr] items-center">
-        <div className="min-w-0">
-          <p className="text-[13px] font-medium text-ink-2">{isBest ? "가장 빠른 줄" : "고른 줄"}</p>
-          <p className={`num mt-0.5 leading-tight font-extrabold tracking-[-0.03em] ${s.wait ? "text-[34px] text-blue" : "text-[20px] text-ink-3"}`} data-testid="home-wait">
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <div className="min-w-0 rounded-tile bg-floor px-4 py-3">
+          <p className="t-label text-ink-3">{isBest ? "가장 빠른 줄" : "고른 줄"}</p>
+          <p className={`num mt-0.5 ${s.wait ? "t-num text-blue" : "text-[20px] leading-10 font-bold text-ink-3"}`} data-testid="home-wait">
             {isBest ? (s.wait ?? "정보 부족") : minuteRange(target.p20, target.p80)}
           </p>
-          <p className="t-micro num mt-0.5 text-ink-2">
-            대기 {target.people}명{similarMore > 0 && similarMore <= 4 ? ` · 비슷한 줄 ${similarMore}곳 더` : ""}
+          <p className="t-label num mt-0.5 truncate text-ink-3">
+            대기 {target.people}명{similarMore > 0 && similarMore <= 4 ? ` · 비슷한 줄 ${similarMore}곳` : ""}
           </p>
         </div>
-        <span className="h-14 bg-line" aria-hidden />
-        <button onClick={onSeats} className="min-w-0 pl-5 text-left" data-testid="home-seats" aria-label={seats ? `지금 빈자리 ${total}석: 4인 테이블 ${seats.quad}개, 1인석 ${seats.solo}석. 구역별로 보기` : "좌석 정보 부족. 구역별로 보기"}>
-          <span className="block text-[13px] font-medium text-ink-2">지금 빈자리</span>
+        <button onClick={onSeats} className="min-w-0 rounded-tile bg-floor px-4 py-3 text-left" data-testid="home-seats" aria-label={seats ? `지금 빈자리 ${total}석: 4인 테이블 ${seats.quad}개, 1인석 ${seats.solo}석. 구역별로 보기` : "좌석 정보 부족. 구역별로 보기"}>
+          <span className="t-label block text-ink-3">지금 빈자리</span>
           {seats ? (
             <>
-              <span className="num mt-0.5 block text-[34px] leading-tight font-extrabold tracking-[-0.03em] text-ink">
+              <span className="t-num num mt-0.5 block text-ink">
                 {total}
-                <span className="ml-0.5 text-[17px] font-bold">석</span>
+                <span className="ml-0.5 text-[18px] font-bold">석</span>
               </span>
-              <span className="t-micro num mt-0.5 block text-ink-2">
-                4인 테이블 {seats.quad}개 · 1인석 {seats.solo}석
+              <span className="t-label num mt-0.5 block truncate text-ink-3">
+                4인 {seats.quad}개 · 1인석 {seats.solo}석
               </span>
             </>
           ) : (
-            <span className="mt-1 block text-[15px] text-ink-3">관측한 자리 정보가 없어요</span>
+            <span className="t-body mt-1 block text-ink-3">관측한 자리 정보가 없어요</span>
           )}
         </button>
       </div>
 
       {pt && (
         <button onClick={onTrends} className="mt-3 block w-full text-left" aria-label="시간대별 혼잡 자세히 보기">
-          <span className="flex items-baseline justify-between gap-2 text-[12px]">
-            <span className="font-semibold text-ink-2">{word ? `15분 뒤 줄은 ${word}` : "시간대별 줄"}</span>
-            <span className="flex gap-2 text-ink-2">
-              <Legend c="#6b7280" t="오늘" />
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="text-[15px] leading-[22px] font-semibold text-ink">{word ? `15분 뒤 줄은 ${word}` : "시간대별 줄"}</span>
+            <span className="t-sub flex gap-2.5 text-ink-3">
               <Legend c="#1e62e6" t="지금" />
               <Legend c="#8fb0f0" t="예측" />
-              <Legend c="#c9ced6" t="평소" />
             </span>
           </span>
-          <span className="mt-1.5 flex h-9 items-end gap-[3px]" aria-hidden>
+          <span className="mt-1.5 flex h-8 items-end gap-[3px]" aria-hidden>
             {pt.slots.map((x) => {
               const v = x.today ?? x.forecast ?? x.usual;
               const c = x.isNow ? "#1e62e6" : x.today != null ? "#6b7280" : x.forecast != null ? "#8fb0f0" : "#c9ced6";
               return <i key={x.t} className="flex-1 rounded-t-[2px]" style={{ height: `${Math.max(6, (v / max) * 100)}%`, background: c }} />;
             })}
           </span>
-          <span className="relative mt-1 block h-3.5 text-[11px] text-ink-3" aria-hidden>
+          <span className="t-micro relative mt-1 block h-4 text-ink-3" aria-hidden>
             {[11, 12, 13].map((h) => {
               const i = hourIdx(h);
               return i < 0 ? null : (
@@ -403,11 +400,11 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
       )}
 
       {ordered ? (
-        <button onClick={onPickup} className="mt-3 mb-3 flex h-12 w-full items-center justify-center rounded-[10px] bg-blue text-[16px] font-bold text-white active:bg-blue-ink">
+        <button onClick={onPickup} className="mt-3 mb-3 flex h-13 w-full items-center justify-center rounded-tile bg-blue text-[17px] font-bold text-white active:bg-blue-ink">
           받는 곳 보기
         </button>
       ) : (
-        <button onClick={onRoute} className="mt-3 mb-3 flex h-12 w-full items-center justify-center rounded-[10px] bg-blue text-[16px] font-bold text-white active:bg-blue-ink">
+        <button onClick={onRoute} className="mt-3 mb-3 flex h-13 w-full items-center justify-center rounded-tile bg-blue text-[17px] font-bold text-white active:bg-blue-ink">
           {isBest ? "가장 빠른 줄로 길 안내" : "고른 줄로 길 안내"}
         </button>
       )}

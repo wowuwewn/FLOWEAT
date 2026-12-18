@@ -25,7 +25,8 @@ test("home routes to the fastest line, lists lines fastest first, then leads to 
   await page.keyboard.press("Escape");
 
   const seats = page.getByTestId("home-seats");
-  await expect(seats).toContainText("4인 테이블");
+  await expect(seats).toContainText(/4인 \d+개/);
+  await expect(seats).toHaveAttribute("aria-label", /4인 테이블/);
   await expect(seats).toContainText("1인석");
 
   // seats: one tap opens the map on the seat zones

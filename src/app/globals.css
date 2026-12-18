@@ -45,10 +45,22 @@
   --color-very-bg: #fce8ea;
   --color-unknown: #8b94a5;
 
-  --radius-sheet: 22px;
+  /* status green for text (AA on free-bg) and for lines/rings */
+  --color-free-ink: #08734a;
+  --color-free-line: #3cbf83;
+  --color-blue-soft: #8fb0f0;
+
+  --radius-sheet: 24px;
   --radius-card: 16px;
   --radius-tile: 12px;
+  --radius-ctl: 8px;
+  --radius-tag: 4px;
   --radius-chip: 999px;
+
+  /* elevation: e1 floating control, e2 overlapping layer; never a border and a shadow together */
+  --shadow-e1: 0 1px 3px rgba(16, 24, 40, 0.12);
+  --shadow-e2: 0 8px 24px rgba(16, 24, 40, 0.14);
+  --shadow-e2-up: 0 -8px 24px rgba(16, 24, 40, 0.08);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -77,8 +89,30 @@
 @utility t-head {
   font-size: 18px;
   line-height: 26px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+/* labels and meta next to big numbers (the smallest size for reading text on a phone besides t-sub/t-micro) */
+@utility t-label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+/* the one big number of a block (wait, seats, order number) */
+@utility t-num {
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+@utility t-num-xl {
+  font-size: 48px;
+  line-height: 52px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 @utility t-row {
   font-size: 16px;

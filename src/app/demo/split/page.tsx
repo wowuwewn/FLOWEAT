@@ -523,9 +523,9 @@ export default function SplitDemo() {
         {step === 7 ? "✓" : step <= MAIN_STEPS ? step : "+"}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] leading-4 font-semibold text-blue-ink">{stepLabel(step)}</p>
+        <p className="text-[13px] leading-[18px] font-semibold text-blue-ink">{stepLabel(step)}</p>
         {toastLine ?? (
-          <p className={`font-semibold text-ink ${tabs ? "text-[15px] leading-[21px]" : "line-clamp-2 text-[15px] leading-5"}`} aria-live="polite">
+          <p className={`font-semibold text-ink ${tabs ? "text-[15px] leading-[21px]" : "line-clamp-2 text-[17px] leading-6 tracking-[-0.01em]"}`} aria-live="polite">
             {text}
           </p>
         )}
@@ -654,7 +654,7 @@ export default function SplitDemo() {
                 className="min-h-0 w-full flex-1"
               />
               {wait && (
-                <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center bg-white/65 backdrop-grayscale ${tabs ? "top-0" : "top-9"}`} data-testid="pane-wait">
+                <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center bg-[#f6f7f9]/60 ${tabs ? "top-0 items-center" : "top-9 items-start pt-3"}`} data-testid="pane-wait">
                   <div className="flex flex-col items-center gap-2">
                     <span className="rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-semibold text-ink-2 shadow-[0_2px_10px_rgba(16,24,40,.1)] ring-1 ring-line">{wait}</span>
                     {tabs && go && (

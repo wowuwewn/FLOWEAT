@@ -103,45 +103,26 @@ export default function EntryHub() {
         </header>
 
         <main>
-          <section className="grid items-center gap-10 pt-6 pb-12 lg:min-h-[calc(100dvh-56px)] lg:grid-cols-[1fr_auto] lg:gap-16 lg:py-10 [&>*]:min-w-0">
-            <div>
-              <h1 className="text-[34px] leading-[42px] font-extrabold tracking-[-0.035em] text-balance lg:text-[60px] lg:leading-[70px]">
-                학식 가기 전,
-                <br />
-                <span className="text-blue">줄도 자리도</span> 한눈에.
-              </h1>
-              <p className="mt-4 max-w-[34em] text-[16px] leading-[26px] text-ink-2 lg:mt-6 lg:text-[19px] lg:leading-[30px]">
-                단국대 죽전 혜당관 <b className="font-semibold text-ink">1947 COMMONS</b>의 대기시간과 빈자리를 AI 카메라로 미리 보고, 주문한 음식이 준비되면 휴대폰으로 확인해요.
-              </p>
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-9">
-                {/* a full page load on purpose: entered by client-side navigation, the split demo's order feed missed the new order (guide stuck at step 2) */}
-                <a
-                  href={`/demo/split?${q}&fresh=1`}
-                  className="guide-pulse flex h-[60px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-blue px-8 text-[18px] font-bold text-white transition-colors hover:bg-blue-ink sm:inline-flex sm:w-auto"
-                >
-                  FLOWEAT 체험 시작
-                  <span className="rounded-full bg-blue-ink px-2.5 py-0.5 text-[13px] font-semibold text-white">약 2분</span>
-                </a>
-                <Link href={`/app?${q}`} className="text-[15px] font-semibold text-ink-2 underline decoration-line-2 underline-offset-4 hover:text-ink">
-                  학생 앱만 보기
-                </Link>
-              </div>
-              {/* the whole tour at a glance: what the start button will walk you through */}
-              <TourSteps />
-              <p className="t-sub mt-4 text-ink-3">
-                운영자 화면:{" "}
-                <Link href="/ops" className="font-semibold text-ink-2 underline decoration-line-2 underline-offset-2 hover:text-ink">
-                  AI 분석
-                </Link>
-                {info && !shared && <span className="block text-[12.5px]">이 브라우저 안에서만 주문이 오가는 한 기기 체험이에요.</span>}
-              </p>
-            </div>
+          <section className="grid items-center gap-10 pt-6 pb-12 lg:min-h-[calc(100dvh-56px)] lg:grid-cols-[1fr_auto] lg:gap-12 lg:py-10 [&>*]:min-w-0">
+            <HeroText q={q} info={info} shared={shared} />
             <div className="hidden lg:block">
               <PhoneFrame src={`/app?${q}&mode=device`} />
             </div>
             <div className="lg:hidden">
               <GlancePanel world={world} q={q} />
             </div>
+          </section>
+
+          {/* the hall as a miniature (a concept render, labelled as such): what "fastest line, empty seats" means at a glance */}
+          <section className="mb-12" aria-label="식당 개념도">
+            <figure className="relative overflow-hidden rounded-[24px] bg-canvas lg:rounded-[28px]">
+              <img src="/media/landing/hall-closeup.webp" alt="" width={2000} height={1333} className="h-[240px] w-full object-cover object-[50%_60%] select-none sm:h-[340px] lg:h-[440px]" draggable={false} />
+              <figcaption className="absolute top-3 right-3 rounded-full bg-white/90 px-3 py-1 text-[12px] text-ink-2 lg:top-auto lg:right-auto lg:bottom-4 lg:left-5 lg:text-[13px]">개념도 · 실제 배치와 인원은 다를 수 있어요</figcaption>
+              <div className="bg-white p-5 lg:absolute lg:top-8 lg:left-8 lg:max-w-[360px] lg:rounded-[20px] lg:bg-white/95 lg:p-6 lg:shadow-[0_8px_24px_rgba(23,35,61,.12)]">
+                <p className="text-[15px] font-semibold text-blue-ink">정문에서 가장 빠른 줄까지</p>
+                <p className="mt-1 text-[22px] leading-[30px] font-bold tracking-[-0.025em] lg:text-[26px] lg:leading-[34px]">어느 줄이 짧은지, 어디가 비었는지 가기 전에 봐요.</p>
+              </div>
+            </figure>
           </section>
 
           <section className="-mx-5 bg-floor px-5 py-12 lg:-mx-8 lg:rounded-[28px] lg:px-12 lg:py-14" aria-labelledby="flow-h">
@@ -546,5 +527,42 @@ function FlowIcon({ name }: { name: (typeof FLOW)[number][2] }) {
         </>
       )}
     </svg>
+  );
+}
+
+function HeroText({ q, info, shared }: { q: string; info: ReturnType<typeof useBackend>["info"]; shared: boolean }) {
+  return (
+    <div>
+              <h1 className="text-[34px] leading-[42px] font-extrabold tracking-[-0.035em] text-balance lg:text-[60px] lg:leading-[70px]">
+                학식 가기 전,
+                <br />
+                <span className="text-blue">줄도 자리도</span> 한눈에.
+              </h1>
+              <p className="mt-4 max-w-[34em] text-[16px] leading-[26px] text-ink-2 lg:mt-6 lg:text-[19px] lg:leading-[30px]">
+                단국대 죽전 혜당관 <b className="font-semibold text-ink">1947 COMMONS</b>의 대기시간과 빈자리를 AI 카메라로 미리 보고, 주문한 음식이 준비되면 휴대폰으로 확인해요.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-9">
+                {/* a full page load on purpose: entered by client-side navigation, the split demo's order feed missed the new order (guide stuck at step 2) */}
+                <a
+                  href={`/demo/split?${q}&fresh=1`}
+                  className="guide-pulse flex h-[60px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-blue px-8 text-[18px] font-bold text-white transition-colors hover:bg-blue-ink sm:inline-flex sm:w-auto"
+                >
+                  FLOWEAT 체험 시작
+                  <span className="rounded-full bg-blue-ink px-2.5 py-0.5 text-[13px] font-semibold text-white">약 2분</span>
+                </a>
+                <Link href={`/app?${q}`} className="text-[15px] font-semibold text-ink-2 underline decoration-line-2 underline-offset-4 hover:text-ink">
+                  학생 앱만 보기
+                </Link>
+              </div>
+              {/* the whole tour at a glance: what the start button will walk you through */}
+              <TourSteps />
+              <p className="t-sub mt-4 text-ink-3">
+                운영자 화면:{" "}
+                <Link href="/ops" className="font-semibold text-ink-2 underline decoration-line-2 underline-offset-2 hover:text-ink">
+                  AI 분석
+                </Link>
+                {info && !shared && <span className="block text-[12.5px]">이 브라우저 안에서만 주문이 오가는 한 기기 체험이에요.</span>}
+              </p>
+            </div>
   );
 }

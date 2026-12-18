@@ -37,17 +37,19 @@ const TOUR: [string, boolean][] = [
   ["AI 분석", true],
 ];
 
-const JOURNEY = [
-  ["가기 전 확인", "줄이 짧은 키오스크와 비어 보이는 자리를 미리 봐요."],
-  ["키오스크 주문 · 번호표 연결", "번호표의 QR을 찍으면 내 주문이 휴대폰에 연결돼요."],
-  ["준비되면 휴대폰으로", "매장이 번호를 부르면 휴대폰에서 바로 확인하고, 먹은 뒤엔 메뉴 별점을 남겨요."],
+/** how it works, in order: the sequence carries the meaning */
+const FLOW = [
+  ["AI 카메라가 세요", "줄 선 사람과 테이블 상태를 셉니다. 애매한 자리는 빈자리로 세지 않아요.", "camera"],
+  ["가기 전에 앱으로", "가장 빠른 줄과 빈자리를 지도에서 바로 확인해요.", "map"],
+  ["주문은 키오스크", "번호표 QR을 찍으면 내 주문이 휴대폰에 연결돼요.", "qr"],
+  ["준비되면 폰으로", "매장이 번호를 부르면 휴대폰에서 바로 알 수 있어요.", "bell"],
 ] as const;
 
 const HONESTY = [
-  ["실제 동작", "주문·번호표·호출·알림·메뉴 별점(이 브라우저에 저장)"],
-  ["실제 추론", "테스트 영상 AI(학교 영상 아님)"],
-  ["시뮬레이션", "대기·좌석 숫자"],
-  ["모의", "결제·학교 장비 연동"],
+  ["실제 동작", "주문·번호표·호출·메뉴 별점", "bg-free-bg text-[#07603d]"],
+  ["실제 추론", "테스트 영상 AI (학교 영상 아님)", "bg-ice text-blue-ink"],
+  ["시뮬레이션", "대기·좌석 숫자", "bg-normal-bg text-normal"],
+  ["모의", "결제·학교 장비 연동", "bg-white text-ink-2 ring-1 ring-line-2"],
 ] as const;
 
 export default function EntryHub() {
@@ -101,83 +103,79 @@ export default function EntryHub() {
         </header>
 
         <main>
-          <section className="grid items-center gap-8 pt-6 pb-12 lg:grid-cols-[1fr_400px] lg:gap-16 lg:pt-16 lg:pb-20 [&>*]:min-w-0">
+          <section className="grid items-center gap-10 pt-6 pb-12 lg:min-h-[calc(100dvh-56px)] lg:grid-cols-[1fr_auto] lg:gap-16 lg:py-10 [&>*]:min-w-0">
             <div>
-              <p className="t-sub font-medium text-ink-3">단국대 죽전 · 1947 COMMONS</p>
-              <h1 className="mt-2 text-[30px] leading-[38px] font-bold tracking-[-0.03em] lg:text-[44px] lg:leading-[54px]">
+              <h1 className="text-[34px] leading-[42px] font-extrabold tracking-[-0.035em] text-balance lg:text-[60px] lg:leading-[70px]">
                 학식 가기 전,
                 <br />
-                줄도 자리도 한눈에.
+                <span className="text-blue">줄도 자리도</span> 한눈에.
               </h1>
-              <p className="t-body mt-3 text-ink-2 lg:mt-4 lg:text-[17px] lg:leading-[26px]">대기시간과 좌석을 미리 확인하고, 내 음식의 준비 상태까지.</p>
-              <div className="mt-6 lg:mt-8">
+              <p className="mt-4 max-w-[34em] text-[16px] leading-[26px] text-ink-2 lg:mt-6 lg:text-[19px] lg:leading-[30px]">
+                단국대 죽전 혜당관 <b className="font-semibold text-ink">1947 COMMONS</b>의 대기시간과 빈자리를 AI 카메라로 미리 보고, 주문한 음식이 준비되면 휴대폰으로 확인해요.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-9">
                 <Link
                   href={`/demo/split?${q}&fresh=1`}
-                  className="guide-pulse flex h-[56px] w-full items-center justify-center gap-2 rounded-[var(--radius-tile)] bg-blue px-7 text-[17px] font-bold text-white transition-colors hover:bg-blue-ink sm:inline-flex sm:w-auto"
+                  className="guide-pulse flex h-[60px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-blue px-8 text-[18px] font-bold text-white transition-colors hover:bg-blue-ink sm:inline-flex sm:w-auto"
                 >
                   FLOWEAT 체험 시작
-                  <span className="rounded-full bg-blue-ink px-2 py-0.5 text-[13px] font-semibold text-white">약 2분</span>
+                  <span className="rounded-full bg-blue-ink px-2.5 py-0.5 text-[13px] font-semibold text-white">약 2분</span>
                 </Link>
-                {/* the whole tour at a glance: what the start button will walk you through */}
-                <ol className="mt-4 flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="체험 순서">
-                  {TOUR.map(([label, extra], i) => (
-                    <li key={label} className="flex items-center gap-1">
-                      {i > 0 && (
-                        <svg width="12" height="12" viewBox="0 0 12 12" className="text-ink-4" aria-hidden>
-                          <path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                      <span className={`inline-flex h-8 items-center gap-1.5 rounded-full pr-3 pl-1 text-[13.5px] font-semibold whitespace-nowrap ${extra ? "border border-dashed border-line-2 text-ink-3" : "bg-floor text-ink"}`}>
-                        <span className={`num grid size-6 place-items-center rounded-full text-[12px] font-bold ${extra ? "text-ink-3" : i === 0 ? "bg-blue text-white" : "bg-white text-ink-2"}`}>{extra ? "+" : i + 1}</span>
-                        {label}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-                <p className="t-sub mt-3 text-ink-3">
-                  따로 보기:{" "}
-                  <Link href={`/app?${q}`} className="font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">
-                    학생 앱
-                  </Link>
-                  {" · "}
-                  <Link href="/ops" className="font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">
-                    AI 분석
-                  </Link>
-                  {info && !shared && <span className="block text-[12.5px]">이 브라우저 안에서만 주문이 오가는 한 기기 체험이에요.</span>}
-                </p>
+                <Link href={`/app?${q}`} className="text-[15px] font-semibold text-ink-2 underline decoration-line-2 underline-offset-4 hover:text-ink">
+                  학생 앱만 보기
+                </Link>
               </div>
+              {/* the whole tour at a glance: what the start button will walk you through */}
+              <TourSteps />
+              <p className="t-sub mt-4 text-ink-3">
+                운영자 화면:{" "}
+                <Link href="/ops" className="font-semibold text-ink-2 underline decoration-line-2 underline-offset-2 hover:text-ink">
+                  AI 분석
+                </Link>
+                {info && !shared && <span className="block text-[12.5px]">이 브라우저 안에서만 주문이 오가는 한 기기 체험이에요.</span>}
+              </p>
             </div>
-            <GlancePanel world={world} q={q} />
+            <div className="hidden lg:block">
+              <PhoneFrame src={`/app?${q}&mode=device`} />
+            </div>
+            <div className="lg:hidden">
+              <GlancePanel world={world} q={q} />
+            </div>
           </section>
 
-          <section className="border-t border-line pt-8" aria-labelledby="journey-h">
-            <h2 id="journey-h" className="sr-only">
-              이렇게 써요
+          <section className="-mx-5 bg-floor px-5 py-12 lg:-mx-8 lg:rounded-[28px] lg:px-12 lg:py-14" aria-labelledby="flow-h">
+            <h2 id="flow-h" className="text-[24px] leading-8 font-bold tracking-[-0.025em] lg:text-[30px] lg:leading-10">
+              카메라가 보고, 앱이 알려 주고, <span className="text-blue">줄은 짧게.</span>
             </h2>
-            <ol className="grid gap-6 sm:grid-cols-3 sm:gap-8">
-              {JOURNEY.map(([title, body], i) => (
-                <li key={title}>
-                  <p className="t-micro num font-semibold text-blue-ink">{String(i + 1).padStart(2, "0")}</p>
-                  <p className="t-row mt-1 font-semibold">{title}</p>
-                  <p className="t-sub mt-0.5 text-ink-2">{body}</p>
+            <ol className="mt-8 grid gap-4 lg:grid-cols-4 lg:gap-0">
+              {FLOW.map(([title, body, icon], i) => (
+                <li key={title} className="relative flex gap-4 lg:block lg:pr-8">
+                  {i < FLOW.length - 1 && <span className="absolute top-7 right-4 left-[72px] hidden h-0.5 bg-line-2 lg:block" aria-hidden />}
+                  <span className="grid size-14 shrink-0 place-items-center rounded-[16px] bg-white text-blue shadow-[0_1px_2px_rgba(0,0,0,.06),0_4px_12px_rgba(23,35,61,.06)]">
+                    <FlowIcon name={icon} />
+                  </span>
+                  <span className="block lg:mt-4">
+                    <span className="block text-[17px] leading-6 font-bold tracking-[-0.02em]">{title}</span>
+                    <span className="mt-1 block text-[14.5px] leading-[22px] text-ink-2">{body}</span>
+                  </span>
                 </li>
               ))}
             </ol>
           </section>
 
           <section className="mt-10 pb-8" aria-label="실제와 시뮬레이션">
-            <dl className="t-sub flex flex-wrap items-center gap-x-5 gap-y-2">
-              {HONESTY.map(([k, v]) => (
-                <div key={k} className="flex gap-1.5">
-                  <dt className="font-semibold text-ink">{k}</dt>
+            <dl className="flex flex-wrap items-center gap-2">
+              {HONESTY.map(([k, v, tone]) => (
+                <div key={k} className="flex items-center gap-2 rounded-full bg-floor py-1.5 pr-3.5 pl-1.5 text-[13px]">
+                  <dt className={`rounded-full px-2 py-0.5 text-[12px] font-bold ${tone}`}>{k}</dt>
                   <dd className="text-ink-2">{v}</dd>
                 </div>
               ))}
-              <div>
+              <div className="px-1.5">
                 <dt className="sr-only">자세히</dt>
                 <dd>
-                  <Link href="/data" className="font-medium text-ink-2 underline decoration-line-2 underline-offset-[3px] hover:text-ink">
-                    데이터 근거
+                  <Link href="/data" className="text-[13px] font-semibold text-ink-2 underline decoration-line-2 underline-offset-[3px] hover:text-ink">
+                    데이터 근거 →
                   </Link>
                 </dd>
               </div>
@@ -480,5 +478,72 @@ function GlanceBody({ world, s, q }: { world: World; s: NonNullable<ReturnType<t
         학생 앱에서 6곳 모두 보기 →
       </Link>
     </>
+  );
+}
+
+/** The real student app, live, in a phone: what a student would see right now. */
+function PhoneFrame({ src }: { src: string }) {
+  const S = 0.86;
+  return (
+    <div className="relative rounded-[54px] bg-[#16181d] p-[11px] shadow-[0_30px_60px_-20px_rgba(23,35,61,.35),0_0_0_1px_rgba(0,0,0,.04)]" style={{ width: 390 * S + 22 }}>
+      <div className="overflow-hidden rounded-[44px] bg-white" style={{ width: 390 * S, height: 844 * S }}>
+        <iframe title="FLOWEAT 학생 앱 (실제 화면)" src={src} width={390} height={844} className="origin-top-left border-0" style={{ transform: `scale(${S})` }} />
+      </div>
+      <p className="t-sub absolute -bottom-9 left-0 w-full text-center text-ink-3">실제 학생 앱 · 눌러서 써 볼 수 있어요</p>
+    </div>
+  );
+}
+
+const TOUR_MAIN = TOUR.filter(([, extra]) => !extra).map(([l]) => l);
+const TOUR_EXTRA = TOUR.filter(([, extra]) => extra).map(([l]) => l);
+function TourSteps() {
+  return (
+    <div className="mt-8 lg:mt-10">
+      <ol className="flex max-w-[600px] items-start" aria-label="체험 순서">
+        {TOUR_MAIN.map((label, i) => (
+          <li key={label} className="relative flex flex-1 flex-col items-center text-center">
+            {i > 0 && <span className="absolute top-[13px] right-1/2 h-0.5 w-full bg-line-2" aria-hidden />}
+            <span className={`num relative z-[1] grid size-7 place-items-center rounded-full text-[13px] font-bold ${i === 0 ? "bg-blue text-white" : "bg-white text-ink-2 ring-2 ring-line-2"}`}>{i + 1}</span>
+            <span className="mt-2 px-1 text-[13px] leading-[18px] font-semibold text-ink-2 break-keep">{label}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="t-sub mt-3 text-ink-3">더 보기: {TOUR_EXTRA.join(" · ")}</p>
+    </div>
+  );
+}
+
+function FlowIcon({ name }: { name: (typeof FLOW)[number][2] }) {
+  const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg viewBox="0 0 24 24" className="size-7" aria-hidden>
+      {name === "camera" && (
+        <>
+          <rect x="3" y="7" width="13" height="10" rx="2.5" {...p} />
+          <path d="M16 11l5-3v8l-5-3" {...p} />
+          <circle cx="9.5" cy="12" r="2.2" {...p} />
+        </>
+      )}
+      {name === "map" && (
+        <>
+          <path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z" {...p} />
+          <path d="M9 4v13.5M15 6.5V20" {...p} />
+        </>
+      )}
+      {name === "qr" && (
+        <>
+          <rect x="4" y="4" width="6" height="6" rx="1" {...p} />
+          <rect x="14" y="4" width="6" height="6" rx="1" {...p} />
+          <rect x="4" y="14" width="6" height="6" rx="1" {...p} />
+          <path d="M14 14h2v2M20 14v.01M14 20h.01M17 17h3v3" {...p} />
+        </>
+      )}
+      {name === "bell" && (
+        <>
+          <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" {...p} />
+          <path d="M10 20.5a2 2 0 0 0 4 0" {...p} />
+        </>
+      )}
+    </svg>
   );
 }

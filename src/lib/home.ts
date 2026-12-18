@@ -48,6 +48,8 @@ export interface HomeSummary {
     level: keyof typeof SEAT_SENTENCE;
   } | null;
   sentence: string | null;
+  /** the line half of the sentence alone (the home card's headline) */
+  lineSentence: string | null;
 }
 
 const isSingle = (zoneId: string) => ZONES.find((z) => z.id === zoneId)?.seatsPerTable === 1;
@@ -71,8 +73,11 @@ export function homeSummary(w: World | null): HomeSummary | null {
         level: w.overall.tableLevel,
       }
     : null;
-  const parts = [lvl ? LINE_LEVEL[lvl].sentence : null, seats ? SEAT_SENTENCE[seats.level] : null].filter(Boolean);
-  return { line: lvl ? { level: lvl, people } : null, wait, faster, seats, sentence: parts.length ? `${parts.join(". ")}.` : null };
+  // a long hall but one line that moves now: say both, so the headline and the fastest wait never read as a contradiction
+  const quickLine = (lvl === "busy" || lvl === "very_busy") && Number.isFinite(w.overall.fastestP80) && w.overall.fastestP80 <= 180;
+  const lineSentence = lvl ? (quickLine ? "줄이 길지만, 금방 되는 줄이 있어요" : LINE_LEVEL[lvl].sentence) : null;
+  const parts = [lineSentence, seats ? SEAT_SENTENCE[seats.level] : null].filter(Boolean);
+  return { line: lvl ? { level: lvl, people } : null, wait, faster, seats, sentence: parts.length ? `${parts.join(". ")}.` : null, lineSentence };
 }
 
 export { TABLE_LEVEL };

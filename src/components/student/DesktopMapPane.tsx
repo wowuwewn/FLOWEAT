@@ -35,6 +35,7 @@ export function DesktopMapPane() {
             <PickupMap brandId={pickupBrand} />
           </div>
         ) : (
+          <div className="aspect-[390/386] max-h-full w-full max-w-[600px]">
           <HallMap
             fit
             kiosks={world.kiosks}
@@ -45,6 +46,7 @@ export function DesktopMapPane() {
               if (id && path !== "/app") router.push("/app");
             }}
           />
+          </div>
         ))}
       </div>
     </div>

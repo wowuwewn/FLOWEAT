@@ -324,8 +324,9 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
     <div className="relative z-[1] -mt-2 rounded-t-[16px] bg-white px-5 pt-4 shadow-[0_-2px_12px_rgba(0,0,0,.06)] lg:mt-1 lg:shadow-none">
       <div className="flex items-baseline justify-between gap-3">
         <p className="flex min-w-0 items-center gap-1.5 text-[17px] leading-6 font-bold tracking-[-0.02em]">
-          <span className="truncate">{lv ? lv.sentence : "줄 정보가 부족해요"}</span>
-          {lv && <span className={`shrink-0 rounded px-1.5 py-0.5 text-[12px] leading-4 font-bold text-ink ${lv.bg}`}>{lv.label}</span>}
+          {lv && <i className={`size-2.5 shrink-0 rounded-full ${lv.dot}`} aria-hidden />}
+          <span className="truncate">{s.lineSentence ?? "줄 정보가 부족해요"}</span>
+          {lv && <span className="sr-only">({lv.label})</span>}
           <button onClick={() => onHow("wait")} aria-haspopup="dialog" aria-label="어떻게 계산하나요?" className="-m-2.5 grid size-11 shrink-0 place-items-center text-ink-2">
             <svg viewBox="0 0 20 20" className="size-[17px]" aria-hidden>
               <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.5" />
@@ -344,7 +345,7 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
       <div className="mt-2.5 grid grid-cols-[1fr_1px_1fr] items-center">
         <div className="min-w-0">
           <p className="text-[13px] font-medium text-ink-2">{isBest ? "가장 빠른 줄" : "고른 줄"}</p>
-          <p className={`num mt-0.5 leading-tight font-extrabold tracking-[-0.02em] ${s.wait ? "text-[30px] text-blue" : "text-[20px] text-ink-3"}`} data-testid="home-wait">
+          <p className={`num mt-0.5 leading-tight font-extrabold tracking-[-0.03em] ${s.wait ? "text-[34px] text-blue" : "text-[20px] text-ink-3"}`} data-testid="home-wait">
             {isBest ? (s.wait ?? "정보 부족") : minuteRange(target.p20, target.p80)}
           </p>
           <p className="t-micro num mt-0.5 text-ink-2">
@@ -356,7 +357,7 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
           <span className="block text-[13px] font-medium text-ink-2">지금 빈자리</span>
           {seats ? (
             <>
-              <span className="num mt-0.5 block text-[30px] leading-tight font-extrabold tracking-[-0.02em] text-ink">
+              <span className="num mt-0.5 block text-[34px] leading-tight font-extrabold tracking-[-0.03em] text-ink">
                 {total}
                 <span className="ml-0.5 text-[17px] font-bold">석</span>
               </span>
@@ -381,7 +382,7 @@ function HomeCard({ target, onHow, onSeats, onRoute, onPickup, onTrends, onLines
               <Legend c="#c9ced6" t="평소" />
             </span>
           </span>
-          <span className="mt-1.5 flex h-7 items-end gap-[3px]" aria-hidden>
+          <span className="mt-1.5 flex h-9 items-end gap-[3px]" aria-hidden>
             {pt.slots.map((x) => {
               const v = x.today ?? x.forecast ?? x.usual;
               const c = x.isNow ? "#1e62e6" : x.today != null ? "#6b7280" : x.forecast != null ? "#8fb0f0" : "#c9ced6";

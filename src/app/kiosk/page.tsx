@@ -289,7 +289,7 @@ export default function KioskPage() {
                   <p className="t-body px-4 pt-1 text-ink-3 max-sm:hidden sm:px-5">메뉴를 고르세요</p>
                 )}
                 {cartBrands.length > 1 && (
-                  <p className="t-sub mx-4 mt-2 text-blue-ink sm:mx-5">매장 {cartBrands.length}곳 · 번호표가 {cartBrands.length}장 나와요</p>
+                  <p className="t-sub mx-4 mt-2 text-blue-ink sm:mx-5">매장 {cartBrands.length}곳 · 영수증이 {cartBrands.length}장 나와요</p>
                 )}
                 <div className="flex items-center gap-2.5 px-4 pt-2.5 pb-4 sm:px-5">
                   <div className="shrink-0">

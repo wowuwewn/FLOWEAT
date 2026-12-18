@@ -80,7 +80,15 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
           </ol>
           {late && <p className="t-sub mt-2 text-ink-3">평소보다 늦어지고 있어요</p>}
           <p className={`mt-3 rounded-[8px] px-3.5 py-2.5 text-[12.5px] leading-5 bg-[#f5f6f8] text-ink-2`}>
-            호출 모니터에 <b className="num font-bold">{o.displayNumber}</b>번이 뜨면 영수증을 들고 카운터로 가요.
+            {isReady ? (
+              <>
+                <b className="num font-bold">{o.displayNumber}</b>번이 호출됐어요. 영수증을 들고 아래 받는 곳으로 가요.
+              </>
+            ) : (
+              <>
+                호출 모니터에 <b className="num font-bold">{o.displayNumber}</b>번이 뜨면 영수증을 들고 카운터로 가요.
+              </>
+            )}
           </p>
           <div className="mt-3.5 flex items-center justify-between gap-2">
             <span className="text-[14px] font-bold text-ink">받는 곳</span>

@@ -41,7 +41,7 @@ export default function MyOrdersPage() {
       ) : active.length === 0 && ended.length === 0 ? (
         <div className="px-5 pt-12">
           <p className="text-center text-[20px] leading-7 font-bold tracking-[-0.02em]">아직 연결된 주문이 없어요</p>
-          <p className="t-body mt-1 text-center text-ink-2">키오스크 번호표의 QR을 찍으면 여기서 따라가요</p>
+          <p className="t-body mt-1 text-center text-ink-2">키오스크 영수증의 QR을 찍으면 여기서 따라가요</p>
           <ol className="mx-auto mt-8 max-w-[300px] space-y-0" aria-label="이렇게 연결돼요">
             {EMPTY_STEPS.map(([title, body], i) => (
               <li key={title} className="relative flex gap-3.5 pb-5 last:pb-0">
@@ -56,7 +56,7 @@ export default function MyOrdersPage() {
           </ol>
           <Link href="/app/scan" className="mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-blue text-[16px] font-bold text-white active:bg-blue-ink">
             <IconScan className="size-5" />
-            번호표 QR 찍기
+            영수증 QR 찍기
           </Link>
         </div>
       ) : (
@@ -101,7 +101,7 @@ function NotifyRow({ perm, onAsk }: { perm: Perm; onAsk: () => void }) {
 }
 
 const EMPTY_STEPS = [
-  ["번호표 QR 찍기", "키오스크에서 주문하면 번호표에 QR이 있어요"],
+  ["영수증 QR 찍기", "키오스크에서 주문하면 영수증에 QR이 있어요"],
   ["만드는 중", "내 번호와 받는 곳이 여기에 떠요"],
   ["준비 완료", "매장이 번호를 부르면 바로 알려 드려요"],
 ] as const;

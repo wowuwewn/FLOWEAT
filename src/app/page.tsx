@@ -30,7 +30,7 @@ const SHORTCUTS = [
 const TOUR: [string, boolean][] = [
   ["가기 전 줄·자리 확인", false],
   ["키오스크 주문", false],
-  ["번호표 연결", false],
+  ["영수증 QR 연결", false],
   ["매장 호출", false],
   ["준비 완료", false],
   ["메뉴 별점", true],
@@ -41,12 +41,12 @@ const TOUR: [string, boolean][] = [
 const FLOW = [
   ["AI 카메라가 세요", "줄 선 사람과 테이블 상태를 셉니다. 애매한 자리는 빈자리로 세지 않아요.", "camera"],
   ["가기 전에 앱으로", "가장 빠른 줄과 빈자리를 지도에서 바로 확인해요.", "map"],
-  ["주문은 키오스크", "번호표 QR을 찍으면 내 주문이 휴대폰에 연결돼요.", "qr"],
+  ["주문은 키오스크", "영수증 QR을 찍으면 내 주문이 휴대폰에 연결돼요.", "qr"],
   ["준비되면 폰으로", "매장이 번호를 부르면 휴대폰에서 바로 알 수 있어요.", "bell"],
 ] as const;
 
 const HONESTY = [
-  ["실제 동작", "주문·번호표·호출·메뉴 별점", "bg-free-bg text-[#07603d]"],
+  ["실제 동작", "주문·영수증 QR·호출·메뉴 별점", "bg-free-bg text-[#07603d]"],
   ["실제 추론", "테스트 영상 AI (학교 영상 아님)", "bg-ice text-blue-ink"],
   ["시뮬레이션", "대기·좌석 숫자", "bg-normal-bg text-normal"],
   ["모의", "결제·학교 장비 연동", "bg-white text-ink-2 ring-1 ring-line-2"],
@@ -114,13 +114,14 @@ export default function EntryHub() {
                 단국대 죽전 혜당관 <b className="font-semibold text-ink">1947 COMMONS</b>의 대기시간과 빈자리를 AI 카메라로 미리 보고, 주문한 음식이 준비되면 휴대폰으로 확인해요.
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 lg:mt-9">
-                <Link
+                {/* a full page load on purpose: entered by client-side navigation, the split demo's order feed missed the new order (guide stuck at step 2) */}
+                <a
                   href={`/demo/split?${q}&fresh=1`}
                   className="guide-pulse flex h-[60px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-blue px-8 text-[18px] font-bold text-white transition-colors hover:bg-blue-ink sm:inline-flex sm:w-auto"
                 >
                   FLOWEAT 체험 시작
                   <span className="rounded-full bg-blue-ink px-2.5 py-0.5 text-[13px] font-semibold text-white">약 2분</span>
-                </Link>
+                </a>
                 <Link href={`/app?${q}`} className="text-[15px] font-semibold text-ink-2 underline decoration-line-2 underline-offset-4 hover:text-ink">
                   학생 앱만 보기
                 </Link>

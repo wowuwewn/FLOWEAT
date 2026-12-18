@@ -13,7 +13,7 @@ export async function orderTwoBrands(kiosk: Page) {
   await kiosk.getByRole("button", { name: /오색비빔밥/ }).first().click();
   await kiosk.getByRole("tab", { name: /^값찌개/ }).click();
   await kiosk.getByRole("button", { name: /순두부찌개\(밥포함\)/ }).first().click();
-  await expect(kiosk.getByText("번호표가 2장 나와요")).toBeVisible();
+  await expect(kiosk.getByText("영수증이 2장 나와요")).toBeVisible();
   await kiosk.getByRole("button", { name: /결제하기/ }).click();
   await kiosk.getByRole("button", { name: "모의 결제 완료" }).click();
   await expect(kiosk.getByTestId("ticket")).toHaveCount(2);

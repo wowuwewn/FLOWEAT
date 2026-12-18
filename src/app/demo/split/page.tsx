@@ -465,13 +465,13 @@ export default function SplitDemo() {
     step === 4 && toCall ? (
       <span className="inline-flex shrink-0 items-center gap-1.5">
         <span className="inline-flex h-8 items-center rounded-full bg-ice px-3 text-[13.5px] font-semibold whitespace-nowrap text-blue-ink" data-testid="call-target">
-          내 번호표 · {brandName(toCall.brandId)} <span className="num ml-1 text-[16px] font-bold">{toCall.displayNumber}</span>번
+          내 주문번호 · {brandName(toCall.brandId)} <span className="num ml-1 text-[16px] font-bold">{toCall.displayNumber}</span>번
         </span>
         {linked.length > 1 && <span className="t-micro whitespace-nowrap text-ink-3">(다른 매장 주문은 그대로 둬요)</span>}
       </span>
     ) : null;
   const reopenBtn = reopen ? (
-    <button onClick={() => openTicket(reopen)} className="h-10 shrink-0 rounded-full bg-blue px-4 text-[14px] font-semibold text-white hover:bg-blue-ink">
+    <button onClick={() => openTicket(reopen)} className="guide-pulse h-10 shrink-0 rounded-full bg-blue px-4 text-[14px] font-semibold text-white hover:bg-blue-ink">
       학생 앱에 바로 연결
     </button>
   ) : null;
@@ -737,7 +737,7 @@ function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElemen
   if (step === 2) {
     const d = frameDoc(frames.kiosk);
     if (!d) return { el: null, text: "키오스크에서 메뉴를 하나 주문하세요." };
-    if (kioskStep === "pay") return { el: buttonByText(d, /^모의 결제 완료$/), text: "‘모의 결제 완료’를 누르면 번호표가 나와요." };
+    if (kioskStep === "pay") return { el: buttonByText(d, /^모의 결제 완료$/), text: "‘모의 결제 완료’를 누르면 영수증이 나와요." };
     if (kioskStep === "menu") {
       const pay = buttonByText(d, /결제하기/);
       if (pay) return { el: pay, text: "‘결제하기’를 누르세요. 메뉴 하나면 충분해요." };
@@ -747,10 +747,10 @@ function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElemen
     return { el: buttonByText(d, /^주문하기$/), text: "키오스크에서 노란 ‘주문하기’를 누르세요." };
   }
   if (step === 3) {
-    if (reopen) return { el: null, text: "번호표 화면이 닫혔어요. ‘학생 앱에 바로 연결’을 누르세요. 번호표 QR을 찍은 것과 같아요." };
+    if (reopen) return { el: null, text: "영수증 화면이 닫혔어요. ‘학생 앱에 바로 연결’을 누르세요. 영수증 QR을 찍은 것과 같아요." };
     const d = frameDoc(frames.kiosk);
     const link = d ? Array.from(d.querySelectorAll('[data-testid="ticket-link"]')).find((e) => shown(e) && !/연결됨/.test(e.textContent ?? "")) ?? null : null;
-    return { el: link, text: "번호표 아래 ‘학생 앱에 연결’을 누르세요. 번호표 QR을 휴대폰으로 찍은 것과 같아요." };
+    return { el: link, text: "영수증 아래 ‘학생 앱에 연결’을 누르세요. 영수증 QR을 휴대폰으로 찍은 것과 같아요." };
   }
   if (step === 4) {
     const d = frameDoc(frames.staff);
@@ -762,7 +762,7 @@ function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElemen
     const typed = (d.querySelector('[data-testid="pad-display"]')?.textContent ?? "").trim();
     if (typed !== n) {
       const chip = d.querySelector(`button[aria-label="${n}번 입력"]`);
-      return { el: shown(chip) ? chip : d.querySelector('[aria-label="숫자 키패드"]'), text: `내 번호표 ${n}번을 누르세요. ‘접수된 번호’에 있어요.` };
+      return { el: shown(chip) ? chip : d.querySelector('[aria-label="숫자 키패드"]'), text: `내 주문번호 ${n}번을 누르세요. ‘접수된 번호’에 있어요.` };
     }
     return { el: buttonByText(d, /^호출$/), text: `${n}번이 들어갔어요. ‘호출’을 누르세요.` };
   }

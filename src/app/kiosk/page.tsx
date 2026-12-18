@@ -10,7 +10,6 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { brands, demoPreparing, getBrand, getMenu, menusOf, type Menu } from "@/core/catalog";
-import { kioskById } from "@/core/layout";
 import type { CartLine, PlaceOrderResult } from "@/core/orders/types";
 import { prepForMenu } from "@/core/world";
 import { BackendError } from "@/client/backend";
@@ -147,7 +146,6 @@ export default function KioskPage() {
     }
   };
 
-  const kiosk = kioskById(kioskId);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const onLocalhost = typeof window !== "undefined" && /^(localhost|127\.)/.test(window.location.hostname);
   const brand = getBrand(brandId)!;
@@ -463,7 +461,7 @@ export default function KioskPage() {
         </AnimatePresence>
 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-0.5 border-t border-[#dcdad2] bg-white px-4 py-2 text-[12px] text-ink-3 sm:px-5">
-          <span>모의 키오스크 · {kiosk?.label ?? kioskId}</span>
+          <span>모의 키오스크</span>
           <span className="whitespace-nowrap">
             {demo ? <>세션 {demo.session}</> : null}
             {info?.kind === "device" ? " · 한 기기 체험" : ""}

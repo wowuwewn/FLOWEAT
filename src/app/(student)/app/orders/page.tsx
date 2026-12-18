@@ -60,14 +60,14 @@ export default function MyOrdersPage() {
           </Link>
         </div>
       ) : (
-        <div className="border-t-8 border-floor">
+        <div className="space-y-3 px-4">
           {active.map((r) => (
             <OrderCard key={r.token} r={r} onClose={() => backend?.close(r.token)} onForget={() => removeMyOrder(r.token)} />
           ))}
           {ended.length > 0 && (
-            <details className="border-t-8 border-floor px-5 pt-2">
+            <details className="pt-2">
               <summary className="t-body cursor-pointer px-1 py-2 font-medium text-ink-3">끝난 주문 {ended.length}건</summary>
-              <div className="-mx-5 mt-3 pb-2">
+              <div className="mt-3 space-y-3 pb-2">
                 {ended.map((r) => (
                   <OrderCard key={r.token} r={r} onForget={() => removeMyOrder(r.token)} />
                 ))}

@@ -25,138 +25,113 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
   const rateHref = useRateHref(o.brandId, rateId);
   const canRate = !!rateId && (isReady || o.status === "closed");
 
-  const accent = isReady ? "text-free-ink" : finished ? "text-ink-3" : "text-blue";
   return (
     <motion.article
       layout={!reduce}
-      className={`border-b-8 border-floor bg-white last:border-b-0 ${finished ? "text-ink-3" : "text-ink"}`}
+      className={`overflow-hidden rounded-[16px] ${isReady ? "bg-white text-ink ring-2 ring-[#3cbf83]" : finished ? "bg-floor text-ink-3" : "bg-white text-ink ring-1 ring-line"}`}
       style={isReady && !reduce ? { animation: "ready-pop 520ms var(--ease-out-soft)" } : undefined}
       aria-label={`${brand?.name} ${o.displayNumber}번 주문, ${isReady ? "준비 완료" : finished ? "추적 종료" : "만드는 중"}`}
       data-testid="order-card"
       data-status={o.status}
     >
       {isReady && (
-        <p className="flex h-12 items-center gap-2 bg-free-bg px-5 text-[16px] font-bold text-free-ink">
-          <svg viewBox="0 0 20 20" className="size-5" aria-hidden>
-            <circle cx="10" cy="10" r="9" fill="currentColor" />
-            <path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <p className="flex items-center gap-2 bg-[#e7f7ee] px-5 py-2.5 text-[15px] font-bold text-[#08734a]">
+          <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden>
+            <circle cx="10" cy="10" r="9" fill="#3cbf83" />
+            <path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           준비 완료 · 카운터에서 받아 가세요
         </p>
       )}
-
-      <div className="px-5 pt-5">
-        <p className="truncate text-[20px] leading-7 font-bold tracking-[-0.02em]">{brand?.name}</p>
-        <p className="t-label mt-0.5 text-ink-3">
-          {isReady ? (o.readyAt ? `${since(o.readyAt, now)} 준비 완료` : "준비 완료") : finished ? (o.status === "closed" ? "받은 주문" : "추적 종료") : `만드는 중 · ${since(o.acceptedAt, now)} 주문`}
-        </p>
-
-        <p className="t-label mt-5 text-ink-3">주문번호</p>
-        <p className={`t-num-xl num ${accent} ${large ? "lg:text-[56px] lg:leading-[60px]" : ""}`}>{o.displayNumber}</p>
-        {!finished && (
-          <p className="mt-2 text-[16px] leading-6 font-semibold tracking-[-0.01em]">
-            {isReady ? "영수증을 들고 카운터로 가요" : o.prepEstimate ? `보통 ${prepText(o.prepEstimate.p50, o.prepEstimate.p80)} 걸려요` : "만들고 있어요"}
+      <div className="flex items-start justify-between gap-3 px-5 pt-4">
+        <div className="min-w-0">
+          <p className="truncate text-[18px] leading-6 font-bold tracking-[-0.02em]">
+            {brand?.name}
+            {!finished && <span className={`ml-2 rounded px-1.5 py-0.5 align-[2px] text-[11px] font-bold ${isReady ? "bg-[#e7f7ee] text-[#08734a]" : "bg-[#eaf1ff] text-blue-ink"}`}>{isReady ? "준비 완료" : "만드는 중"}</span>}
           </p>
-        )}
+          <p className="t-sub text-ink-3">
+            {isReady ? (o.readyAt ? `${since(o.readyAt, now)} 준비 완료` : "준비 완료") : finished ? (o.status === "closed" ? "받은 주문" : "추적 종료") : `${since(o.acceptedAt, now)} 주문`}
+          </p>
+        </div>
+        <p className={`num shrink-0 text-right leading-none font-extrabold tracking-[-0.03em] ${isReady ? "text-[#08734a]" : finished ? "" : "text-blue"} ${large ? "text-[48px]" : "text-[40px]"}`}>
+          <span className="mb-1 block text-[11px] font-semibold tracking-normal text-ink-3">주문번호</span>
+          {o.displayNumber}
+        </p>
       </div>
 
       {!finished && (
-        <>
-          <div className="px-5 pt-5 pb-5">
-            {/* real states only: accepted (주문 받음 → 만드는 중) → ready → received */}
-            <StepTracker steps={["주문 받음", "만드는 중", "준비 완료", "받음"]} at={isReady ? 2 : 1} tone={isReady ? "free" : "blue"} label="진행 상태" />
-            {late && <p className="t-label mt-3 text-ink-3">평소보다 늦어지고 있어요</p>}
-            <p className="t-label mt-4 rounded-tile bg-floor px-4 py-3.5 text-ink-2">
-              {isReady ? (
-                <>
-                  <b className="num font-bold">{o.displayNumber}</b>번이 호출됐어요. 영수증을 들고 아래 받는 곳으로 가요.
-                </>
-              ) : (
-                <>
-                  호출 모니터에 <b className="num font-bold">{o.displayNumber}</b>번이 뜨면 영수증을 들고 카운터로 가요.
-                </>
-              )}
-            </p>
+        <div className="px-5 pt-3 pb-4">
+          <p className="text-[17px] leading-6 font-bold tracking-[-0.015em]">
+            {isReady ? "영수증을 들고 카운터로 가요" : o.prepEstimate ? `보통 ${prepText(o.prepEstimate.p50, o.prepEstimate.p80)} 걸려요` : "만들고 있어요"}
+          </p>
+          {/* real states only: accepted (주문 받음 → 만드는 중) → ready → received */}
+          <ol className="mt-3 grid grid-cols-4 text-center text-[12px]" aria-label="진행 상태">
+            {(["주문 받음", "만드는 중", "준비 완료", "받음"] as const).map((t, i) => {
+              const at = isReady ? 2 : 1;
+              const done = i <= at;
+              return (
+                <li key={t} className={`relative pt-4 ${i === at ? "font-bold" : ""} ${isReady ? (done ? (i === at ? "text-[#08734a]" : "text-ink-2") : "text-ink-3") : done ? (i === at ? "text-blue-ink" : "text-ink-2") : "text-ink-3"}`} aria-current={i === at ? "step" : undefined}>
+                  <span className={`absolute top-[5px] right-0 left-0 h-[3px] ${i < at ? (isReady ? "bg-[#3cbf83]" : "bg-blue") : i === at ? (isReady ? "bg-gradient-to-r from-[#3cbf83] from-50% to-line to-50%" : "bg-gradient-to-r from-blue from-50% to-line to-50%") : "bg-line"}`} aria-hidden />
+                  <span className={`absolute top-0 left-1/2 size-[13px] -translate-x-1/2 rounded-full ${done ? (isReady ? "bg-[#3cbf83]" : "bg-blue") : "bg-line"}`} aria-hidden />
+                  {t}
+                </li>
+              );
+            })}
+          </ol>
+          {late && <p className="t-sub mt-2 text-ink-3">평소보다 늦어지고 있어요</p>}
+          <p className={`mt-3 rounded-[8px] px-3.5 py-2.5 text-[12.5px] leading-5 bg-[#f5f6f8] text-ink-2`}>
+            {isReady ? (
+              <>
+                <b className="num font-bold">{o.displayNumber}</b>번이 호출됐어요. 영수증을 들고 아래 받는 곳으로 가요.
+              </>
+            ) : (
+              <>
+                호출 모니터에 <b className="num font-bold">{o.displayNumber}</b>번이 뜨면 영수증을 들고 카운터로 가요.
+              </>
+            )}
+          </p>
+          <div className="mt-3.5 flex items-center justify-between gap-2">
+            <span className="text-[14px] font-bold text-ink">받는 곳</span>
+            <Link href={pickupHref} className={`t-sub flex min-h-11 items-center gap-1 font-medium underline-offset-2 hover:underline text-ink-2`}>
+              <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
+                <path d="M10 17s5-4.6 5-8.5A5 5 0 0 0 5 8.5C5 12.4 10 17 10 17z" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <circle cx="10" cy="8.5" r="1.8" fill="currentColor" />
+              </svg>
+              {loc ? `${bandName(o.brandId)}${loc.text}` : "위치 미확인"}
+            </Link>
           </div>
-
-          <div className="h-2 bg-floor" aria-hidden />
-
-          <div className="px-5 pt-5 pb-5">
-            <div className="flex items-baseline justify-between gap-2">
-              <h3 className="t-head">받는 곳</h3>
-              <Link href={pickupHref} className="flex min-h-11 items-center gap-1 text-[15px] font-medium text-ink-2 underline-offset-2 hover:underline">
-                <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
-                  <path d="M10 17s5-4.6 5-8.5A5 5 0 0 0 5 8.5C5 12.4 10 17 10 17z" fill="none" stroke="currentColor" strokeWidth="1.75" />
-                  <circle cx="10" cy="8.5" r="1.8" fill="currentColor" />
-                </svg>
-                {loc ? `${bandName(o.brandId)}${loc.text}` : "위치 미확인"}
-              </Link>
-            </div>
-            <PickupMap brandId={o.brandId} className="mt-2" />
-          </div>
-        </>
+          <PickupMap brandId={o.brandId} className="mt-1" />
+        </div>
+      )}
+      {finished && <div className="h-4" />}
+      {canRate && (
+        <Link
+          href={rateHref}
+          className={`mx-5 mb-4 flex h-11 items-center justify-center gap-1.5 rounded-[12px] text-[15px] font-semibold bg-white text-ink ring-1 ring-line`}
+          data-testid="rate-link"
+        >
+          <svg viewBox="0 0 20 20" className="size-4" aria-hidden>
+            <path d="M10 1.6l2.47 5.3 5.8.68-4.29 3.96 1.15 5.73L10 14.4l-5.13 2.87 1.15-5.73L1.73 7.58l5.8-.68z" fill="currentColor" />
+          </svg>
+          먹은 메뉴 평가하기 <span className="font-normal opacity-80">(선택)</span>
+        </Link>
       )}
 
-      {(canRate || onClose || onForget) && (
-        <div className={`space-y-2 px-5 pb-5 ${finished ? "pt-4" : ""}`}>
+      {(onClose || onForget) && (
+        <div className="flex border-t border-line">
           {isReady && onClose && (
-            <button onClick={onClose} className="flex h-13 w-full items-center justify-center rounded-tile bg-blue text-[17px] font-bold text-white active:bg-blue-ink">
+            <button onClick={onClose} className="h-12 flex-1 text-[15px] font-bold text-[#08734a]">
               받았어요
             </button>
           )}
-          {canRate && (
-            <Link href={rateHref} className="flex h-12 items-center justify-center gap-1.5 rounded-tile bg-floor text-[15px] font-semibold text-ink" data-testid="rate-link">
-              <svg viewBox="0 0 20 20" className="size-4 text-normal-dot" aria-hidden>
-                <path d="M10 1.6l2.47 5.3 5.8.68-4.29 3.96 1.15 5.73L10 14.4l-5.13 2.87 1.15-5.73L1.73 7.58l5.8-.68z" fill="currentColor" />
-              </svg>
-              먹은 메뉴 평가하기 <span className="font-normal text-ink-3">(선택)</span>
-            </Link>
-          )}
           {onForget && (
-            <button onClick={onForget} className="t-label flex min-h-11 w-full items-center justify-center text-ink-3 underline-offset-2 hover:underline">
+            <button onClick={onForget} className={`h-12 flex-1 text-[14px] font-medium ${isReady ? "border-l border-line text-ink-3" : "text-ink-3"}`}>
               {finished ? "목록에서 지우기" : "알림 그만 받기"}
             </button>
           )}
         </div>
       )}
     </motion.article>
-  );
-}
-
-/**
- * A few named steps on one line: done = dark dot with a check, current = accent dot with a halo and a bold
- * label, later = small grey dot. Used by the order card (and sized up for the split demo's guide).
- */
-export function StepTracker({ steps, at, tone = "blue", label, size = "md" }: { steps: readonly string[]; at: number; tone?: "blue" | "free"; label: string; size?: "md" | "lg" }) {
-  const accent = tone === "free" ? { dot: "bg-free-line", halo: "ring-free-line/25", text: "text-free-ink" } : { dot: "bg-blue", halo: "ring-blue/20", text: "text-blue-ink" };
-  const big = size === "lg";
-  return (
-    <ol className="grid text-center" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={label}>
-      {steps.map((t, i) => {
-        const done = i < at;
-        const cur = i === at;
-        return (
-          <li key={t} className={`relative flex flex-col items-center ${big ? "text-[15px] leading-5" : "t-label"} ${cur ? `font-bold ${accent.text}` : done ? "text-ink-2" : "text-ink-3"}`} aria-current={cur ? "step" : undefined}>
-            {i > 0 && <span className={`absolute top-[8px] right-1/2 h-0.5 w-full ${i <= at ? "bg-ink" : "bg-line-2"}`} aria-hidden />}
-            <span className="relative z-[1] grid size-[18px] place-items-center" aria-hidden>
-              {done ? (
-                <span className="grid size-[18px] place-items-center rounded-full bg-ink">
-                  <svg viewBox="0 0 12 12" className="size-2.5">
-                    <path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </span>
-              ) : cur ? (
-                <span className={`size-3 rounded-full ${accent.dot} ring-[5px] ${accent.halo}`} />
-              ) : (
-                <span className="size-2 rounded-full bg-line-2" />
-              )}
-            </span>
-            <span className={`mt-2 px-0.5 break-keep ${done ? "" : ""}`}>{t}</span>
-            {done && <span className="sr-only">(완료)</span>}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

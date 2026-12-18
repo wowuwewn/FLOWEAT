@@ -267,7 +267,7 @@ export function PickupMap({ brandId, className = "" }: { brandId: string; classN
       {at && <circle cx={at.x} cy={at.y} r={12} fill={ACC} opacity={0.18} />}
       {/* the counter row, enlarged */}
       <rect x={band.x0 - 3} y={band.y0 - 3} width={band.x1 - band.x0 + 6} height={band.y1 - band.y0 + 6} rx={4} fill="none" stroke={ACC} strokeWidth={1.2} strokeDasharray="3 2" />
-      <text x={6} y={159} fontSize={10} fontWeight={700} fill={ACC}>
+      <text x={6} y={159} fontSize={13} fontWeight={700} fill={ACC}>
         {yellow ? "노란" : "파란"} 구역(점선) 크게 보기
       </text>
       {row.map((r, i) => {
@@ -275,7 +275,7 @@ export function PickupMap({ brandId, className = "" }: { brandId: string; classN
         return (
           <g key={r.name + i}>
             <rect x={x} y={166} width={w} height={44} rx={6} fill={r.on ? ACC : fill[r.tone]} />
-            <text x={x + w / 2} y={192.5} textAnchor="middle" fontSize={12} fontWeight={r.on ? 700 : 600} fill={r.on ? "#fff" : ink[r.tone]}>
+            <text x={x + w / 2} y={193} textAnchor="middle" fontSize={row.length > 5 ? 13 : 14.5} fontWeight={r.on ? 700 : 600} fill={r.on ? "#fff" : ink[r.tone]}>
               {r.name}
             </text>
           </g>

@@ -289,7 +289,7 @@ export default function FilmPage() {
         </h2>
         <ol className="t-body mt-2 list-decimal space-y-1 pl-5 text-ink-2">
           <li>학생 앱 첫 화면에서 대기·좌석·매장 준비시간을 보여 줘요.</li>
-          <li>키오스크에서 두 매장을 주문하고 번호표 QR을 학생 앱에 연결해요.</li>
+          <li>키오스크에서 두 매장을 주문하고 영수증 QR을 학생 앱에 연결해요.</li>
           <li>호출기에서 한 매장 번호만 호출 → 학생 앱 상단 주문 패스가 ‘준비 완료’로 바뀌어요.</li>
           <li>호출 취소(10초 안) → 학생 앱에 ‘호출이 취소됐어요’ → 다시 호출.</li>
         </ol>

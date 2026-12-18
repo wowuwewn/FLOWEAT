@@ -31,7 +31,7 @@ export default function OrderLandingPage({ params }: { params: Promise<{ token: 
   const live = tracked?.find((r) => r.token === token) ?? first;
 
   if (!isWellFormedToken(token)) {
-    return <Problem title="QR을 읽지 못했어요" body="번호표의 QR을 다시 찍어 주세요. 주소가 잘렸을 수 있어요." />;
+    return <Problem title="QR을 읽지 못했어요" body="영수증의 QR을 다시 찍어 주세요. 주소가 잘렸을 수 있어요." />;
   }
   if (!live) {
     return (

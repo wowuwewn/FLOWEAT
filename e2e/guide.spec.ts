@@ -53,3 +53,22 @@ test("the guided tour completes by pressing only what it highlights, then offers
   await done.getByRole("button", { name: "처음부터 다시" }).click();
   await expect(action(page)).toContainText("1단계");
 });
+
+test("entering from the landing page's start button, the guide still moves past the kiosk order", async ({ page, context }) => {
+  // regression: entered by client-side navigation the split demo missed the new order and the guide stayed at step 2
+  const s = `GL${Date.now().toString(36).slice(-5).toUpperCase()}`;
+  await context.addInitScript((code) => localStorage.setItem("floweat.session", code), s);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.waitForTimeout(3000);
+  await page.getByRole("link", { name: /FLOWEAT 체험 시작/ }).click();
+  await expect(action(page)).toContainText("1단계");
+  await action(page).locator(".guide-pulse").click();
+  await expect(action(page)).toContainText("2단계");
+  const kiosk = page.frames().find((f) => /\/kiosk/.test(f.url()))!;
+  for (let i = 0; i < 4; i++) {
+    await kiosk.locator('[data-guide-target=""]').first().click();
+    await page.waitForTimeout(900);
+  }
+  await expect(action(page)).toContainText("3단계", { timeout: 10_000 });
+});

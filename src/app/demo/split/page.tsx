@@ -465,17 +465,17 @@ export default function SplitDemo() {
     step === 4 && toCall ? (
       <span className="inline-flex shrink-0 items-center gap-1.5">
         <span className="inline-flex h-8 items-center rounded-full bg-ice px-3 text-[13.5px] font-semibold whitespace-nowrap text-blue-ink" data-testid="call-target">
-          내 번호표 · {brandName(toCall.brandId)} <span className="num ml-1 text-[16px] font-bold">{toCall.displayNumber}</span>번
+          내 주문번호 · {brandName(toCall.brandId)} <span className="num ml-1 text-[16px] font-bold">{toCall.displayNumber}</span>번
         </span>
         {linked.length > 1 && <span className="t-micro whitespace-nowrap text-ink-3">(다른 매장 주문은 그대로 둬요)</span>}
       </span>
     ) : null;
   const reopenBtn = reopen ? (
-    <button onClick={() => openTicket(reopen)} className="h-10 shrink-0 rounded-full bg-blue px-4 text-[14px] font-semibold text-white hover:bg-blue-ink">
+    <button onClick={() => openTicket(reopen)} className="guide-pulse h-10 shrink-0 rounded-full bg-blue px-4 text-[14px] font-semibold text-white hover:bg-blue-ink">
       학생 앱에 바로 연결
     </button>
   ) : null;
-  const primaryCls = "inline-flex h-10 shrink-0 items-center rounded-full bg-blue px-4 text-[14px] font-semibold whitespace-nowrap text-white hover:bg-blue-ink guide-pulse";
+  const primaryCls = `inline-flex shrink-0 items-center rounded-full bg-blue font-semibold whitespace-nowrap text-white hover:bg-blue-ink guide-pulse ${tabs ? "h-10 px-4 text-[14px]" : "h-12 px-5 text-[16px] font-bold"}`;
   const primaryBtn = primary ? (
     primary.href ? (
       <a href={primary.href} className={primaryCls}>
@@ -518,14 +518,14 @@ export default function SplitDemo() {
   ) : null;
   /** the one sentence that says what to do now, next to the button that does it */
   const actionBox = (
-    <div className={`flex min-w-0 items-center gap-3 rounded-2xl bg-white ring-2 ring-blue/25 ${tabs ? "flex-wrap px-3 py-2.5" : "flex-1 px-3 py-1.5"}`} data-testid="guide-action">
-      <span className={`num grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${step <= MAIN_STEPS ? "bg-blue text-white" : "bg-ice text-blue-ink"}`} aria-hidden>
+    <div className={`flex min-w-0 items-center gap-3 rounded-card bg-white ${tabs ? "flex-wrap px-3 py-2.5 ring-2 ring-blue/25" : "flex-1 px-4 py-2 shadow-e1"}`} data-testid="guide-action">
+      <span className={`num grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${step <= MAIN_STEPS ? "bg-blue text-white" : "bg-ice text-blue-ink"} ${tabs ? "" : "min-[1280px]:hidden"}`} aria-hidden>
         {step === 7 ? "✓" : step <= MAIN_STEPS ? step : "+"}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] leading-4 font-semibold text-blue-ink">{stepLabel(step)}</p>
+        <p className="text-[13px] leading-[18px] font-semibold text-blue-ink">{stepLabel(step)}</p>
         {toastLine ?? (
-          <p className={`font-semibold text-ink ${tabs ? "text-[15px] leading-[21px]" : "line-clamp-2 text-[15px] leading-5"}`} aria-live="polite">
+          <p className={`font-semibold text-ink ${tabs ? "text-[15px] leading-[21px]" : "line-clamp-2 text-[17px] leading-6 tracking-[-0.01em]"}`} aria-live="polite">
             {text}
           </p>
         )}
@@ -540,8 +540,8 @@ export default function SplitDemo() {
       )}
     </div>
   );
-  const stepper = (
-    <ol className="flex shrink-0 items-center" aria-label="체험 순서">
+  const compactStepper = (
+    <ol className="flex shrink-0 items-center min-[1280px]:hidden" aria-label="체험 순서">
       {STEP_IDS.map((i) => {
         const done = i < step || step === 7;
         const extra = i > MAIN_STEPS;
@@ -566,6 +566,42 @@ export default function SplitDemo() {
     </ol>
   );
 
+  /** wide screens: the five steps by name (done = dark check, now = blue with a halo), the optional extras as one dashed chip */
+  const namedStepper = (
+    <ol className="hidden shrink-0 items-start min-[1280px]:flex" aria-label="체험 순서">
+      {STEP_IDS.filter((i) => i <= MAIN_STEPS).map((i) => {
+        const done = i < step;
+        const now = i === step;
+        return (
+          <li key={i} className="relative flex w-[92px] flex-col items-center text-center" aria-current={now ? "step" : undefined}>
+            {i > 1 && <span className={`absolute top-[8px] right-1/2 h-0.5 w-full ${i <= step ? "bg-ink" : "bg-line-2"}`} aria-hidden />}
+            <span className="relative z-[1] grid size-[18px] place-items-center" aria-hidden>
+              {done ? (
+                <span className="grid size-[18px] place-items-center rounded-full bg-ink">
+                  <svg viewBox="0 0 12 12" className="size-2.5">
+                    <path d="M2.5 6.2l2.2 2.2 4.8-4.8" fill="none" stroke="#fff" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              ) : now ? (
+                <span className="size-3.5 rounded-full bg-blue ring-[5px] ring-blue/20" />
+              ) : (
+                <span className="size-2.5 rounded-full bg-line-2" />
+              )}
+            </span>
+            <span className={`mt-1.5 text-[14px] leading-[18px] break-keep ${now ? "font-bold text-blue-ink" : done ? "font-medium text-ink-2" : "font-medium text-ink-3"}`}>{STEPS[i].title}</span>
+            <span className="sr-only">
+              {stepLabel(i)}
+              {done ? " 완료" : ""}
+            </span>
+          </li>
+        );
+      })}
+      <li className={`mt-[-2px] ml-2 self-start rounded-full px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${step > MAIN_STEPS ? "bg-ice text-blue-ink" : "border border-dashed border-line-2 text-ink-3"}`} aria-current={step > MAIN_STEPS ? "step" : undefined}>
+        + 더 해 보기
+        <span className="sr-only">: {stepLabel(6)}, {stepLabel(7)}</span>
+      </li>
+    </ol>
+  );
   return (
     <div className="flex h-dvh flex-col bg-canvas text-ink" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* guide: where you are, what to do now (one sentence + the button), start over */}
@@ -589,7 +625,8 @@ export default function SplitDemo() {
       ) : (
         <header className="flex shrink-0 items-center gap-3 px-3 py-2 sm:px-4">
           {home}
-          {stepper}
+          {compactStepper}
+          {namedStepper}
           {actionBox}
           {restartBtn}
         </header>
@@ -654,7 +691,7 @@ export default function SplitDemo() {
                 className="min-h-0 w-full flex-1"
               />
               {wait && (
-                <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center justify-center bg-white/65 backdrop-grayscale ${tabs ? "top-0" : "top-9"}`} data-testid="pane-wait">
+                <div className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center bg-[#f6f7f9]/60 ${tabs ? "top-0 items-center" : "top-9 items-start pt-3"}`} data-testid="pane-wait">
                   <div className="flex flex-col items-center gap-2">
                     <span className="rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-semibold text-ink-2 shadow-[0_2px_10px_rgba(16,24,40,.1)] ring-1 ring-line">{wait}</span>
                     {tabs && go && (
@@ -737,7 +774,7 @@ function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElemen
   if (step === 2) {
     const d = frameDoc(frames.kiosk);
     if (!d) return { el: null, text: "키오스크에서 메뉴를 하나 주문하세요." };
-    if (kioskStep === "pay") return { el: buttonByText(d, /^모의 결제 완료$/), text: "‘모의 결제 완료’를 누르면 번호표가 나와요." };
+    if (kioskStep === "pay") return { el: buttonByText(d, /^모의 결제 완료$/), text: "‘모의 결제 완료’를 누르면 영수증이 나와요." };
     if (kioskStep === "menu") {
       const pay = buttonByText(d, /결제하기/);
       if (pay) return { el: pay, text: "‘결제하기’를 누르세요. 메뉴 하나면 충분해요." };
@@ -747,10 +784,10 @@ function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElemen
     return { el: buttonByText(d, /^주문하기$/), text: "키오스크에서 노란 ‘주문하기’를 누르세요." };
   }
   if (step === 3) {
-    if (reopen) return { el: null, text: "번호표 화면이 닫혔어요. ‘학생 앱에 바로 연결’을 누르세요. 번호표 QR을 찍은 것과 같아요." };
+    if (reopen) return { el: null, text: "영수증 화면이 닫혔어요. ‘학생 앱에 바로 연결’을 누르세요. 영수증 QR을 찍은 것과 같아요." };
     const d = frameDoc(frames.kiosk);
     const link = d ? Array.from(d.querySelectorAll('[data-testid="ticket-link"]')).find((e) => shown(e) && !/연결됨/.test(e.textContent ?? "")) ?? null : null;
-    return { el: link, text: "번호표 아래 ‘학생 앱에 연결’을 누르세요. 번호표 QR을 휴대폰으로 찍은 것과 같아요." };
+    return { el: link, text: "영수증 아래 ‘학생 앱에 연결’을 누르세요. 영수증 QR을 휴대폰으로 찍은 것과 같아요." };
   }
   if (step === 4) {
     const d = frameDoc(frames.staff);
@@ -762,7 +799,7 @@ function findTarget(step: Step, frames: Partial<Record<Surface, HTMLIFrameElemen
     const typed = (d.querySelector('[data-testid="pad-display"]')?.textContent ?? "").trim();
     if (typed !== n) {
       const chip = d.querySelector(`button[aria-label="${n}번 입력"]`);
-      return { el: shown(chip) ? chip : d.querySelector('[aria-label="숫자 키패드"]'), text: `내 번호표 ${n}번을 누르세요. ‘접수된 번호’에 있어요.` };
+      return { el: shown(chip) ? chip : d.querySelector('[aria-label="숫자 키패드"]'), text: `내 주문번호 ${n}번을 누르세요. ‘접수된 번호’에 있어요.` };
     }
     return { el: buttonByText(d, /^호출$/), text: `${n}번이 들어갔어요. ‘호출’을 누르세요.` };
   }

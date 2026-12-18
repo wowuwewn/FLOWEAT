@@ -22,9 +22,9 @@ export default function NotFound() {
             <Link href="/app" className="flex h-12 items-center justify-center rounded-[var(--radius-tile)] bg-floor text-[15px] font-semibold">
               학생 앱
             </Link>
-            <Link href="/demo/split" className="flex h-12 items-center justify-center rounded-[var(--radius-tile)] bg-floor text-[15px] font-semibold">
+            <a href="/demo/split" className="flex h-12 items-center justify-center rounded-[var(--radius-tile)] bg-floor text-[15px] font-semibold">
               전체 체험
-            </Link>
+            </a>
           </div>
         </div>
         <p className="t-sub mt-6 text-ink-3">영수증 QR 주소라면 주문한 브라우저에서 열어 주세요.</p>

@@ -39,11 +39,24 @@ export default function MyOrdersPage() {
       {tracked === null && refs.length > 0 ? (
         <p className="t-body px-5 py-12 text-center text-ink-3">불러오는 중…</p>
       ) : active.length === 0 && ended.length === 0 ? (
-        <div className="px-5 pt-16 text-center">
-          <p className="t-head">추적 중인 주문이 없어요</p>
-          <p className="t-body mt-1 text-ink-3">영수증의 QR을 찍으면 준비됐을 때 알려 드려요</p>
-          <Link href="/app/scan" className="mt-6 inline-flex h-12 items-center rounded-[var(--radius-tile)] bg-blue px-6 text-[16px] font-semibold text-white">
-            QR 스캔
+        <div className="px-5 pt-12">
+          <p className="text-center text-[20px] leading-7 font-bold tracking-[-0.02em]">아직 연결된 주문이 없어요</p>
+          <p className="t-body mt-1 text-center text-ink-2">키오스크 영수증의 QR을 찍으면 여기서 따라가요</p>
+          <ol className="mx-auto mt-8 max-w-[300px] space-y-0" aria-label="이렇게 연결돼요">
+            {EMPTY_STEPS.map(([title, body], i) => (
+              <li key={title} className="relative flex gap-3.5 pb-5 last:pb-0">
+                {i < EMPTY_STEPS.length - 1 && <span className="absolute top-8 bottom-1 left-[15px] w-0.5 bg-line" aria-hidden />}
+                <span className={`num grid size-8 shrink-0 place-items-center rounded-full text-[14px] font-bold ${i === 2 ? "bg-free-bg text-free" : "bg-ice text-blue-ink"}`}>{i + 1}</span>
+                <span className="pt-1">
+                  <span className="block text-[15px] leading-5 font-semibold">{title}</span>
+                  <span className="t-sub mt-0.5 block text-ink-2">{body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <Link href="/app/scan" className="mt-8 flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-blue text-[16px] font-bold text-white active:bg-blue-ink">
+            <IconScan className="size-5" />
+            영수증 QR 찍기
           </Link>
         </div>
       ) : (
@@ -86,3 +99,9 @@ function NotifyRow({ perm, onAsk }: { perm: Perm; onAsk: () => void }) {
     </div>
   );
 }
+
+const EMPTY_STEPS = [
+  ["영수증 QR 찍기", "키오스크에서 주문하면 영수증에 QR이 있어요"],
+  ["만드는 중", "내 번호와 받는 곳이 여기에 떠요"],
+  ["준비 완료", "매장이 번호를 부르면 바로 알려 드려요"],
+] as const;

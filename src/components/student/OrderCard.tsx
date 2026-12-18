@@ -28,14 +28,14 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
   return (
     <motion.article
       layout={!reduce}
-      className={`overflow-hidden rounded-[16px] ${isReady ? "bg-white text-ink ring-2 ring-[#3cbf83]" : finished ? "bg-floor text-ink-3" : "bg-white text-ink ring-1 ring-line"}`}
+      className={`overflow-hidden rounded-[16px] ${isReady ? "bg-white text-ink ring-2 ring-free-line" : finished ? "bg-floor text-ink-3" : "bg-white text-ink ring-1 ring-line"}`}
       style={isReady && !reduce ? { animation: "ready-pop 520ms var(--ease-out-soft)" } : undefined}
       aria-label={`${brand?.name} ${o.displayNumber}번 주문, ${isReady ? "준비 완료" : finished ? "추적 종료" : "만드는 중"}`}
       data-testid="order-card"
       data-status={o.status}
     >
       {isReady && (
-        <p className="flex items-center gap-2 bg-[#e7f7ee] px-5 py-2.5 text-[15px] font-bold text-[#08734a]">
+        <p className="flex items-center gap-2 bg-free-bg px-5 py-2.5 text-[15px] font-bold text-free-ink">
           <svg viewBox="0 0 20 20" className="size-[18px]" aria-hidden>
             <circle cx="10" cy="10" r="9" fill="#3cbf83" />
             <path d="M6 10.2l2.6 2.6L14 7.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
@@ -47,13 +47,13 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
         <div className="min-w-0">
           <p className="truncate text-[18px] leading-6 font-bold tracking-[-0.02em]">
             {brand?.name}
-            {!finished && <span className={`ml-2 rounded px-1.5 py-0.5 align-[2px] text-[11px] font-bold ${isReady ? "bg-[#e7f7ee] text-[#08734a]" : "bg-[#eaf1ff] text-blue-ink"}`}>{isReady ? "준비 완료" : "만드는 중"}</span>}
+            {!finished && <span className={`ml-2 rounded px-1.5 py-0.5 align-[2px] text-[12px] font-bold ${isReady ? "bg-free-bg text-free-ink" : "bg-ice text-blue-ink"}`}>{isReady ? "준비 완료" : "만드는 중"}</span>}
           </p>
           <p className="t-sub text-ink-3">
             {isReady ? (o.readyAt ? `${since(o.readyAt, now)} 준비 완료` : "준비 완료") : finished ? (o.status === "closed" ? "받은 주문" : "추적 종료") : `${since(o.acceptedAt, now)} 주문`}
           </p>
         </div>
-        <p className={`num shrink-0 text-right leading-none font-extrabold tracking-[-0.03em] ${isReady ? "text-[#08734a]" : finished ? "" : "text-blue"} ${large ? "text-[48px]" : "text-[40px]"}`}>
+        <p className={`num shrink-0 text-right leading-none font-extrabold tracking-[-0.03em] ${isReady ? "text-free-ink" : finished ? "" : "text-blue"} ${large ? "text-[48px]" : "text-[40px]"}`}>
           <span className="mb-1 block text-[11px] font-semibold tracking-normal text-ink-3">주문번호</span>
           {o.displayNumber}
         </p>
@@ -70,18 +70,31 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
               const at = isReady ? 2 : 1;
               const done = i <= at;
               return (
-                <li key={t} className={`relative pt-4 ${i === at ? "font-bold" : ""} ${isReady ? (done ? (i === at ? "text-[#08734a]" : "text-ink-2") : "text-ink-3") : done ? (i === at ? "text-blue-ink" : "text-ink-2") : "text-ink-3"}`} aria-current={i === at ? "step" : undefined}>
-                  <span className={`absolute top-[5px] right-0 left-0 h-[3px] ${i < at ? (isReady ? "bg-[#3cbf83]" : "bg-blue") : i === at ? (isReady ? "bg-gradient-to-r from-[#3cbf83] from-50% to-line to-50%" : "bg-gradient-to-r from-blue from-50% to-line to-50%") : "bg-line"}`} aria-hidden />
-                  <span className={`absolute top-0 left-1/2 size-[13px] -translate-x-1/2 rounded-full ${done ? (isReady ? "bg-[#3cbf83]" : "bg-blue") : "bg-line"}`} aria-hidden />
+                <li key={t} className={`relative pt-4 ${i === at ? "font-bold" : ""} ${isReady ? (done ? (i === at ? "text-free-ink" : "text-ink-2") : "text-ink-3") : done ? (i === at ? "text-blue-ink" : "text-ink-2") : "text-ink-3"}`} aria-current={i === at ? "step" : undefined}>
+                  <span className={`absolute top-[5px] right-0 left-0 h-[3px] ${i < at ? (isReady ? "bg-free-line" : "bg-blue") : i === at ? (isReady ? "bg-gradient-to-r from-free-line from-50% to-line to-50%" : "bg-gradient-to-r from-blue from-50% to-line to-50%") : "bg-line"}`} aria-hidden />
+                  <span className={`absolute top-0 left-1/2 size-[13px] -translate-x-1/2 rounded-full ${done ? (isReady ? "bg-free-line" : "bg-blue") : "bg-line"}`} aria-hidden />
                   {t}
                 </li>
               );
             })}
           </ol>
           {late && <p className="t-sub mt-2 text-ink-3">평소보다 늦어지고 있어요</p>}
-          <p className={`mt-3 rounded-[8px] px-3.5 py-2.5 text-[12.5px] leading-5 bg-[#f5f6f8] text-ink-2`}>
-            호출 모니터에 <b className="num font-bold">{o.displayNumber}</b>번이 뜨면 영수증을 들고 카운터로 가요.
+          <p className="mt-3 rounded-tile bg-floor px-3.5 py-2.5 text-[13px] leading-5 text-ink-2">
+            {isReady ? (
+              <>
+                <b className="num font-bold">{o.displayNumber}</b>번이 호출됐어요. 영수증을 들고 아래 받는 곳으로 가요.
+              </>
+            ) : (
+              <>
+                호출 모니터에 <b className="num font-bold">{o.displayNumber}</b>번이 뜨면 영수증을 들고 카운터로 가요.
+              </>
+            )}
           </p>
+          {isReady && onClose && (
+            <button onClick={onClose} className="mt-3 flex h-12 w-full items-center justify-center rounded-tile bg-free-ink text-[16px] font-bold text-white active:opacity-90">
+              받았어요
+            </button>
+          )}
           <div className="mt-3.5 flex items-center justify-between gap-2">
             <span className="text-[14px] font-bold text-ink">받는 곳</span>
             <Link href={pickupHref} className={`t-sub flex min-h-11 items-center gap-1 font-medium underline-offset-2 hover:underline text-ink-2`}>
@@ -109,18 +122,11 @@ export function OrderCard({ r, onClose, onForget, large }: { r: TrackResult; onC
         </Link>
       )}
 
-      {(onClose || onForget) && (
+      {onForget && (
         <div className="flex border-t border-line">
-          {isReady && onClose && (
-            <button onClick={onClose} className="h-12 flex-1 text-[15px] font-bold text-[#08734a]">
-              받았어요
-            </button>
-          )}
-          {onForget && (
-            <button onClick={onForget} className={`h-12 flex-1 text-[14px] font-medium ${isReady ? "border-l border-line text-ink-3" : "text-ink-3"}`}>
-              {finished ? "목록에서 지우기" : "알림 그만 받기"}
-            </button>
-          )}
+          <button onClick={onForget} className="h-12 flex-1 text-[14px] font-medium text-ink-3">
+            {finished ? "목록에서 지우기" : "알림 그만 받기"}
+          </button>
         </div>
       )}
     </motion.article>

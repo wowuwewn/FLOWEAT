@@ -24,7 +24,7 @@ export function ClockChip() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-semibold text-ink-2 shadow-[0_1px_4px_rgba(16,24,40,.12)]"
+        className="flex shrink-0 items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 text-[12px] font-semibold text-ink-2 shadow-e1"
         aria-haspopup="dialog"
         aria-label={`시뮬레이션 데이터, ${time} 기준${pinned ? (pinned === "paused" ? ", 촬영 고정 멈춤" : ", 촬영 고정 재생 중") : ""}. 데이터 안내 보기`}
         data-testid="clock-chip"

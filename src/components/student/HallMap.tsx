@@ -13,7 +13,10 @@ import { minuteRange } from "@/lib/format";
 const ACC = "#1e62e6";
 const FREE = "#22a06b";
 const FREE_INK = "#0e7a4c";
-const TAKEN = "#dfe3e8";
+const TAKEN = "#e3e6ea";
+/** queue bar: px per person waiting, and where it stops growing (the list has the exact number) */
+const QUEUE_STEP = 4.5;
+const QUEUE_CAP = 9;
 
 const YELLOW = FLOOR_GUIDE.counters.filter((c) => c.band === "yellow");
 const BLUE = FLOOR_GUIDE.counters.filter((c) => c.band === "blue");
@@ -83,11 +86,11 @@ export function HallMap({
       {BLUE.map((c, i) => (
         <rect key={c.id} x={262 + i * 29} y={56} width={26} height={18} rx={3} fill="#dcebf8" />
       ))}
-      <text x={154} y={63} textAnchor="middle" fontSize={11} fontWeight={600} fill="#6b5a1f">
+      <text x={154} y={64} textAnchor="middle" fontSize={12} fontWeight={600} fill="#6b5a1f">
         매장 카운터
       </text>
       <rect x={16} y={30} width={32} height={62} rx={3} fill="#f3e6dc" />
-      <text x={32} y={65} textAnchor="middle" fontSize={11} fontWeight={600} fill="#7a5a44">
+      <text x={32} y={65} textAnchor="middle" fontSize={12} fontWeight={600} fill="#7a5a44">
         카페
       </text>
       {/* the source of the numbers */}
@@ -95,7 +98,7 @@ export function HallMap({
         <rect x={262} y={33} width={112} height={18} rx={9} fill="#fff" stroke="#d5d9df" />
         <rect x={271} y={38.5} width={9} height={7} rx={1.5} fill="none" stroke="#444" strokeWidth={1.3} />
         <path d="M280 42 l4 -2.5 v5 z" fill="#444" />
-        <text x={289} y={46} fontSize={10} fontWeight={700} fill="#333">
+        <text x={288} y={46} fontSize={10.5} fontWeight={700} fill="#333">
           AI 카메라 집계
         </text>
       </g>
@@ -115,7 +118,7 @@ export function HallMap({
         const x0 = b.x + (b.w - gridW) / 2;
         return (
           <g key={z.id}>
-            <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={8} fill="#f7f8fa" stroke="#e3e6ea" />
+            <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={8} fill="#f8f9fb" stroke="#e8ebef" />
             {Array.from({ length: cells }, (_, i) => {
               const cx = x0 + (i % cols) * (cw + gx);
               const cy = b.y + b.top + Math.floor(i / cols) * (ch + gy);
@@ -128,7 +131,7 @@ export function HallMap({
               );
             })}
             {b.label === "in" ? (
-              <text x={b.x + 8} y={b.y + 16} fontSize={11.5} fontWeight={700} fill="#333">
+              <text x={b.x + 7} y={b.y + 17} fontSize={13.5} fontWeight={700} fill="#2b3038">
                 {z.name}
                 <tspan dx={5} fill={FREE_INK}>
                   빈 {z.apparentlyEmpty}
@@ -136,9 +139,9 @@ export function HallMap({
                 </tspan>
               </text>
             ) : (
-              <text x={b.x - 1} y={b.y + b.h + 13} fontSize={10.5} fontWeight={700} fill="#333">
+              <text x={b.x - 1} y={b.y + b.h + 15} fontSize={12.5} fontWeight={700} fill="#2b3038">
                 <tspan x={b.x - 1}>창가 1인석</tspan>
-                <tspan x={b.x - 1} dy={13} fill={FREE_INK}>
+                <tspan x={b.x - 1} dy={15} fill={FREE_INK}>
                   빈 {z.apparentlyEmpty}석
                 </tspan>
               </text>
@@ -147,40 +150,34 @@ export function HallMap({
         );
       })}
 
-      {/* kiosks by the door: queue dots outward, the wait (same text as everywhere else) at the end */}
+      {/* kiosks by the door: the queue as one bar (longer = more people waiting), the wait at its end */}
       {kiosks.map((k) => {
         const s = k.side === "left" ? -1 : 1;
         const x = kx(k);
         const y = ky(k);
         const on = k.id === targetId;
         const alt = !on && similar.has(k.id);
-        const drawn = Math.min(k.people, 4);
-        const end = x + s * (16 + drawn * 8 + (k.people > drawn ? 16 : 0) + 4);
+        const len = Math.min(k.people, QUEUE_CAP) * QUEUE_STEP;
+        const b0 = x + s * 11;
+        const end = b0 + s * (len + (len ? 6 : 2));
         const t = minuteRange(k.p20, k.p80);
         const label = on ? `${k.id === fastest?.id ? "가장 빠름" : "고른 줄"} ${t}` : t;
-        const fs = on ? 11.5 : 10.5;
-        const w = textW(label, fs) + (on ? 20 : 14);
+        const fs = on ? 14 : 13;
+        const w = textW(label, fs) + (on ? 22 : 16);
         const bx = s < 0 ? end - w : end;
         return (
           <g key={k.id} data-kiosk-map={k.id} data-people={k.people} onClick={() => onSelect?.(k.id)} style={{ cursor: onSelect ? "pointer" : undefined }}>
             <rect x={Math.min(x, bx) - 6} y={y - 13} width={Math.abs(end - x) + w + 12} height={26} fill="transparent" />
-            {Array.from({ length: drawn }, (_, i) => (
-              <circle key={i} cx={x + s * (16 + i * 8)} cy={y} r={3} fill={on ? ACC : "#7d8590"} />
-            ))}
-            {k.people > drawn && (
-              <text x={x + s * (16 + drawn * 8 + 6)} y={y + 4} textAnchor="middle" fontSize={10} fontWeight={700} fill="#444">
-                +{k.people - drawn}
-              </text>
-            )}
+            {len > 0 && <path d={`M${b0} ${y} H${b0 + s * len}`} stroke={on ? ACC : alt ? "#8fb0f0" : "#b4bac3"} strokeWidth={5} strokeLinecap="round" />}
             <rect x={x - 7} y={y - 8} width={14} height={16} rx={3} fill={on ? ACC : "#3f444c"} />
             {on ? (
               <g filter="url(#hm-sh)">
-                <rect x={bx} y={y - 12} width={w} height={24} rx={12} fill={ACC} />
+                <rect x={bx} y={y - 14} width={w} height={28} rx={14} fill={ACC} />
               </g>
             ) : (
-              <rect x={bx} y={y - 9} width={w} height={18} rx={9} fill={alt ? "#eaf1ff" : "#fff"} stroke={alt ? "#9dbaf5" : "#cfd4da"} />
+              <rect x={bx} y={y - 11} width={w} height={22} rx={11} fill={alt ? "#eaf1ff" : "#fff"} stroke={alt ? "#9dbaf5" : "#d1d6db"} />
             )}
-            <text x={bx + w / 2} y={y + (on ? 4.5 : 4)} textAnchor="middle" fontSize={fs} fontWeight={on ? 700 : 600} fill={on ? "#fff" : alt ? "#1550c4" : "#444"}>
+            <text x={bx + w / 2} y={y + (on ? 5 : 4.5)} textAnchor="middle" fontSize={fs} fontWeight={on ? 700 : 600} fill={on ? "#fff" : alt ? "#1550c4" : "#3a3f47"}>
               {label}
             </text>
           </g>
@@ -200,20 +197,21 @@ export function HallMap({
       )}
       <path d="M180 384 H210" stroke="#fff" strokeWidth={3} />
       <circle cx={195} cy={394} r={6} fill="#222" stroke="#fff" strokeWidth={2.5} />
-      <text x={212} y={398} fontSize={10} fontWeight={600} fill="#444">
+      <text x={210} y={399} fontSize={12} fontWeight={600} fill="#444">
         정문
       </text>
 
       {/* legend */}
-      <g fontSize={9.5} fontWeight={500} fill="#444">
-        <rect x={20} y={356} width={9} height={7} rx={1.5} fill={FREE} />
-        <text x={33} y={363}>빈 테이블</text>
-        <rect x={82} y={356} width={9} height={7} rx={1.5} fill={TAKEN} />
-        <text x={95} y={363}>사용 중</text>
-        <rect x={20.5} y={370.5} width={8} height={6} rx={1.5} fill="#fff" stroke="#8b9099" strokeDasharray="2 1.5" />
-        <text x={33} y={377}>판단 어려움</text>
-        <rect x={84} y={368} width={6} height={9} rx={1.5} fill="#3f444c" />
-        <text x={95} y={377}>키오스크</text>
+      <g fontSize={11.5} fontWeight={500} fill="#4a5059">
+        <rect x={20} y={355} width={10} height={8} rx={1.5} fill={FREE} />
+        <text x={34} y={363}>빈 테이블</text>
+        <rect x={104} y={355} width={10} height={8} rx={1.5} fill={TAKEN} />
+        <text x={118} y={363}>사용 중</text>
+        <rect x={20.5} y={370.5} width={9} height={7} rx={1.5} fill="#fff" stroke="#8b9099" strokeDasharray="2 1.5" />
+        <text x={34} y={378}>판단 어려움</text>
+        <rect x={106} y={368} width={6} height={10} rx={1.5} fill="#3f444c" />
+        <path d="M115 373 H124" stroke="#b4bac3" strokeWidth={4} strokeLinecap="round" />
+        <text x={129} y={378}>줄</text>
       </g>
     </svg>
   );
@@ -269,7 +267,7 @@ export function PickupMap({ brandId, className = "" }: { brandId: string; classN
       {at && <circle cx={at.x} cy={at.y} r={12} fill={ACC} opacity={0.18} />}
       {/* the counter row, enlarged */}
       <rect x={band.x0 - 3} y={band.y0 - 3} width={band.x1 - band.x0 + 6} height={band.y1 - band.y0 + 6} rx={4} fill="none" stroke={ACC} strokeWidth={1.2} strokeDasharray="3 2" />
-      <text x={6} y={159} fontSize={10} fontWeight={700} fill={ACC}>
+      <text x={6} y={159} fontSize={13} fontWeight={700} fill={ACC}>
         {yellow ? "노란" : "파란"} 구역(점선) 크게 보기
       </text>
       {row.map((r, i) => {
@@ -277,7 +275,7 @@ export function PickupMap({ brandId, className = "" }: { brandId: string; classN
         return (
           <g key={r.name + i}>
             <rect x={x} y={166} width={w} height={44} rx={6} fill={r.on ? ACC : fill[r.tone]} />
-            <text x={x + w / 2} y={192.5} textAnchor="middle" fontSize={12} fontWeight={r.on ? 700 : 600} fill={r.on ? "#fff" : ink[r.tone]}>
+            <text x={x + w / 2} y={193} textAnchor="middle" fontSize={row.length > 5 ? 13 : 14.5} fontWeight={r.on ? 700 : 600} fill={r.on ? "#fff" : ink[r.tone]}>
               {r.name}
             </text>
           </g>
